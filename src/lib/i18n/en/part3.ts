@@ -296,6 +296,14 @@ export const part3: Dict = {
   "Pulihkan sekarang": "Restore now",
   "Putuskan Google Drive": "Disconnect Google Drive",
 
+  // Privasi
+  "Finara AI adalah aplikasi pencatat keuangan pribadi. Halaman ini menjelaskan data apa yang dipakai dan untuk apa.":
+    "Finara AI is a personal finance tracker. This page explains what data it uses and why.",
+  "Kalau kamu menyambungkan Google Drive": "If you connect Google Drive",
+  "Finara AI hanya bisa membuka file backup yang dibuatnya sendiri, bukan file lain di Drive": "Finara AI can only open the backup files it created itself, not other files in your Drive",
+  "Yang disimpan: email akun Google itu, izin akses yang terenkripsi, dan catatan backup terakhir": "What is stored: that Google account's email, the encrypted access permission, and a record of the last backup",
+  "Sambungan bisa diputus kapan saja di Profil": "You can disconnect at any time in Profile",
+
   // Chat baru
   "Chat baru": "New chat",
   "Belum bisa memulai chat baru. Coba lagi.": "Could not start a new chat yet. Please try again.",

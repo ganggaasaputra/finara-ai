@@ -28,6 +28,7 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith("/forgot-password") ||
     pathname.startsWith("/onboarding") ||
     pathname.startsWith("/auth") ||
+    pathname === "/privacy" ||
     // Dipanggil penjadwal tanpa sesi login; dijaga sendiri oleh CRON_SECRET di route-nya.
     pathname.startsWith("/api/cron");
 
