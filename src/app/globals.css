@@ -1,0 +1,670 @@
+@import "tailwindcss";
+
+/* Varian dark: Tailwind mengikuti data-theme, bukan setelan sistem. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
+  Design system (palet Pixllab dari template Figma): biru = utama, kuning = sekunder,
+  hijau = sukses/pemasukan, merah = error/lewat budget, oranye = peringatan.
+  Nama warna di komentar mengikuti skala palet (blue500, gray900, dst).
+*/
+:root {
+  color-scheme: light;
+  --paper: #f7f7f7; /* gray50 */
+  --surface: #ffffff;
+  --ink: #2a2a2a; /* gray900 */
+  --muted: #5a5a5a; /* gray700 */
+  --line: #e8e8e8; /* gray100, divider */
+  --border: #d0d0d0; /* gray200, garis input */
+
+  --accent: #304ffe; /* blue500 */
+  --accent-ink: #ffffff;
+  --accent-content: #1e3ae5; /* blue700, teks dan tautan */
+  --accent-soft: #eaebff; /* blue50 */
+  --accent-ring: #c9ccff; /* blue100 */
+  --secondary: #fdd835; /* yellow600 */
+
+  --gain: #388e3d; /* green700 */
+  --gain-soft: #e8f5e9;
+  --success-content: #1b5e21;
+  --over: #d32f2f; /* red700 */
+  --over-soft: #ffebee;
+  --error-content: #b71b1c;
+  --error-border: #f44336; /* red500 */
+  --warning-soft: #fff3e0;
+  --warning-content: #983301;
+
+  --hero-bg: #304ffe;
+  --hero-ink: #ffffff;
+  --hero-sub: #eaebff;
+  --hero-track: rgba(255, 255, 255, 0.28);
+  --hero-fill: #a5d6a7; /* green200 */
+  --shadow: 0 1px 2px rgba(18, 18, 18, 0.04), 0 8px 24px rgba(18, 18, 18, 0.06);
+}
+
+/* Mode gelap dipilih lewat atribut data-theme (diatur skrip di layout dan tombol tema). */
+:root[data-theme="dark"] {
+  & {
+    color-scheme: dark;
+    --paper: #121212; /* black */
+    --surface: #2a2a2a; /* gray900 */
+    --ink: #f7f7f7;
+    --muted: #d0d0d0;
+    --line: #414141;
+    --border: #898989; /* gray500 */
+
+    --accent-content: #a4abff; /* blue200 */
+    --accent-soft: #1e2969; /* blue500 di atas hitam */
+    --accent-ring: #1e2969;
+
+    --secondary: #fbc02d;
+
+    --gain: #81c784; /* green300 */
+    --gain-soft: #274d2a;
+    --success-content: #c8e6c9;
+    --over: #ef9a9a; /* red200 */
+    --over-soft: #652523;
+    --error-content: #ffcdd2;
+    --error-border: #ef5350;
+    --warning-soft: #684009;
+    --warning-content: #ffdfb2;
+
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+  }
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-gain: var(--gain);
+  --color-gain-soft: var(--gain-soft);
+  --color-over: var(--over);
+  --color-over-soft: var(--over-soft);
+  --color-hero: var(--hero-bg);
+  --color-hero-ink: var(--hero-ink);
+  --color-hero-sub: var(--hero-sub);
+  --color-hero-track: var(--hero-track);
+  --color-hero-fill: var(--hero-fill);
+  /* text-accent memakai warna teks aksen, bg-accent tetap blue500. */
+  --text-color-accent: var(--accent-content);
+
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+
+  /* Skala huruf design system: ukuran / tinggi baris. Jarak huruf selalu 0. */
+  --text-xs: 0.75rem; /* 12/18 */
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.875rem; /* 14/22 */
+  --text-sm--line-height: 1.375rem;
+  --text-base: 1rem; /* 16/24 */
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem; /* 18/24 */
+  --text-lg--line-height: 1.5rem;
+  --text-xl: 1.25rem; /* 20/26 */
+  --text-xl--line-height: 1.625rem;
+  --text-2xl: 1.5rem; /* 24/30 */
+  --text-2xl--line-height: 1.875rem;
+  --text-3xl: 1.75rem; /* 28/34 */
+  --text-3xl--line-height: 2.125rem;
+  --text-4xl: 2.125rem; /* 34/41 */
+  --text-4xl--line-height: 2.5625rem;
+  --tracking-tight: 0em;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  accent-color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* Kolom isian di dalam pembungkus yang sudah punya cincin fokus sendiri (focus-within).
+   Harus di luar layer Tailwind, kalau tidak "outline-none" kalah oleh aturan di atas. */
+.bare-input:focus-visible {
+  outline: none;
+}
+
+/* Kartu dasar. Hanya dipakai untuk satu kelompok isi, bukan untuk membungkus semua hal. */
+.card {
+  background: var(--surface);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+
+.input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.65rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.input::placeholder {
+  color: var(--muted);
+  opacity: 0.7;
+}
+.input:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+.input[aria-invalid="true"] {
+  border-color: var(--error-border);
+  box-shadow: 0 0 0 3px var(--over-soft);
+}
+
+/* Ikon di sisi kiri input: bungkus dengan .field dan taruh ikon sebelum input. */
+.field {
+  position: relative;
+}
+.field > svg {
+  position: absolute;
+  left: 0.875rem;
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--muted);
+  pointer-events: none;
+}
+.field > .input {
+  padding-left: 2.75rem;
+}
+
+/* Notifikasi: latar muda, teks tua (dibalik di mode gelap). */
+.alert {
+  display: flex;
+  gap: 0.625rem;
+  align-items: flex-start;
+  padding: 0.75rem 0.875rem;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+  font-weight: 500;
+}
+.alert > svg {
+  flex-shrink: 0;
+  margin-top: 0.125rem;
+}
+.alert-error {
+  background: var(--over-soft);
+  color: var(--error-content);
+}
+.alert-success {
+  background: var(--gain-soft);
+  color: var(--success-content);
+}
+.alert-warning {
+  background: var(--warning-soft);
+  color: var(--warning-content);
+}
+.alert-info {
+  background: var(--accent-soft);
+  color: var(--accent-content);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding: 0 1.25rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, transform 0.1s;
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.btn-primary:hover:not(:disabled) {
+  background: #2b46f2; /* blue600 */
+}
+/* Abu-abu selama masih ada kolom wajib yang kosong atau salah format di formnya. */
+form:has(input:invalid) .btn-needs-input {
+  background: var(--border);
+  color: var(--muted);
+  pointer-events: none;
+}
+/* Tombol kedua: bergaris biru. */
+.btn-quiet {
+  border-color: var(--accent);
+  background: transparent;
+  color: var(--accent-content);
+}
+.btn-quiet:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+/* Tombol keluar: bergaris merah, bentuknya sama dengan tombol kedua. */
+.btn-danger {
+  border-color: var(--over);
+  background: transparent;
+  color: var(--over);
+}
+.btn-danger:hover:not(:disabled) {
+  background: var(--over-soft);
+}
+
+/* Mode gelap mengikuti template: input hanya bergaris, tombol nonaktif abu-abu, tombol kedua bergaris terang. */
+:root[data-theme="dark"] .input {
+  background: transparent;
+}
+:root[data-theme="dark"] select.input {
+  background: var(--surface);
+}
+:root[data-theme="dark"] .btn-primary:disabled {
+  background: #6e6e6e;
+  color: #fff;
+  opacity: 1;
+}
+:root[data-theme="dark"] form:has(input:invalid) .btn-needs-input {
+  background: #6e6e6e;
+  color: #fff;
+}
+:root[data-theme="dark"] .btn-quiet {
+  border-color: #a4abff;
+}
+
+/* Layar proses verifikasi: garis pemindai menyapu kartu, batang kemajuan terisi. */
+.scan-sweep {
+  animation: scan-sweep 1.1s ease-in-out infinite alternate;
+}
+@keyframes scan-sweep {
+  from {
+    left: 0;
+  }
+  to {
+    left: calc(100% - 0.75rem);
+  }
+}
+.scan-fill {
+  animation: scan-fill 2.2s linear forwards;
+}
+@keyframes scan-fill {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+/* Tombol scan di tab bawah dan layar kameranya. Keadaan akhir tiap animasi sama dengan keadaan tanpa animasi. */
+.scan-ripple {
+  animation: scan-ripple 0.5s ease-out;
+}
+@keyframes scan-ripple {
+  from {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+.scan-busy {
+  animation: scan-busy 0.9s ease-in-out infinite alternate;
+}
+@keyframes scan-busy {
+  to {
+    opacity: 0.45;
+    transform: scale(0.88);
+  }
+}
+.scan-bloom {
+  animation: scan-bloom 0.62s ease-out;
+}
+@keyframes scan-bloom {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.scan-bloom > span {
+  animation: scan-bloom-icon 0.62s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes scan-bloom-icon {
+  from {
+    transform: scale(0.4);
+  }
+}
+.scan-frame {
+  animation: scan-frame 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3) 0.35s both;
+}
+@keyframes scan-frame {
+  from {
+    transform: scale(0.82);
+  }
+}
+.scan-line {
+  animation: scan-line 2.2s ease-in-out infinite alternate;
+}
+.scan-line-fast {
+  animation-duration: 0.9s;
+}
+@keyframes scan-line {
+  from {
+    transform: translateY(-96%);
+  }
+}
+.scan-flash {
+  animation: scan-flash 0.35s ease-out;
+}
+@keyframes scan-flash {
+  from {
+    opacity: 0.9;
+  }
+}
+.scan-pop {
+  animation: scan-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.5) both;
+}
+@keyframes scan-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+/* Layar PIN: titik bergetar kalau salah, melompat berurutan kalau benar, gembok terbuka. */
+.pin-shake {
+  animation: pin-shake 0.4s ease;
+}
+@keyframes pin-shake {
+  20%,
+  60% {
+    transform: translateX(-8px);
+  }
+  40%,
+  80% {
+    transform: translateX(8px);
+  }
+}
+/* Angka di kotak kode muncul dengan sedikit membesar. */
+.digit-pop {
+  animation: digit-pop 0.2s ease-out both;
+}
+@keyframes digit-pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.12);
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.pin-hop {
+  animation: pin-hop 0.45s ease both;
+}
+@keyframes pin-hop {
+  40% {
+    transform: translateY(-9px) scale(1.15);
+  }
+}
+.lock-pop {
+  animation: lock-pop 0.5s ease 0.25s both;
+}
+@keyframes lock-pop {
+  50% {
+    transform: scale(1.14);
+  }
+}
+.lock-shackle {
+  transform-box: fill-box;
+  transform-origin: 100% 100%;
+  transition: transform 0.35s ease 0.2s;
+}
+.lock-open .lock-shackle {
+  transform: translateY(-3px) rotate(28deg);
+}
+
+/* Dialog konfirmasi hapus: kotak membesar dari tengah, latar meredup. */
+.confirm-dialog[open] {
+  animation: confirm-in 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+.confirm-dialog[open]::backdrop {
+  animation: confirm-fade 0.22s ease both;
+}
+@keyframes confirm-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9) translateY(8px);
+  }
+}
+@keyframes confirm-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Halaman Statistik: bagian naik berurutan, batang tumbuh dari bawah, bilah kemajuan terisi dari kiri. */
+.rise {
+  animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.bar-grow {
+  transform-origin: bottom;
+  animation: bar-grow 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+/* Lonceng pengingat: berayun sebentar saat kartu muncul. */
+.bell-ring {
+  transform-origin: 50% 12%;
+  animation: bell-ring 1.1s ease-in-out 0.5s 1 both;
+}
+@keyframes bell-ring {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  15% {
+    transform: rotate(16deg);
+  }
+  30% {
+    transform: rotate(-13deg);
+  }
+  45% {
+    transform: rotate(9deg);
+  }
+  60% {
+    transform: rotate(-6deg);
+  }
+  75% {
+    transform: rotate(3deg);
+  }
+}
+.shimmer {
+  background: linear-gradient(90deg, var(--line) 25%, color-mix(in srgb, var(--line) 40%, var(--surface)) 50%, var(--line) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+.fill-grow {
+  transform-origin: left;
+  animation: fill-grow 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes fill-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Halaman FAQ: daftar masuk dari bawah berurutan setiap kali difilter. */
+.faq-in {
+  animation: faq-in 0.35s ease both;
+}
+@keyframes faq-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* Segitiga bawaan <summary> diganti penanda sendiri. */
+summary {
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Layar pembuka: tampil sekali per sesi. Logo tergambar, nama muncul, lalu layarnya terangkat ke atas.
+   Warnanya sama dengan kepala biru di Beranda, jadi terlihat menyatu saat terangkat. */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--hero-bg);
+  animation: splash-lift 0.55s cubic-bezier(0.76, 0, 0.24, 1) 1.6s forwards;
+}
+@keyframes splash-lift {
+  to {
+    transform: translateY(-100%);
+    visibility: hidden;
+  }
+}
+/* Isinya memudar lebih dulu dan tertinggal sedikit, supaya gerakan keluarnya terasa berlapis. */
+.splash-brand {
+  animation: splash-leave 0.35s ease-in 1.6s forwards;
+}
+@keyframes splash-leave {
+  to {
+    opacity: 0;
+    transform: translateY(3rem);
+  }
+}
+.splash-draw,
+.splash-line {
+  stroke-dasharray: 1;
+  animation: splash-draw 0.65s cubic-bezier(0.65, 0, 0.2, 1) both;
+}
+.splash-line {
+  animation-duration: 0.35s;
+  animation-delay: 0.62s;
+}
+@keyframes splash-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.splash-node {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: splash-node 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes splash-node {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+.splash-name {
+  animation: splash-name 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.6s both;
+}
+@keyframes splash-name {
+  from {
+    transform: translateY(110%);
+  }
+}
+.splash-tagline {
+  animation: splash-tagline 0.5s ease-out 0.9s both;
+}
+@keyframes splash-tagline {
+  from {
+    opacity: 0;
+  }
+}
+html[data-splash="off"] .splash {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Tanpa animasi splash tidak bisa menutup, jadi tidak ditampilkan. */
+  .splash {
+    display: none;
+  }
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Cetak (dipakai laporan keuangan untuk "Simpan sebagai PDF"): terang, tanpa navigasi dan tombol. */
+@media print {
+  :root[data-theme="dark"] {
+    --paper: #ffffff;
+    --surface: #ffffff;
+    --ink: #2a2a2a;
+    --muted: #5a5a5a;
+    --line: #e8e8e8;
+    --gain: #388e3d;
+    --over: #d32f2f;
+  }
+  body {
+    background: #fff;
+  }
+  header.sticky,
+  nav.fixed,
+  .no-print {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+  }
+  .card {
+    box-shadow: none;
+    border: 1px solid #e8e8e8;
+  }
+  .report-row {
+    break-inside: avoid;
+  }
+}

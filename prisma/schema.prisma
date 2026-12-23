@@ -1,0 +1,186 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum TxType {
+  EXPENSE
+  INCOME
+}
+
+// userId = id pengguna dari Supabase Auth (auth.users.id, uuid).
+// Setiap query WAJIB menyaring userId, karena Prisma melewati RLS.
+
+model Account {
+  id           String        @id @default(uuid())
+  userId       String
+  name         String
+  createdAt    DateTime      @default(now())
+  transactions Transaction[]
+
+  @@index([userId])
+}
+
+model Category {
+  id           String        @id @default(uuid())
+  userId       String
+  name         String
+  kind         TxType        @default(EXPENSE)
+  // Hanya terisi untuk kategori kustom buatan pengguna (emoji dan warna dari daftar pilihan tetap).
+  emoji        String?
+  color        String?
+  transactions Transaction[]
+  budgets      Budget[]
+
+  @@unique([userId, name])
+}
+
+model Transaction {
+  id         String    @id @default(uuid())
+  userId     String
+  accountId  String
+  categoryId String?
+  type       TxType
+  // Rupiah utuh (tanpa desimal)
+  amount     Int
+  note       String    @default("")
+  occurredAt DateTime
+  // manual | ai-text | ai-receipt
+  source     String    @default("manual")
+  createdAt  DateTime  @default(now())
+
+  account  Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@index([userId, occurredAt])
+}
+
+model Budget {
+  id         String   @id @default(uuid())
+  userId     String
+  categoryId String
+  // Format YYYY-MM
+  month      String
+  limit      Int
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, categoryId, month])
+}
+
+// Data diri dari account setup. Satu baris per pengguna.
+model Profile {
+  userId      String   @id
+  fullName    String
+  username    String   @unique
+  birthDate   DateTime @db.Date
+  addressLine String
+  city        String
+  postcode    String
+  // Kode negara dua huruf (ISO 3166-1)
+  country     String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now()) @updatedAt
+}
+
+// PIN 4 angka. Yang disimpan hanya hash PBKDF2 dan salt-nya.
+model Pin {
+  userId    String   @id
+  hash      String
+  salt      String
+  // Percobaan sejak jeda terakhir, dan sampai kapan percobaan ditolak.
+  attempts    Int       @default(0)
+  lockedUntil DateTime?
+  // Diisi saat "Lupa PIN": nilai last_sign_in_at waktu itu. PIN dihapus setelah ada login baru.
+  resetFrom   String?
+  updatedAt DateTime @default(now()) @updatedAt
+}
+
+// Kartu tersimpan. Nomor lengkap, masa berlaku, dan CVC sengaja tidak pernah disimpan.
+model Card {
+  id         String   @id @default(uuid())
+  userId     String
+  holderName String
+  brand      String
+  last4      String
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+}
+
+// Tabungan: setoran bernilai positif, penarikan negatif. Saldo = jumlah semua baris.
+// Terpisah dari Transaction, jadi tidak mengurangi "sisa bulan ini".
+model Saving {
+  id        String   @id @default(uuid())
+  userId    String
+  amount    Int
+  note      String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+// Tagihan rutin bulanan. paidMonth (YYYY-MM) = bulan terakhir yang sudah dibayar.
+model Bill {
+  id        String   @id @default(uuid())
+  userId    String
+  name      String
+  amount    Int
+  // Tanggal jatuh tempo tiap bulan (1-31)
+  dueDay    Int
+  paidMonth String?
+  // Cicilan bertenor (mis. kredit motor 24 bulan): totalMonths terisi, paidCount = jumlah cicilan yang sudah dibayar.
+  // Tagihan rutin tanpa akhir (listrik, langganan) membiarkan totalMonths kosong.
+  totalMonths Int?
+  paidCount   Int     @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+// Pengaturan email pengingat tagihan. Satu baris per pengguna, dibuat saat toggle pertama kali disimpan.
+model ReminderPref {
+  userId     String   @id
+  emailBills Boolean  @default(false)
+  // Tanggal (YYYY-MM-DD, WIB) email terakhir terkirim, supaya tidak terkirim dua kali sehari.
+  lastSentOn String?
+  // Bahasa email: "id" atau "en". Mengikuti pilihan bahasa terakhir pengguna, karena penjadwal tidak punya cookie.
+  locale     String   @default("id")
+  // Kartu peringatan di Beranda saat pengeluaran satu kategori mendekati atau melewati budgetnya. Bawaan menyala.
+  budgetAlerts Boolean @default(true)
+  updatedAt  DateTime @default(now()) @updatedAt
+}
+
+// Foto profil kecil (JPEG 160px sebagai data URL), dibuat di browser.
+model Avatar {
+  userId    String   @id
+  image     String
+  updatedAt DateTime @default(now()) @updatedAt
+}
+
+model ChatMessage {
+  id        String   @id @default(uuid())
+  userId    String
+  role      String
+  content   String
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+// Sambungan ke Google Drive pengguna untuk backup. Satu baris per pengguna.
+// refreshToken disimpan terenkripsi (AES-GCM); access token tidak pernah disimpan.
+// Dengan scope drive.file, aplikasi hanya bisa menyentuh file yang ia buat sendiri.
+model DriveLink {
+  userId       String    @id
+  refreshToken String
+  googleEmail  String?
+  // File backup di Drive; diperbarui di tempat setiap backup supaya tidak menumpuk.
+  fileId       String?
+  lastBackupAt DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @default(now()) @updatedAt
+}

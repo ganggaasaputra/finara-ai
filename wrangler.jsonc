@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "main": "worker.mjs",
+  "name": "finara-ai",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  // Tiap hari 00:00 UTC = 07:00 WIB: kirim email pengingat tagihan (lihat worker.mjs).
+  "triggers": { "crons": ["0 0 * * *"] },
+  "observability": { "enabled": true }
+}
