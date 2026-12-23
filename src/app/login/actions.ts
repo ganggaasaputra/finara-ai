@@ -95,6 +95,21 @@ const signUpSchema = z
 /** Status form daftar. Nama dan email dikembalikan supaya tidak hilang saat ada error; password tidak pernah. */
 export type SignUpState = { error?: string; name?: string; email?: string };
 
+/** Ubah error Supabase menjadi kalimat yang bisa ditindaklanjuti. Pesan aslinya berbahasa Inggris dan teknis, jadi hanya dicatat di log. */
+function signUpError(error: { code?: string; message: string }, t: T) {
+  if (/already (been )?registered/i.test(error.message)) return t("Email ini sudah terdaftar. Silakan masuk.");
+  if (/rate limit/i.test(error.message)) {
+    return t("Terlalu banyak email konfirmasi terkirim. Tunggu sekitar satu jam lalu coba lagi, atau masuk bila akunmu sudah ada.");
+  }
+  if (error.code === "weak_password") return t("Password itu terlalu mudah ditebak. Pakai password lain.");
+  if (error.code === "signup_disabled") return t("Pendaftaran akun baru sedang ditutup.");
+  console.error("Pendaftaran gagal:", error.code, error.message);
+  if (/sending .*email/i.test(error.message)) {
+    return t("Akun belum dibuat karena kode verifikasi gagal dikirim. Coba lagi nanti, atau lanjut dengan Google di bawah.");
+  }
+  return t("Akun belum bisa dibuat. Coba lagi nanti.");
+}
+
 /** Buat akun baru: nama, email, password, dan konfirmasi password. */
 export async function registerAccount(_prev: SignUpState, formData: FormData): Promise<SignUpState> {
   const t = await getT();
@@ -116,14 +131,7 @@ export async function registerAccount(_prev: SignUpState, formData: FormData): P
     options: { data: { full_name: parsed.data.name } },
   });
   if (error) {
-    const taken = /already registered|already been registered/i.test(error.message);
-    const limited = /rate limit/i.test(error.message);
-    const message = taken
-      ? t("Email ini sudah terdaftar. Silakan masuk.")
-      : limited
-        ? t("Terlalu banyak email konfirmasi terkirim. Tunggu sekitar satu jam lalu coba lagi, atau masuk bila akunmu sudah ada.")
-        : error.message;
-    return { ...keep, error: message };
+    return { ...keep, error: signUpError(error, t) };
   }
   if (!data.session) {
     await rememberPendingEmail(parsed.data.email);

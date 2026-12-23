@@ -48,7 +48,7 @@ export async function AuthShell({ children }: { children: React.ReactNode }) {
     <PageTransition>
       <div className="grid min-h-dvh flex-1 lg:grid-cols-[1.05fr_1fr]">
         <PanelTransition>
-          <aside className="hidden flex-col bg-hero p-12 text-hero-ink lg:flex">
+          <aside className="sticky top-0 hidden min-h-dvh flex-col self-start bg-hero p-12 text-hero-ink lg:flex">
             <FinaraBrand onDark />
             <div className="mx-auto flex w-full max-w-[27rem] flex-1 flex-col justify-center py-8 2xl:[zoom:1.15]">
               <SummaryPreview />
