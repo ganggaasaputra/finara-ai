@@ -1,7 +1,7 @@
 // Terjemahan murni, tanpa Next/React, jadi bisa dipakai di server, klien, dan skrip.
 // Kuncinya adalah teks Indonesia apa adanya. Teks yang belum ada di kamus tampil dalam bahasa Indonesia.
 export type Dict = Record<string, string>;
-export type Vars = Record<string, string | number>;
+type Vars = Record<string, string | number>;
 export type T = (text: string, vars?: Vars) => string;
 
 /** Ganti {nama} dengan nilainya. Kunci yang tidak ada nilainya dibiarkan. */

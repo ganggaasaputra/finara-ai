@@ -1,5 +1,6 @@
 "use client";
 
+import { BackLink, BackStep } from "@/components/back";
 import Link from "@/components/link";
 import { useState, useTransition } from "react";
 import { Alert, CheckIcon, ChevronIcon, SearchIcon, UserIcon, WalletIcon } from "@/components/ui";
@@ -72,8 +73,6 @@ export function PayFlow({ recents, cards, categories }: { recents: Recent[]; car
   }
 
   const previous: Record<Step, Step> = { recipient: "recipient", amount: "recipient", purpose: "amount", confirm: "purpose", done: "done" };
-  const backClass = "-ml-2 grid h-10 w-10 place-items-center rounded-full";
-  const chevron = <ChevronIcon width={22} height={22} className="rotate-180" />;
   const heading = (title: string, text: string) => (
     <div className="mt-2">
       <h1 className="font-display text-2xl font-semibold">{title}</h1>
@@ -90,17 +89,7 @@ export function PayFlow({ recents, cards, categories }: { recents: Recent[]; car
   return (
     <div className="flex flex-1 flex-col gap-5">
       <div className="h-10">
-        {step === "recipient" ? (
-          <Link href="/dashboard" aria-label={t("Kembali")} className={backClass}>
-            {chevron}
-          </Link>
-        ) : (
-          step !== "done" && (
-            <button type="button" aria-label={t("Kembali")} onClick={() => setStep(previous[step])} className={backClass}>
-              {chevron}
-            </button>
-          )
-        )}
+        {step === "recipient" ? <BackLink href="/dashboard" /> : step !== "done" && <BackStep onClick={() => setStep(previous[step])} />}
       </div>
 
       {step === "recipient" && (

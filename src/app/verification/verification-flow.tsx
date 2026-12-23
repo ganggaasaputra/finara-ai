@@ -2,7 +2,8 @@
 
 import Link from "@/components/link";
 import { useEffect, useState } from "react";
-import { CameraIcon, CheckIcon, ChevronIcon } from "@/components/ui";
+import { BackStep } from "@/components/back";
+import { CameraIcon, CheckIcon } from "@/components/ui";
 import { ScanArt, SelfieArt, SetupArt } from "./art";
 import { Camera } from "./camera";
 import { useT } from "@/lib/i18n/provider";
@@ -40,9 +41,7 @@ export function VerificationFlow() {
       <div className="mx-auto flex w-full max-w-sm flex-1 flex-col px-6 py-6">
         <div className="relative z-10 flex items-center justify-between">
           {index > 0 && step !== "setup" ? (
-            <button type="button" onClick={back} aria-label={t("Kembali")} className="-ml-2 grid h-10 w-10 place-items-center rounded-full">
-              <ChevronIcon width={22} height={22} className="rotate-180" />
-            </button>
+            <BackStep onClick={back} />
           ) : (
             <span className="h-10" />
           )}

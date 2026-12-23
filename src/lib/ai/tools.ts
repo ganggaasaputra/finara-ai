@@ -1,6 +1,6 @@
 import type { FunctionDeclaration } from "@google/genai";
 import { z } from "zod";
-import type { getDb } from "@/lib/db";
+import type { Db } from "@/lib/db";
 import { currentMonth, isMonth } from "@/lib/dates";
 import {
   billsStatus,
@@ -12,8 +12,6 @@ import {
   savingsSummary,
   spendingByCategory,
 } from "@/lib/finance/queries";
-
-type Db = ReturnType<typeof getDb>;
 
 const month = z.string().refine(isMonth, "Format harus YYYY-MM");
 

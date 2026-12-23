@@ -1,9 +1,10 @@
 "use client";
 
+import { BackLink, BackStep } from "@/components/back";
 import Link from "@/components/link";
 import { useState, useTransition } from "react";
 import { ConfirmDelete } from "@/components/confirm-delete";
-import { Alert, ChevronIcon, MailIcon, TrashIcon } from "@/components/ui";
+import { Alert, MailIcon, TrashIcon } from "@/components/ui";
 import {
   BRAND_LABEL,
   cardBrand,
@@ -162,20 +163,9 @@ export function CardsFlow({ cards, email }: { cards: SavedCard[]; email: string 
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [key]: format(e.target.value) }),
   });
 
-  const backClass = "-ml-2 grid h-10 w-10 place-items-center rounded-full";
-  const chevron = <ChevronIcon width={22} height={22} className="rotate-180" />;
-
   return (
     <div className="flex flex-1 flex-col">
-      {view === "home" ? (
-        <Link href="/dashboard" aria-label={t("Kembali")} className={backClass}>
-          {chevron}
-        </Link>
-      ) : (
-        <button type="button" aria-label={t("Kembali")} onClick={goBack} className={backClass}>
-          {chevron}
-        </button>
-      )}
+      {view === "home" ? <BackLink href="/dashboard" /> : <BackStep onClick={goBack} />}
 
       {view === "home" && cards.length === 0 && (
         <div className="flex flex-1 flex-col items-center text-center">

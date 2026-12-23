@@ -1,4 +1,4 @@
-import { shiftMonth } from "@/lib/dates";
+import { shiftMonth, wibDate } from "@/lib/dates";
 
 // Hitungan cicilan bertenor. Murni fungsi tanpa database, dipakai halaman Statistik dan asisten AI.
 
@@ -27,10 +27,10 @@ export type InstallmentInfo = {
  */
 export function startsNextMonth(bill: Pick<InstallmentInput, "dueDay" | "paidMonth" | "createdAt">, month: string): boolean {
   if (bill.paidMonth) return false;
-  const created = new Date(bill.createdAt.getTime() + 7 * 3600 * 1000).toISOString(); // WIB
+  const created = wibDate(bill.createdAt);
   const [y, m] = month.split("-").map(Number);
   const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  return created.slice(0, 7) === month && Number(created.slice(8, 10)) > Math.min(bill.dueDay, lastDay);
+  return created.slice(0, 7) === month && Number(created.slice(8)) > Math.min(bill.dueDay, lastDay);
 }
 
 /** Null untuk tagihan rutin tanpa akhir. */

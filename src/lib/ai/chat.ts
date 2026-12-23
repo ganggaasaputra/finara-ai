@@ -1,5 +1,5 @@
 import { currentMonth } from "@/lib/dates";
-import type { getDb } from "@/lib/db";
+import type { Db } from "@/lib/db";
 import { FAQ } from "@/lib/faq";
 import type { Locale } from "@/lib/i18n/config";
 import type { T } from "@/lib/i18n/translate";
@@ -52,7 +52,7 @@ export function runChat(opts: {
  * penanda itu tidak lagi ditampilkan dan tidak ikut jadi konteks AI. Pesan lamanya tetap ada di database.
  * null bila pengguna belum pernah memulai chat baru.
  */
-export async function chatStart(db: ReturnType<typeof getDb>, userId: string): Promise<Date | null> {
+export async function chatStart(db: Db, userId: string): Promise<Date | null> {
   const marker = await db.chatMessage.findFirst({
     where: { userId, role: "reset" },
     orderBy: { createdAt: "desc" },

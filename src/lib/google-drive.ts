@@ -11,13 +11,13 @@ const USERINFO_URL = "https://www.googleapis.com/oauth2/v3/userinfo";
 const UPLOAD_URL = "https://www.googleapis.com/upload/drive/v3/files";
 const SCOPES = "https://www.googleapis.com/auth/drive.file openid email";
 
-export const BACKUP_FILE_NAME = "finara-backup.json";
+const BACKUP_FILE_NAME = "finara-backup.json";
 
 export function driveConfigured() {
   return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 }
 
-export const driveRedirectUri = (origin: string) => `${origin}/api/drive/callback`;
+const driveRedirectUri = (origin: string) => `${origin}/api/drive/callback`;
 
 export function driveAuthUrl(origin: string, state: string) {
   const params = new URLSearchParams({

@@ -1,8 +1,6 @@
 import { z } from "zod";
-import { getDb } from "@/lib/db";
+import type { Db } from "@/lib/db";
 import { CATEGORY_COLORS, CATEGORY_EMOJIS } from "./category-style";
-
-type Db = ReturnType<typeof getDb>;
 
 // Memulihkan data dari file backup (lihat buildBackupJson di export.ts).
 //
@@ -91,7 +89,8 @@ async function takenIds(ids: string[], find: (part: string[]) => Promise<{ id: s
   return taken;
 }
 
-const SOURCES = ["manual", "ai-text", "ai-receipt"];
+/** Asal transaksi yang dikenal aplikasi: form manual, AI, menu Catat bayar ("payment"), dan tombol Bayar tagihan ("bill"). */
+const SOURCES = ["manual", "ai-text", "ai-receipt", "payment", "bill"];
 
 /**
  * Hitung (dryRun) atau jalankan pemulihan. Akun dan kategori dicocokkan dengan yang sudah ada lewat id lalu nama;

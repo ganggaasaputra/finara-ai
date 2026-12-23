@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BackLink } from "@/components/back";
 import Link from "@/components/link";
 import { Alert, ChevronIcon, TagIcon, UserIcon } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
@@ -58,9 +59,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
     // HP: satu kolom. Layar lebar (md ke atas): dua kolom, dan urutan HP tetap sama persis.
     <div className="mx-auto flex w-full max-w-md flex-col gap-4 md:max-w-none md:gap-5">
       <header className="relative flex items-center justify-center md:justify-start">
-        <Link href="/dashboard" aria-label={t("Kembali")} className="absolute left-0 -ml-2 grid h-10 w-10 place-items-center rounded-full md:hidden">
-          <ChevronIcon width={22} height={22} className="rotate-180" />
-        </Link>
+        <BackLink href="/dashboard" className="absolute left-0 md:hidden" />
         <h1 className="font-display text-lg font-semibold md:text-2xl md:font-bold md:tracking-tight">{t("Profil saya")}</h1>
       </header>
 

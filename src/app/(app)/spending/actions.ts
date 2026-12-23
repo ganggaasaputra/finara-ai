@@ -106,7 +106,9 @@ export async function addBill(formData: FormData) {
       await db.bill.create({
         data: { userId: user.id, ...rest, ...(totalMonths ? { totalMonths, paidCount } : {}) },
       });
-      result = { ok: totalMonths ? `Cicilan ${rest.name} ditambahkan, ${totalMonths - paidCount} bulan lagi.` : t("Tagihan ditambahkan.") };
+      result = { ok: totalMonths
+          ? t("Cicilan {name} ditambahkan, {months} bulan lagi.", { name: rest.name, months: totalMonths - paidCount })
+          : t("Tagihan ditambahkan.") };
     }
   } catch (e) {
     console.error("addBill error", e);

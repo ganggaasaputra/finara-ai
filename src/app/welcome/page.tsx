@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
+import { BackLink } from "@/components/back";
 import Link from "@/components/link";
-import { ChevronIcon } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { getT } from "@/lib/i18n/server";
 
@@ -47,9 +47,7 @@ export default async function WelcomePage() {
   const user = await requireUser();
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-1 flex-col px-6 py-6">
-      <Link href="/pin" aria-label={t("Kembali")} className="-ml-2 grid h-10 w-10 place-items-center rounded-full">
-        <ChevronIcon width={22} height={22} className="rotate-180" />
-      </Link>
+      <BackLink href="/pin" />
       <div className="mt-2 h-1 rounded-full bg-accent" />
 
       <div className="flex flex-1 flex-col items-center text-center">

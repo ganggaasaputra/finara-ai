@@ -192,6 +192,7 @@ export const part1: Dict = {
   "Catatan dihapus.": "Entry deleted.",
   "Maksimal 30 tagihan rutin.": "You can have at most 30 recurring bills.",
   "Tagihan ditambahkan.": "Bill added.",
+  "Cicilan {name} ditambahkan, {months} bulan lagi.": "Installment {name} added, {months} months to go.",
   "Tagihan dihapus. Pembayaran yang sudah dicatat tetap ada.": "Bill deleted. Payments already logged are kept.",
   "Cicilan {name} sudah selesai.": "The {name} installment plan is already finished.",
   "Tagihan ini sudah lunas bulan ini.": "This bill is already paid this month.",

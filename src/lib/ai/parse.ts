@@ -1,13 +1,13 @@
 import { z } from "zod";
 import { shiftMonth } from "@/lib/dates";
-import { generateJson } from "./llm";
+import { geminiJson } from "./gemini";
 
 export type CategoryRef = { id: string; name: string; kind: "EXPENSE" | "INCOME" };
 
 /** Tagihan yang sudah terdaftar, supaya "bayar cicilan laptop" bisa dicocokkan. */
 export type BillRef = { id: string; name: string; amount: number };
 
-export type ParsedTransaction = {
+type ParsedTransaction = {
   /** Terisi bila transaksi ini pembayaran salah satu tagihan yang sudah terdaftar. */
   billId: string | null;
   type: "EXPENSE" | "INCOME";
@@ -71,7 +71,6 @@ const jsonSchema = {
           date: { type: "string", description: "YYYY-MM-DD" },
         },
         required: ["type", "amount", "bill", "category", "note", "date"],
-        additionalProperties: false,
       },
     },
     bills: {
@@ -87,13 +86,11 @@ const jsonSchema = {
           paid_count: { type: "integer", description: "Jumlah cicilan yang sudah dibayar sebelumnya, 0 jika tidak disebut" },
         },
         required: ["name", "amount", "due_day", "total_months", "paid_count"],
-        additionalProperties: false,
       },
     },
     missing_amount: { type: "boolean", description: "true jika ada transaksi (bukan tagihan) yang disebut tetapi nominalnya tidak ada" },
   },
   required: ["transactions", "bills", "missing_amount"],
-  additionalProperties: false,
 };
 
 const dayName = new Intl.DateTimeFormat("id-ID", { weekday: "long", timeZone: "UTC" });
@@ -122,8 +119,7 @@ function monthForDay(today: string) {
 export async function parseTransactions(text: string, categories: CategoryRef[], today: string, registered: BillRef[] = []): Promise<ParseResult> {
   const names = (kind: CategoryRef["kind"]) => categories.filter((c) => c.kind === kind).map((c) => c.name).join("; ");
 
-  const raw = await generateJson({
-    maxTokens: 2000,
+  const raw = await geminiJson({
     text,
     schema: jsonSchema,
     system: [

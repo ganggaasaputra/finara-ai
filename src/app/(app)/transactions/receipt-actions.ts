@@ -5,11 +5,12 @@ import { requireUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { AiBusyError } from "@/lib/ai/gemini";
 import { parseReceipt } from "@/lib/ai/receipt";
+import { AI_DAILY_LIMIT, aiLimitReached } from "@/lib/ai/usage";
+import { currentDate, wibNoon } from "@/lib/dates";
 import { getT } from "@/lib/i18n/server";
 
 const MAX_BYTES = 4 * 1024 * 1024;
 const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp"]);
-const DAILY_LIMIT = 50;
 
 export type ScanResult = { ok: boolean; message: string };
 
@@ -27,12 +28,8 @@ export async function scanReceipt(formData: FormData): Promise<ScanResult> {
 
   const db = getDb();
   try {
-    const since = new Date(Date.now() - 24 * 3600 * 1000);
-    const used = await db.chatMessage.count({
-      where: { userId: user.id, role: "quickadd", createdAt: { gte: since } },
-    });
-    if (used >= DAILY_LIMIT) {
-      return { ok: false, message: t("Batas {limit} input AI per hari tercapai.", { limit: DAILY_LIMIT }) };
+    if (await aiLimitReached(db, user.id, "quickadd")) {
+      return { ok: false, message: t("Batas {limit} input AI per hari tercapai.", { limit: AI_DAILY_LIMIT.quickadd }) };
     }
 
     const [account, categories] = await Promise.all([
@@ -47,8 +44,7 @@ export async function scanReceipt(formData: FormData): Promise<ScanResult> {
     });
 
     const base64 = Buffer.from(await file.arrayBuffer()).toString("base64");
-    const today = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
-    const receipt = await parseReceipt(base64, file.type, categories, today);
+    const receipt = await parseReceipt(base64, file.type, categories, currentDate());
     if (!receipt) {
       return { ok: false, message: t("Struk tidak terbaca. Coba foto yang lebih jelas dan terang.") };
     }
@@ -61,7 +57,7 @@ export async function scanReceipt(formData: FormData): Promise<ScanResult> {
         type: "EXPENSE",
         amount: receipt.total,
         note: receipt.merchant,
-        occurredAt: new Date(`${receipt.date}T12:00:00+07:00`),
+        occurredAt: wibNoon(receipt.date),
         source: "ai-receipt",
       },
     });

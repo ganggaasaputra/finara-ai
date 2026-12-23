@@ -1,6 +1,7 @@
+import { BackLink } from "@/components/back";
 import Link from "@/components/link";
 import { redirect } from "next/navigation";
-import { ChatIcon, ChevronIcon } from "@/components/ui";
+import { ChatIcon } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { getT } from "@/lib/i18n/server";
@@ -44,16 +45,13 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
 
   // Layar pembuka ini hanya untuk pengguna baru, yang belum pernah chat. Yang sudah pernah langsung masuk ke chatnya.
   const db = getDb();
-  let hasChatted = false;
-  hasChatted = (await db.chatMessage.findFirst({ where: { userId: user.id, role: { in: ["user", "assistant"] } }, select: { id: true } })) !== null;
+  const hasChatted = await db.chatMessage.findFirst({ where: { userId: user.id, role: { in: ["user", "assistant"] } }, select: { id: true } });
   if (hasChatted) redirect("/chat/room");
 
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-8.5rem)] w-full max-w-md flex-col items-center text-center md:min-h-[calc(100dvh-9.5rem)] md:justify-center">
       <header className="relative flex w-full items-center justify-center">
-        <Link href="/dashboard" aria-label={t("Kembali")} className="absolute left-0 -ml-2 grid h-10 w-10 place-items-center rounded-full md:hidden">
-          <ChevronIcon width={22} height={22} className="rotate-180" />
-        </Link>
+        <BackLink href="/dashboard" className="absolute left-0 md:hidden" />
         <h1 className="font-display text-lg font-semibold md:sr-only">{t("Asisten")}</h1>
       </header>
 

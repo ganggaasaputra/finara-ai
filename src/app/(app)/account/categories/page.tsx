@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "@/components/link";
-import { Alert, CategoryAvatar, ChevronIcon, PencilIcon, PlusIcon, TagIcon, TrashIcon } from "@/components/ui";
+import { Alert, CategoryAvatar, PencilIcon, PlusIcon, TagIcon, TrashIcon } from "@/components/ui";
 import { ConfirmDelete } from "@/components/confirm-delete";
+import { PageHeader } from "@/components/page-header";
 import { requireUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { MAX_CUSTOM_CATEGORIES } from "@/lib/finance/category-style";
@@ -37,12 +38,7 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-4">
-      <header className="relative flex items-center justify-center">
-        <Link href="/account" aria-label={t("Kembali")} className="absolute left-0 -ml-2 grid h-10 w-10 place-items-center rounded-full">
-          <ChevronIcon width={22} height={22} className="rotate-180" />
-        </Link>
-        <h1 className="font-display text-lg font-semibold">{t("Kategori kustom")}</h1>
-      </header>
+      <PageHeader title={t("Kategori kustom")} />
 
       {sp.ok && <Alert tone="success">{sp.ok}</Alert>}
       {sp.error && <Alert tone="error">{sp.error}</Alert>}

@@ -1,3 +1,4 @@
+import { wibDate } from "@/lib/dates";
 import { getDb } from "@/lib/db";
 import { emailConfigured, sendEmail } from "@/lib/email";
 import { buildReminderEmail } from "@/lib/finance/reminder-email";
@@ -34,7 +35,7 @@ export async function GET(request: Request) {
   if (!dry && !emailConfigured()) return Response.json({ error: "RESEND_API_KEY belum diisi" }, { status: 503 });
 
   const now = new Date();
-  const today = new Date(now.getTime() + 7 * 3600 * 1000).toISOString().slice(0, 10); // tanggal WIB
+  const today = wibDate(now);
 
   const db = getDb();
   const prefs = await db.reminderPref.findMany({

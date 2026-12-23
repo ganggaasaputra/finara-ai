@@ -1,18 +1,11 @@
-import { currentMonth, monthRange } from "@/lib/dates";
+import { monthRange, toWib, wibMonth } from "@/lib/dates";
 
-/** Posisi hari ini di dalam bulan berjalan (WIB). Hari ini dihitung masih bisa dipakai. */
+/** Bulan berjalan (WIB) dan sisa harinya. Hari ini dihitung masih bisa dipakai. */
 export function monthProgress(now = new Date()) {
-  const month = currentMonth(now);
+  const month = wibMonth(now);
   const { start, end } = monthRange(month);
   const daysInMonth = Math.round((end.getTime() - start.getTime()) / 86_400_000);
-  const day = new Date(now.getTime() + 7 * 3600 * 1000).getUTCDate();
-  return {
-    month,
-    day,
-    daysInMonth,
-    daysLeft: daysInMonth - day + 1,
-    elapsedPct: Math.round((day / daysInMonth) * 100),
-  };
+  return { month, daysLeft: daysInMonth - toWib(now).getUTCDate() + 1 };
 }
 
 function fmt(month: string, style: "long" | "short", tag: string) {

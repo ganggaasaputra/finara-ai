@@ -15,7 +15,7 @@ function createDb() {
   return new PrismaClient({ adapter: new PrismaPg(pool) });
 }
 
-type Db = ReturnType<typeof createDb>;
+export type Db = ReturnType<typeof createDb>;
 
 // Disimpan di globalThis supaya muat ulang otomatis saat `npm run dev` tidak membuat klien baru terus-menerus.
 const store = globalThis as typeof globalThis & { finaraDb?: Db };

@@ -1,8 +1,6 @@
-import { getDb } from "@/lib/db";
-import { monthRange } from "@/lib/dates";
+import type { Db } from "@/lib/db";
+import { monthRange, wibDate } from "@/lib/dates";
 import { tr, type T } from "@/lib/i18n/translate";
-
-type Db = ReturnType<typeof getDb>;
 
 // Pengambilan dan pemformatan data untuk ekspor CSV, laporan cetak, dan backup.
 // Semua query menyaring userId karena Prisma melewati RLS.
@@ -17,8 +15,6 @@ export type ExportRow = {
   note: string;
   account: string;
 };
-
-const wibDate = (d: Date) => new Date(d.getTime() + 7 * 3600 * 1000).toISOString().slice(0, 10);
 
 /** Transaksi milik satu pengguna, terbaru dulu. Tanpa `month`, semuanya. */
 export async function loadExportRows(db: Db, userId: string, month?: string): Promise<ExportRow[]> {
@@ -43,7 +39,7 @@ export async function loadExportRows(db: Db, userId: string, month?: string): Pr
  * Satu sel CSV. Sel teks yang diawali = + - @ diberi tanda kutip tunggal di depan supaya Excel atau Sheets
  * tidak menjalankannya sebagai rumus (catatan transaksi bisa berisi teks hasil scan struk).
  */
-export function csvCell(value: string | number, sep: string): string {
+function csvCell(value: string | number, sep: string): string {
   let s = String(value);
   if (typeof value === "string" && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   return s.includes(sep) || /["\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;

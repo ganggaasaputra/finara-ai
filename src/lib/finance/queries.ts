@@ -1,16 +1,14 @@
-import { getDb } from "@/lib/db";
+import type { Db } from "@/lib/db";
 import { tr } from "@/lib/i18n/translate";
 import { currentMonth, monthRange, shiftMonth } from "@/lib/dates";
 import { installmentInfo, startsNextMonth } from "./installments";
-
-type Db = ReturnType<typeof getDb>;
 
 // SEMUA fungsi di sini menerima userId dan menyaring dengannya.
 // Angka selalu dihitung di sini (SQL), bukan oleh LLM.
 
 // Nama bawaan disimpan dalam bahasa Indonesia di database; tr() menandainya agar terjemahannya tersedia saat ditampilkan.
-export const DEFAULT_EXPENSE = [tr("Makan"), tr("Transport"), tr("Belanja"), tr("Tagihan"), tr("Hiburan"), tr("Kesehatan"), tr("Pendidikan"), tr("Lainnya")];
-export const DEFAULT_INCOME = [tr("Gaji"), tr("Freelance"), tr("Lainnya (masuk)")];
+const DEFAULT_EXPENSE = [tr("Makan"), tr("Transport"), tr("Belanja"), tr("Tagihan"), tr("Hiburan"), tr("Kesehatan"), tr("Pendidikan"), tr("Lainnya")];
+const DEFAULT_INCOME = [tr("Gaji"), tr("Freelance"), tr("Lainnya (masuk)")];
 
 /** Kategori bawaan tidak bisa diubah atau dihapus; selain itu adalah kategori kustom buatan pengguna. */
 export const isDefaultCategory = (name: string) => ([...DEFAULT_EXPENSE, ...DEFAULT_INCOME] as string[]).includes(name);
@@ -80,7 +78,7 @@ export async function budgetStatus(db: Db, userId: string, month: string) {
 }
 
 /** Kategori yang sudah memakai sedikitnya ALERT_AT_PERCENT dari budgetnya (termasuk yang terlampaui), terparah dulu. */
-export const ALERT_AT_PERCENT = 80;
+const ALERT_AT_PERCENT = 80;
 
 export type BudgetAlert = { category: string; limit: number; spent: number; percent: number };
 

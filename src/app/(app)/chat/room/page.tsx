@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BackButton } from "@/app/back-button";
+import { BackHistory } from "@/components/back";
 import { chatStart } from "@/lib/ai/chat";
 import { requireUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
@@ -33,7 +33,7 @@ export default async function ChatRoomPage({ searchParams }: { searchParams: Pro
       <header className="relative flex items-center justify-center md:justify-start md:gap-3 md:border-b md:border-line md:px-6 md:py-4">
         {/* Kembali ke halaman asal: Beranda kalau dibuka dari sana, layar pembuka kalau dari menu Tanya AI. */}
         <div className="absolute left-0 md:hidden">
-          <BackButton />
+          <BackHistory />
         </div>
         <span className="hidden md:block">
           <Bot />

@@ -32,15 +32,10 @@ function Bi({ name, ...props }: P & { name: string }) {
 }
 
 // Ikon umum memakai Bootstrap Icons (data dibuat oleh `npm run icons`, daftar ikonnya ada di scripts/gen-icons.mjs).
-export const HomeIcon = (p: P) => <Bi name="home" {...p} />;
-export const ListIcon = (p: P) => <Bi name="list" {...p} />;
 export const ChatIcon = (p: P) => <Bi name="chat" {...p} />;
 export const PlusIcon = (p: P) => <Bi name="plus" {...p} />;
 export const CameraIcon = (p: P) => <Bi name="camera" {...p} />;
-export const ArrowDownIcon = (p: P) => <Bi name="arrowDown" {...p} />;
-export const ArrowUpIcon = (p: P) => <Bi name="arrowUp" {...p} />;
 export const ChevronIcon = (p: P) => <Bi name="chevron" {...p} />;
-export const SunIcon = (p: P) => <Bi name="sun" {...p} />;
 export const MoonIcon = (p: P) => <Bi name="moon" {...p} />;
 export const EyeIcon = (p: P) => <Bi name="eye" {...p} />;
 export const EyeOffIcon = (p: P) => <Bi name="eyeOff" {...p} />;
@@ -51,8 +46,7 @@ export const UserIcon = (p: P) => <Bi name="user" {...p} />;
 export const SearchIcon = (p: P) => <Bi name="search" {...p} />;
 export const WalletIcon = (p: P) => <Bi name="wallet" {...p} />;
 export const PieIcon = (p: P) => <Bi name="pie" {...p} />;
-export const InfoIcon = (p: P) => <Bi name="info" {...p} />;
-export const HelpIcon = (p: P) => <Bi name="help" {...p} />;
+const InfoIcon = (p: P) => <Bi name="info" {...p} />;
 export const TrashIcon = (p: P) => <Bi name="trash" {...p} />;
 export const CashCoinIcon = (p: P) => <Bi name="cashCoin" {...p} />;
 export const RobotIcon = (p: P) => <Bi name="robot" {...p} />;
@@ -72,6 +66,7 @@ export const DownloadIcon = (p: P) => <Bi name="download" {...p} />;
 export const FileTextIcon = (p: P) => <Bi name="fileText" {...p} />;
 export const CloudIcon = (p: P) => <Bi name="cloud" {...p} />;
 export const DatabaseIcon = (p: P) => <Bi name="database" {...p} />;
+export const SendIcon = (p: P) => <Bi name="send" {...p} />;
 
 // Ikon jenis transaksi mengikuti template: kartu, tumpukan koin, tagihan, kantong uang.
 const Rp = ({ x, y, size }: { x: number; y: number; size: number }) => (
@@ -127,8 +122,6 @@ export function Alert({ tone, children }: { tone: "error" | "success" | "warning
     </p>
   );
 }
-
-export const SendIcon = (p: P) => <Bi name="send" {...p} />;
 
 /** Warna lingkaran kategori, dipilih stabil dari nama supaya kategori yang sama selalu sewarna. */
 const TONES = [

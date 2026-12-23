@@ -5,9 +5,9 @@ import { getDb } from "@/lib/db";
 import { buildToolRunner } from "@/lib/ai/tools";
 import { chatStart, runChat } from "@/lib/ai/chat";
 import { AiBusyError } from "@/lib/ai/gemini";
+import { AI_DAILY_LIMIT, aiLimitReached } from "@/lib/ai/usage";
 import { getI18n } from "@/lib/i18n/server";
 
-const DAILY_LIMIT = 30;
 const body = z.object({ message: z.string().trim().min(1).max(1000) });
 
 export async function POST(req: Request) {
@@ -22,16 +22,8 @@ export async function POST(req: Request) {
 
   const db = getDb();
   try {
-    // Kontrol biaya: batasi pesan per user per hari.
-    const since = new Date(Date.now() - 24 * 3600 * 1000);
-    const used = await db.chatMessage.count({
-      where: { userId: user.id, role: "user", createdAt: { gte: since } },
-    });
-    if (used >= DAILY_LIMIT) {
-      return NextResponse.json(
-        { error: t("Batas {limit} pesan per hari tercapai.", { limit: DAILY_LIMIT }) },
-        { status: 429 },
-      );
+    if (await aiLimitReached(db, user.id, "user")) {
+      return NextResponse.json({ error: t("Batas {limit} pesan per hari tercapai.", { limit: AI_DAILY_LIMIT.user }) }, { status: 429 });
     }
 
     // Hanya pesan sejak "Chat baru" terakhir yang jadi konteks.

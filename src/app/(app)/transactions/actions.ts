@@ -4,16 +4,14 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
-import { AiBusyError } from "@/lib/ai/gemini";
-import { generateJson } from "@/lib/ai/llm";
+import { AiBusyError, geminiJson } from "@/lib/ai/gemini";
 import { parseTransactions, QUICK_ADD_MAX, type ParsedBill } from "@/lib/ai/parse";
-import { formatRupiah } from "@/lib/dates";
+import { AI_DAILY_LIMIT, aiLimitReached } from "@/lib/ai/usage";
+import { currentDate, formatRupiah, wibMonth, wibNoon } from "@/lib/dates";
 import { billInput, MAX_BILLS } from "@/lib/finance/bill-input";
 import { paidMessage, paymentSteps, splitPayments } from "@/lib/finance/pay-bill";
 import type { T } from "@/lib/i18n/translate";
 import { getT } from "@/lib/i18n/server";
-
-const QUICK_ADD_DAILY_LIMIT = 50;
 
 const input = z.object({
   type: z.enum(["EXPENSE", "INCOME"]),
@@ -55,14 +53,12 @@ export async function addTransaction(formData: FormData) {
       type: parsed.data.type,
       amount: parsed.data.amount,
       note: parsed.data.note,
-      occurredAt: new Date(`${parsed.data.date}T12:00:00+07:00`),
+      occurredAt: wibNoon(parsed.data.date),
     },
   });
   revalidatePath("/transactions");
   revalidatePath("/dashboard");
 }
-
-const SUGGEST_DAILY_LIMIT = 60;
 
 export type Suggestion = { categoryId: string; category: string; kind: "EXPENSE" | "INCOME" } | null;
 
@@ -72,7 +68,6 @@ const suggestSchema = {
     category: { type: "string", description: "Harus persis salah satu nama kategori yang diberikan, atau kosong bila tidak yakin" },
   },
   required: ["category"],
-  additionalProperties: false,
 };
 
 /**
@@ -87,16 +82,13 @@ export async function suggestCategory(noteInput: string, kind: "EXPENSE" | "INCO
 
   const db = getDb();
   try {
-    const since = new Date(Date.now() - 24 * 3600 * 1000);
-    const used = await db.chatMessage.count({ where: { userId: user.id, role: "suggest", createdAt: { gte: since } } });
-    if (used >= SUGGEST_DAILY_LIMIT) return null;
+    if (await aiLimitReached(db, user.id, "suggest")) return null;
 
     const categories = await db.category.findMany({ where: { userId: user.id, kind: type.data } });
     if (categories.length === 0) return null;
     await db.chatMessage.create({ data: { userId: user.id, role: "suggest", content: note.data } });
 
-    const raw = await generateJson({
-      maxTokens: 100,
+    const raw = await geminiJson({
       text: note.data,
       schema: suggestSchema,
       system: [
@@ -157,12 +149,7 @@ export async function quickAdd(formData: FormData): Promise<QuickAddState> {
 
   const db = getDb();
   try {
-    // Kontrol biaya: batasi pemanggilan AI per user per hari.
-    const since = new Date(Date.now() - 24 * 3600 * 1000);
-    const used = await db.chatMessage.count({
-      where: { userId: user.id, role: "quickadd", createdAt: { gte: since } },
-    });
-    if (used >= QUICK_ADD_DAILY_LIMIT) return { error: t("Batas {limit} input AI per hari tercapai.", { limit: QUICK_ADD_DAILY_LIMIT }) };
+    if (await aiLimitReached(db, user.id, "quickadd")) return { error: t("Batas {limit} input AI per hari tercapai.", { limit: AI_DAILY_LIMIT.quickadd }) };
 
     const [account, categories, registered] = await Promise.all([
       db.account.findFirst({ where: { userId: user.id } }),
@@ -172,7 +159,7 @@ export async function quickAdd(formData: FormData): Promise<QuickAddState> {
     if (!account) return { error: t("Dompet belum tersedia, muat ulang halaman.") };
 
     const usage = await db.chatMessage.create({ data: { userId: user.id, role: "quickadd", content: text.data } });
-    const today = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+    const today = currentDate();
     let result;
     try {
       result = await parseTransactions(text.data, categories, today, registered);
@@ -206,7 +193,7 @@ export async function quickAdd(formData: FormData): Promise<QuickAddState> {
         type: item.type,
         amount: item.amount,
         note: item.note,
-        occurredAt: new Date(`${item.date}T12:00:00+07:00`),
+        occurredAt: wibNoon(item.date),
         source: "ai-text",
       })),
     });
@@ -221,7 +208,7 @@ export async function quickAdd(formData: FormData): Promise<QuickAddState> {
         categoryId: billCategory,
         bill,
         amount: item.amount,
-        at: new Date(`${item.date}T12:00:00+07:00`),
+        at: wibNoon(item.date),
         month,
       }),
     );
@@ -266,7 +253,7 @@ export async function deleteTransaction(formData: FormData) {
   // Transaksi hasil "Bayar" tagihan: buka lagi status lunas tagihannya di bulan itu.
   const row = await db.transaction.findFirst({ where: { id: id.data, userId: user.id } });
   if (row?.source === "bill") {
-    const month = new Date(row.occurredAt.getTime() + 7 * 3600 * 1000).toISOString().slice(0, 7);
+    const month = wibMonth(row.occurredAt);
     await db.bill.updateMany({ where: { userId: user.id, name: row.note, paidMonth: month, totalMonths: null }, data: { paidMonth: null } });
     // Cicilan bertenor: satu cicilan kembali belum dibayar, jadi hitungannya ikut berkurang.
     await db.bill.updateMany({

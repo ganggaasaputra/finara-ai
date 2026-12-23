@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { Spinner } from "@/components/form";
 import { CheckIcon } from "@/components/ui";
 import type { RestoreCounts } from "@/lib/finance/restore";
 import { INTL_TAG } from "@/lib/i18n/config";
@@ -18,8 +19,6 @@ type Props = {
 
 type Busy = "backup" | "disconnect" | "check" | "restore";
 type Plan = { counts: RestoreCounts; backupAt: string };
-
-const spinner = <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />;
 
 /** "12 transaksi, 2 kategori" dari angka yang tidak nol. */
 function describe(c: RestoreCounts, t: T) {
@@ -106,7 +105,7 @@ export function DriveButtons({ available, connected, email, lastBackupAt }: Prop
         <button type="button" onClick={() => run("backup")} disabled={pending} className="btn btn-primary">
           {busy === "backup" ? (
             <>
-              {spinner}
+              <Spinner />
               {t("Menyimpan")}
             </>
           ) : (
@@ -116,7 +115,7 @@ export function DriveButtons({ available, connected, email, lastBackupAt }: Prop
         <button type="button" onClick={() => run("check")} disabled={pending} className="btn btn-quiet">
           {busy === "check" ? (
             <>
-              {spinner}
+              <Spinner />
               {t("Memeriksa")}
             </>
           ) : (
@@ -134,7 +133,7 @@ export function DriveButtons({ available, connected, email, lastBackupAt }: Prop
             <button type="button" onClick={() => run("restore")} disabled={pending} className="btn btn-primary">
               {busy === "restore" ? (
                 <>
-                  {spinner}
+                  <Spinner />
                   {t("Memulihkan")}
                 </>
               ) : (
@@ -149,7 +148,7 @@ export function DriveButtons({ available, connected, email, lastBackupAt }: Prop
       )}
 
       <button type="button" onClick={() => run("disconnect")} disabled={pending} className="mt-3 w-full rounded-full py-2 text-xs font-semibold text-muted transition hover:text-over active:scale-95 disabled:opacity-50">
-        {busy === "disconnect" ? spinner : t("Putuskan Google Drive")}
+        {busy === "disconnect" ? <Spinner /> : t("Putuskan Google Drive")}
       </button>
 
       {message && (

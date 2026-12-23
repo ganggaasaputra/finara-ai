@@ -1,6 +1,7 @@
+import { BackLink } from "@/components/back";
 import Link from "@/components/link";
 import { ConfirmDelete } from "@/components/confirm-delete";
-import { Alert, CategoryAvatar, CheckIcon, ChevronIcon, TX_KINDS, TrashIcon } from "@/components/ui";
+import { Alert, CategoryAvatar, CheckIcon, TX_KINDS, TrashIcon } from "@/components/ui";
 import { formatRupiah, shiftMonth } from "@/lib/dates";
 import { monthLabel } from "@/lib/finance/pace";
 import { shortDateTime } from "@/lib/finance/summary";
@@ -79,9 +80,7 @@ export async function SpendingView({ data }: { data: SpendingData }) {
     <div className="mx-auto flex w-full max-w-md flex-col gap-4 md:max-w-none md:gap-5">
       {/* Judul tidak ditampilkan, hanya untuk pembaca layar. Di HP tersisa tombol kembali. */}
       <h1 className="sr-only">{t("Statistik")}</h1>
-      <Link href="/dashboard" aria-label={t("Kembali")} className="-mb-2 -ml-2 grid h-10 w-10 place-items-center rounded-full transition active:scale-90 md:hidden">
-        <ChevronIcon width={22} height={22} className="rotate-180" />
-      </Link>
+      <BackLink href="/dashboard" className="-mb-2 transition active:scale-90 md:hidden" />
 
       {data.flash.error && <Alert tone="error">{data.flash.error}</Alert>}
       {data.flash.ok && <Alert tone="success">{data.flash.ok}</Alert>}

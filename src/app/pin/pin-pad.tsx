@@ -1,8 +1,9 @@
 "use client";
 
+import { BackStep } from "@/components/back";
 import Link from "@/components/link";
 import { useRef, useState, useTransition } from "react";
-import { Alert, ChevronIcon } from "@/components/ui";
+import { Alert } from "@/components/ui";
 import { savePin } from "./actions";
 import { PIN_LENGTH, PinInput } from "./pin-input";
 import { useT } from "@/lib/i18n/provider";
@@ -44,19 +45,14 @@ export function PinPad({ changing = false }: { changing?: boolean }) {
     <div className="flex flex-1 flex-col md:justify-center">
       <div className="flex items-center justify-between">
         {confirming ? (
-          <button
-            type="button"
-            aria-label={t("Kembali")}
+          <BackStep
             onClick={() => {
               setFirst("");
               setPin("");
               // Tombol ini mengambil fokus; kembalikan supaya keyboard tetap terbuka.
               inputRef.current?.focus();
             }}
-            className="-ml-2 grid h-10 w-10 place-items-center rounded-full"
-          >
-            <ChevronIcon width={22} height={22} className="rotate-180" />
-          </button>
+          />
         ) : (
           <span className="h-10" />
         )}

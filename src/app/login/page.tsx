@@ -1,7 +1,8 @@
+import { BackLink } from "@/components/back";
 import Link from "@/components/link";
 import { AuthShell } from "@/components/auth-shell";
 import { PasswordField } from "@/components/password-field";
-import { Alert, ChevronIcon, MailIcon } from "@/components/ui";
+import { Alert, MailIcon } from "@/components/ui";
 import { signIn, signInWithGoogle } from "./actions";
 import { getT } from "@/lib/i18n/server";
 
@@ -26,9 +27,7 @@ export default async function LoginPage({
   const { error, info } = await searchParams;
   return (
     <AuthShell>
-      <Link href="/signup" aria-label={t("Kembali")} className="-ml-2 mb-3 grid h-10 w-10 place-items-center rounded-full">
-        <ChevronIcon width={22} height={22} className="rotate-180" />
-      </Link>
+      <BackLink href="/signup" className="mb-3" />
       <h1 className="font-display text-2xl font-semibold">{t("Masuk ke Finara AI")}</h1>
       <p className="mt-1 text-sm text-muted">{t("Masukkan email yang terdaftar untuk masuk.")}</p>
 

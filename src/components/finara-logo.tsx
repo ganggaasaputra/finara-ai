@@ -5,7 +5,7 @@ import Image from "next/image";
 const RATIO = 284 / 360; // lebar / tinggi berkas finara-mark.png
 
 /** Huruf F dengan panah naik dan jalur data. Ukuran = tinggi dalam piksel. */
-export function FinaraMark({ height = 34, className }: { height?: number; className?: string }) {
+function FinaraMark({ height = 34, className }: { height?: number; className?: string }) {
   return (
     <Image
       src="/logo/finara-mark.png"

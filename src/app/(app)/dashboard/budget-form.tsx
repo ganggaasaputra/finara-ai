@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, useTransition, type FormEvent } from "react";
-import { CheckIcon, ChevronIcon, PieIcon } from "@/components/ui";
+import { CategoryChip, Collapse, digits, fieldBox, fieldInput, fieldLabel, grouped, QuickChip, SaveButton } from "@/components/form";
+import { ChevronIcon, PieIcon } from "@/components/ui";
 import { formatRupiah } from "@/lib/dates";
 import { useT } from "@/lib/i18n/provider";
 
@@ -15,8 +16,6 @@ type Props = {
 };
 
 const QUICK = [500_000, 1_000_000, 2_000_000];
-const digits = (s: string) => s.replace(/\D/g, "").slice(0, 10);
-const grouped = (s: string) => (s ? Number(s).toLocaleString("id-ID") : "");
 
 /** Kartu atur budget: membuka dengan animasi, kategori berupa pilihan, nominal diformat saat diketik. */
 export function BudgetForm({ month, categories, limit, spent, action }: Props) {
@@ -82,100 +81,64 @@ export function BudgetForm({ month, categories, limit, spent, action }: Props) {
         </div>
       )}
 
-      <div
-        id={panelId}
-        inert={!open}
-        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
-      >
-        <div className="overflow-hidden">
-          <form onSubmit={submit} className="flex flex-col gap-4 border-t border-line p-4">
-            <fieldset className="min-w-0">
-              <legend className="text-xs font-medium text-muted">{t("Kategori")}</legend>
-              {categories.length === 0 ? (
-                <p className="mt-2 text-sm text-muted">{t("Belum ada kategori pengeluaran.")}</p>
-              ) : (
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {categories.map((c) => {
-                    const on = c.id === categoryId;
-                    return (
-                      <button
-                        key={c.id}
-                        type="button"
-                        aria-pressed={on}
-                        onClick={() => setCategoryId(c.id)}
-                        className={`rounded-full border px-3.5 py-1.5 text-sm font-medium transition duration-200 active:scale-95 ${
-                          on ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface text-muted hover:border-accent hover:text-accent"
-                        }`}
-                      >
-                        {t(c.name)}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </fieldset>
-
-            <div>
-              <label htmlFor={`${panelId}-limit`} className="text-xs font-medium text-muted">
-                {t("Batas bulan ini")}
-              </label>
-              <div className="mt-2 flex items-center gap-2 rounded-2xl border border-line bg-surface px-4 transition focus-within:border-accent focus-within:ring-4 focus-within:ring-accent/15">
-                <span className="text-sm font-semibold text-muted">Rp</span>
-                <input
-                  id={`${panelId}-limit`}
-                  ref={input}
-                  value={grouped(amount)}
-                  onChange={(e) => setAmount(digits(e.target.value))}
-                  inputMode="numeric"
-                  autoComplete="off"
-                  placeholder="0"
-                  className="bare-input h-12 w-full min-w-0 bg-transparent text-base font-semibold tabular-nums placeholder:text-muted/60"
-                />
-              </div>
+      <Collapse id={panelId} open={open}>
+        <form onSubmit={submit} className="flex flex-col gap-4 border-t border-line p-4">
+          <fieldset className="min-w-0">
+            <legend className={fieldLabel}>{t("Kategori")}</legend>
+            {categories.length === 0 ? (
+              <p className="mt-2 text-sm text-muted">{t("Belum ada kategori pengeluaran.")}</p>
+            ) : (
               <div className="mt-2 flex flex-wrap gap-2">
-                {QUICK.map((n) => (
-                  <button
-                    key={n}
-                    type="button"
-                    onClick={() => {
-                      setAmount(String(n));
-                      input.current?.focus();
-                    }}
-                    className={`rounded-full px-3 py-1 text-xs font-medium transition duration-200 active:scale-95 ${
-                      Number(amount) === n ? "bg-accent text-accent-ink" : "bg-accent-soft text-accent"
-                    }`}
-                  >
-                    {formatRupiah(n)}
-                  </button>
+                {categories.map((c) => (
+                  <CategoryChip key={c.id} active={c.id === categoryId} onClick={() => setCategoryId(c.id)}>
+                    {t(c.name)}
+                  </CategoryChip>
                 ))}
               </div>
-            </div>
+            )}
+          </fieldset>
 
-            <button
-              className="btn btn-primary"
-              disabled={!ready || pending}
-              style={saved ? { background: "#2e7d32", borderColor: "#2e7d32" } : undefined}
-            >
-              {pending ? (
-                <>
-                  <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                  {t("Menyimpan")}
-                </>
-              ) : saved ? (
-                <span className="rise inline-flex items-center gap-2">
-                  <CheckIcon width={18} height={18} />
-                  {t("Tersimpan")}
-                </span>
-              ) : (
-                t("Simpan budget")
-              )}
-            </button>
-            <p className="sr-only" aria-live="polite">
-              {saved ? t("Budget tersimpan") : ""}
-            </p>
-          </form>
-        </div>
-      </div>
+          <div>
+            <label htmlFor={`${panelId}-limit`} className={fieldLabel}>
+              {t("Batas bulan ini")}
+            </label>
+            <div className={fieldBox}>
+              <span className="text-sm font-semibold text-muted">Rp</span>
+              <input
+                id={`${panelId}-limit`}
+                ref={input}
+                value={grouped(amount)}
+                onChange={(e) => setAmount(digits(e.target.value))}
+                inputMode="numeric"
+                autoComplete="off"
+                placeholder="0"
+                className={`${fieldInput} font-semibold tabular-nums`}
+              />
+            </div>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {QUICK.map((n) => (
+                <QuickChip
+                  key={n}
+                  active={Number(amount) === n}
+                  onClick={() => {
+                    setAmount(String(n));
+                    input.current?.focus();
+                  }}
+                >
+                  {formatRupiah(n)}
+                </QuickChip>
+              ))}
+            </div>
+          </div>
+
+          <SaveButton disabled={!ready} pending={pending} saved={saved}>
+            {t("Simpan budget")}
+          </SaveButton>
+          <p className="sr-only" aria-live="polite">
+            {saved ? t("Budget tersimpan") : ""}
+          </p>
+        </form>
+      </Collapse>
     </section>
   );
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { requireUser } from "@/lib/auth";
-import { currentMonth, isMonth, monthRange, shiftMonth } from "@/lib/dates";
+import { currentMonth, isMonth, monthRange, shiftMonth, toWib, wibMonth } from "@/lib/dates";
 import { getDb } from "@/lib/db";
 import { shortMonth } from "@/lib/finance/pace";
 import { billState } from "@/lib/finance/installments";
@@ -15,8 +15,6 @@ export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
   return { title: t("Statistik") };
 }
-
-const wib = (date: Date) => new Date(date.getTime() + 7 * 3600 * 1000);
 
 export default async function SpendingPage({
   searchParams,
@@ -69,12 +67,12 @@ export default async function SpendingPage({
   const months = Array.from({ length: 6 }, (_, i) => shiftMonth(month, i - 5));
   const perMonth = new Map(months.map((m) => [m, 0]));
   for (const s of savingWindow) {
-    const key = wib(s.createdAt).toISOString().slice(0, 7);
+    const key = wibMonth(s.createdAt);
     if (perMonth.has(key)) perMonth.set(key, (perMonth.get(key) ?? 0) + s.amount);
   }
 
   // Tagihan rutin: hanya untuk bulan berjalan, karena yang disimpan adalah bulan terakhir yang dibayar.
-  const today = wib(new Date()).getUTCDate();
+  const today = toWib(new Date()).getUTCDate();
   const billItems = bills.map((b) => {
     const { due, plan, paid, later, overdue } = billState(b, now, today);
     return {

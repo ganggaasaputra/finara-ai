@@ -7,9 +7,8 @@ config();
 
 export default defineConfig({
   schema: "prisma/schema.prisma",
-  migrations: { path: "prisma/migrations" },
   datasource: {
-    // Untuk migrasi pakai DIRECT_URL (koneksi langsung), fallback ke DATABASE_URL.
+    // Perintah Prisma memakai DIRECT_URL (koneksi langsung) bila ada.
     url: process.env.DIRECT_URL ?? process.env.DATABASE_URL ?? "",
   },
 });

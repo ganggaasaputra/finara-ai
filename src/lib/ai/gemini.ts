@@ -1,5 +1,4 @@
 import type { Content, FunctionDeclaration, GoogleGenAI } from "@google/genai";
-import type { JsonRequest } from "./llm";
 
 const MAX_STEPS = 5;
 
@@ -59,14 +58,20 @@ async function withFallback<R>(run: (ai: GoogleGenAI, model: string) => Promise<
   throw new AiBusyError("Semua model Gemini sedang tidak tersedia", { cause: last });
 }
 
-/** Gemini tidak menerima additionalProperties di schema; kode kita tetap memvalidasi hasilnya dengan Zod. */
-const withoutAdditional = (schema: unknown) =>
-  JSON.parse(JSON.stringify(schema, (k, v) => (k === "additionalProperties" ? undefined : v)));
+type JsonRequest = {
+  system: string;
+  text: string;
+  /** Foto struk. */
+  image?: { mimeType: string; base64: string };
+  /** Bentuk JSON yang diminta. Pemanggil tetap harus memvalidasi hasilnya dengan Zod. */
+  schema: Record<string, unknown>;
+};
 
+/** Ekstrak JSON terstruktur dari teks atau gambar. Mengembalikan null bila jawabannya bukan JSON. */
 export async function geminiJson(req: JsonRequest): Promise<unknown | null> {
   const parts: NonNullable<Content["parts"]> = [];
   if (req.image) parts.push({ inlineData: { mimeType: req.image.mimeType, data: req.image.base64 } });
-  parts.push({ text: req.text ?? "Ekstrak data dari gambar ini." });
+  parts.push({ text: req.text });
 
   const res = await withFallback((ai, model) =>
     ai.models.generateContent({
@@ -75,7 +80,7 @@ export async function geminiJson(req: JsonRequest): Promise<unknown | null> {
       config: {
         systemInstruction: req.system,
         responseMimeType: "application/json",
-        responseJsonSchema: withoutAdditional(req.schema),
+        responseJsonSchema: req.schema,
       },
     }),
   );
@@ -93,8 +98,8 @@ type ChatOptions = {
   message: string;
   tools: FunctionDeclaration[];
   runTool: (name: string, args: unknown) => Promise<unknown>;
-  /** Jawaban cadangan dalam bahasa pengguna; bila kosong dipakai bahasa Indonesia. */
-  fallbacks?: { empty: string; tooManySteps: string };
+  /** Jawaban cadangan, dalam bahasa pengguna. */
+  fallbacks: { empty: string; tooManySteps: string };
 };
 
 /** Bila model berganti di tengah jalan, percakapan diulang dari awal. Aman, karena semua tool hanya membaca data. */
@@ -103,8 +108,6 @@ export function geminiChat(opts: ChatOptions): Promise<string> {
 }
 
 async function chatOnce(ai: GoogleGenAI, model: string, opts: ChatOptions): Promise<string> {
-  const functionDeclarations = opts.tools;
-
   const contents: Content[] = [
     ...opts.history.map((m) => ({
       role: m.role === "user" ? "user" : "model",
@@ -117,12 +120,12 @@ async function chatOnce(ai: GoogleGenAI, model: string, opts: ChatOptions): Prom
     const res = await ai.models.generateContent({
       model,
       contents,
-      config: { systemInstruction: opts.system, tools: [{ functionDeclarations }] },
+      config: { systemInstruction: opts.system, tools: [{ functionDeclarations: opts.tools }] },
     });
 
     const calls = res.functionCalls;
     if (!calls || calls.length === 0) {
-      return res.text?.trim() || opts.fallbacks?.empty || "Maaf, saya tidak bisa menjawab saat ini.";
+      return res.text?.trim() || opts.fallbacks.empty;
     }
 
     // Simpan giliran model (berisi functionCall) lalu kirim hasil tool.
@@ -139,5 +142,5 @@ async function chatOnce(ai: GoogleGenAI, model: string, opts: ChatOptions): Prom
     );
     contents.push({ role: "user", parts: results });
   }
-  return opts.fallbacks?.tooManySteps || "Pertanyaannya butuh terlalu banyak langkah. Coba pertanyaan yang lebih spesifik.";
+  return opts.fallbacks.tooManySteps;
 }

@@ -3,7 +3,7 @@ import { ConfirmDelete } from "@/components/confirm-delete";
 import { requireUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { QUICK_ADD_MAX } from "@/lib/ai/parse";
-import { currentDate, currentMonth, formatRupiah } from "@/lib/dates";
+import { currentDate, currentMonth, formatRupiah, wibDate } from "@/lib/dates";
 import { billState } from "@/lib/finance/installments";
 import { CategoryAvatar, SearchIcon, TrashIcon } from "@/components/ui";
 import { addTransaction, deleteTransaction, suggestCategory } from "./actions";
@@ -71,7 +71,7 @@ export default async function TransactionsPage({
   // Tanggal dikelompokkan menurut WIB, sama dengan label "Hari ini".
   const txs = rows.map((t) => ({
     id: t.id,
-    date: new Date(t.occurredAt.getTime() + 7 * 3600 * 1000).toISOString().slice(0, 10),
+    date: wibDate(t.occurredAt),
     type: t.type,
     amount: t.amount,
     note: t.note,

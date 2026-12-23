@@ -1,4 +1,5 @@
 import { getUserOrNull } from "@/lib/auth";
+import { currentDate } from "@/lib/dates";
 import { getDb } from "@/lib/db";
 import { buildTransactionsCsv, loadExportRows } from "@/lib/finance/export";
 import { getI18n } from "@/lib/i18n/server";
@@ -20,11 +21,10 @@ export async function GET() {
     return Response.json({ error: "Gagal mengambil data" }, { status: 500 });
   }
 
-  const today = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
   return new Response(buildTransactionsCsv(rows, t, locale === "en" ? "," : ";"), {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="finara-transactions-${today}.csv"`,
+      "Content-Disposition": `attachment; filename="finara-transactions-${currentDate()}.csv"`,
       // Data pribadi: jangan disimpan cache perantara.
       "Cache-Control": "no-store",
     },

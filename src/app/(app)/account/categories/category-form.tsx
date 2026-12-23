@@ -2,7 +2,7 @@
 
 import Link from "@/components/link";
 import { useId, useState } from "react";
-import { useFormStatus } from "react-dom";
+import { fieldBox, fieldInput, fieldLabel, SubmitButton } from "@/components/form";
 import { CategoryAvatar } from "@/components/ui";
 import { CATEGORY_COLORS, CATEGORY_EMOJIS } from "@/lib/finance/category-style";
 import { useT } from "@/lib/i18n/provider";
@@ -14,30 +14,6 @@ type Props = {
   /** Terisi saat mengubah kategori yang sudah ada. Jenisnya tidak bisa diganti. */
   editing?: { id: string; name: string; kind: Kind; emoji: string; color: string };
 };
-
-const label = "text-xs font-medium text-muted";
-const box =
-  "mt-2 flex items-center gap-2 rounded-2xl border border-line bg-surface px-4 transition focus-within:border-accent focus-within:ring-4 focus-within:ring-accent/15";
-const bare = "bare-input h-12 w-full min-w-0 bg-transparent text-base placeholder:text-muted/60";
-
-function Submit({ disabled, editing }: { disabled: boolean; editing: boolean }) {
-  const t = useT();
-  const { pending } = useFormStatus();
-  return (
-    <button className="btn btn-primary flex-1" disabled={disabled || pending}>
-      {pending ? (
-        <>
-          <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-          {t("Menyimpan")}
-        </>
-      ) : editing ? (
-        t("Simpan perubahan")
-      ) : (
-        t("Tambah kategori")
-      )}
-    </button>
-  );
-}
 
 /** Form tambah atau ubah kategori kustom: nama, jenis, emoji, dan warna, dengan pratinjau langsung. */
 export function CategoryForm({ action, editing }: Props) {
@@ -63,10 +39,10 @@ export function CategoryForm({ action, editing }: Props) {
       </div>
 
       <div>
-        <label htmlFor={`${id}-name`} className={label}>
+        <label htmlFor={`${id}-name`} className={fieldLabel}>
           {t("Nama kategori")}
         </label>
-        <div className={box}>
+        <div className={fieldBox}>
           <input
             id={`${id}-name`}
             name="name"
@@ -75,7 +51,7 @@ export function CategoryForm({ action, editing }: Props) {
             maxLength={24}
             autoComplete="off"
             placeholder={t("Misalnya Kopi atau Hewan Peliharaan")}
-            className={bare}
+            className={fieldInput}
           />
         </div>
       </div>
@@ -98,7 +74,7 @@ export function CategoryForm({ action, editing }: Props) {
       )}
 
       <div>
-        <p className={label} id={`${id}-emoji`}>
+        <p className={fieldLabel} id={`${id}-emoji`}>
           {t("Ikon")}
         </p>
         <div role="radiogroup" aria-labelledby={`${id}-emoji`} className="mt-2 grid grid-cols-8 gap-1.5">
@@ -121,7 +97,7 @@ export function CategoryForm({ action, editing }: Props) {
       </div>
 
       <div>
-        <p className={label} id={`${id}-color`}>
+        <p className={fieldLabel} id={`${id}-color`}>
           {t("Warna")}
         </p>
         <div role="radiogroup" aria-labelledby={`${id}-color`} className="mt-2 flex flex-wrap gap-2.5">
@@ -145,7 +121,9 @@ export function CategoryForm({ action, editing }: Props) {
         <Link href="/account/categories" className="btn btn-quiet">
           {t("Batal")}
         </Link>
-        <Submit disabled={!ready} editing={Boolean(editing)} />
+        <SubmitButton disabled={!ready} className="flex-1">
+          {editing ? t("Simpan perubahan") : t("Tambah kategori")}
+        </SubmitButton>
       </div>
     </form>
   );

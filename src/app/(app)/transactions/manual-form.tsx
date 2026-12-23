@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState, useTransition, type FormEvent } from "react";
+import { CategoryChip, Collapse, digits, fieldBox, fieldInput, fieldLabel, grouped, QuickChip, SaveButton } from "@/components/form";
 import { BoltIcon, CheckIcon, ChevronIcon, PlusIcon, StarsIcon } from "@/components/ui";
 import { suggestByKeyword, type Kind } from "@/lib/finance/suggest";
 import type { Suggestion } from "./actions";
@@ -17,18 +18,11 @@ type Props = {
   suggest: (note: string, kind: Kind) => Promise<Suggestion>;
 };
 
-const digits = (s: string) => s.replace(/\D/g, "").slice(0, 10);
-const grouped = (s: string) => (s ? Number(s).toLocaleString("id-ID") : "");
 const KIND_LABEL: Record<Kind, string> = { EXPENSE: tr("Pengeluaran"), INCOME: tr("Pemasukan") };
 
 function yesterday(today: string) {
   return new Date(Date.parse(`${today}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
 }
-
-const label = "text-xs font-medium text-muted";
-// Satu bentuk untuk semua kolom isian: sudut, garis, dan cincin fokus yang sama dengan kartu saran.
-const box =
-  "mt-2 flex items-center gap-2 rounded-2xl border border-line bg-surface px-4 transition focus-within:border-accent focus-within:ring-4 focus-within:ring-accent/15";
 
 /** Form catat manual: jenis, jumlah, catatan dengan saran kategori, kategori, tanggal. */
 export function ManualForm({ categories, today, action, suggest }: Props) {
@@ -135,191 +129,155 @@ export function ManualForm({ categories, today, action, suggest }: Props) {
         <ChevronIcon className={`shrink-0 text-muted transition-transform duration-300 ${open ? "rotate-90" : ""}`} />
       </button>
 
-      <div
-        id={`${id}-panel`}
-        inert={!open}
-        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
-      >
-        {/* Ruang 8px di kiri-kanan supaya cincin fokus kolom isian tidak terpotong oleh overflow-hidden. */}
-        <div className="-mx-2 overflow-hidden px-2">
-          <form onSubmit={submit} className="flex flex-col gap-5 pb-1 pt-5">
-            <div role="radiogroup" aria-label={t("Jenis")} className="relative grid grid-cols-2 rounded-full bg-accent-soft p-1">
-              <span
-                aria-hidden="true"
-                className={`absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-accent shadow-sm transition-transform duration-300 ease-out ${kind === "INCOME" ? "translate-x-full" : ""}`}
+      {/* Ruang 8px di kiri-kanan supaya cincin fokus kolom isian tidak terpotong oleh overflow-hidden. */}
+      <Collapse id={`${id}-panel`} open={open} className="-mx-2 px-2">
+        <form onSubmit={submit} className="flex flex-col gap-5 pb-1 pt-5">
+          <div role="radiogroup" aria-label={t("Jenis")} className="relative grid grid-cols-2 rounded-full bg-accent-soft p-1">
+            <span
+              aria-hidden="true"
+              className={`absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-accent shadow-sm transition-transform duration-300 ease-out ${kind === "INCOME" ? "translate-x-full" : ""}`}
+            />
+            {(["EXPENSE", "INCOME"] as const).map((k) => (
+              <button
+                key={k}
+                type="button"
+                role="radio"
+                aria-checked={kind === k}
+                onClick={() => chooseKind(k)}
+                className={`relative z-10 rounded-full py-2 text-sm font-semibold transition-colors duration-300 active:scale-95 ${kind === k ? "text-accent-ink" : "text-accent"}`}
+              >
+                {t(KIND_LABEL[k])}
+              </button>
+            ))}
+          </div>
+
+          <div>
+            <label htmlFor={`${id}-amount`} className={fieldLabel}>
+              {t("Jumlah")}
+            </label>
+            <div className={fieldBox}>
+              <span className="text-sm font-semibold text-muted">Rp</span>
+              <input
+                id={`${id}-amount`}
+                value={grouped(amount)}
+                onChange={(e) => setAmount(digits(e.target.value))}
+                inputMode="numeric"
+                autoComplete="off"
+                placeholder="0"
+                className="bare-input h-14 w-full min-w-0 bg-transparent text-2xl font-semibold tabular-nums placeholder:text-muted/60"
               />
-              {(["EXPENSE", "INCOME"] as const).map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  role="radio"
-                  aria-checked={kind === k}
-                  onClick={() => chooseKind(k)}
-                  className={`relative z-10 rounded-full py-2 text-sm font-semibold transition-colors duration-300 active:scale-95 ${kind === k ? "text-accent-ink" : "text-accent"}`}
-                >
-                  {t(KIND_LABEL[k])}
-                </button>
-              ))}
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor={`${id}-note`} className={fieldLabel}>
+              {t("Catatan")}
+            </label>
+            <div className={fieldBox}>
+              <input
+                id={`${id}-note`}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                maxLength={200}
+                autoComplete="off"
+                placeholder={t("Misalnya makan siang di warteg")}
+                className={fieldInput}
+              />
             </div>
 
-            <div>
-              <label htmlFor={`${id}-amount`} className={label}>
-                {t("Jumlah")}
-              </label>
-              <div className={box}>
-                <span className="text-sm font-semibold text-muted">Rp</span>
-                <input
-                  id={`${id}-amount`}
-                  value={grouped(amount)}
-                  onChange={(e) => setAmount(digits(e.target.value))}
-                  inputMode="numeric"
-                  autoComplete="off"
-                  placeholder="0"
-                  className="bare-input h-14 w-full min-w-0 bg-transparent text-2xl font-semibold tabular-nums placeholder:text-muted/60"
-                />
-              </div>
-            </div>
+            <div aria-live="polite" className="mt-3 empty:hidden">
+              {loading && (
+                <div className="rise flex items-center gap-3 rounded-2xl border border-accent/30 bg-accent-soft p-3">
+                  <span className="grid h-9 w-9 shrink-0 animate-pulse place-items-center rounded-xl bg-accent-soft text-accent">
+                    <StarsIcon width={18} height={18} />
+                  </span>
+                  <div className="flex-1 space-y-2">
+                    <div className="shimmer h-3 w-2/5 rounded-full" />
+                    <div className="shimmer h-3 w-4/5 rounded-full" />
+                  </div>
+                  <span className="sr-only">{t("AI sedang membaca catatanmu")}</span>
+                </div>
+              )}
 
-            <div>
-              <label htmlFor={`${id}-note`} className={label}>
-                {t("Catatan")}
-              </label>
-              <div className={box}>
-                <input
-                  id={`${id}-note`}
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  maxLength={200}
-                  autoComplete="off"
-                  placeholder={t("Misalnya makan siang di warteg")}
-                  className="bare-input h-12 w-full min-w-0 bg-transparent text-base placeholder:text-muted/60"
-                />
-              </div>
-
-              <div aria-live="polite" className="mt-3 empty:hidden">
-                {loading && (
-                  <div className="rise flex items-center gap-3 rounded-2xl border border-accent/30 bg-accent-soft p-3">
-                    <span className="grid h-9 w-9 shrink-0 animate-pulse place-items-center rounded-xl bg-accent-soft text-accent">
+              {suggestion && !applied && (
+                <div key={suggestion.categoryId} className="rise rounded-2xl border border-accent/30 bg-accent-soft p-3">
+                  <div className="flex items-center gap-3">
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
                       <StarsIcon width={18} height={18} />
                     </span>
-                    <div className="flex-1 space-y-2">
-                      <div className="shimmer h-3 w-2/5 rounded-full" />
-                      <div className="shimmer h-3 w-4/5 rounded-full" />
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-accent">{fromAi ? t("Saran AI") : t("Saran kategori")}</p>
+                      <p className="text-sm text-ink">
+                        {t(suggestion.kind === "INCOME" ? "Terlihat seperti pemasukan" : "Terlihat seperti pengeluaran")} <strong>{t(suggestion.category)}</strong>
+                      </p>
                     </div>
-                    <span className="sr-only">{t("AI sedang membaca catatanmu")}</span>
                   </div>
-                )}
-
-                {suggestion && !applied && (
-                  <div key={suggestion.categoryId} className="rise rounded-2xl border border-accent/30 bg-accent-soft p-3">
-                    <div className="flex items-center gap-3">
-                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
-                        <StarsIcon width={18} height={18} />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-accent">{fromAi ? t("Saran AI") : t("Saran kategori")}</p>
-                        <p className="text-sm text-ink">
-                          {t(suggestion.kind === "INCOME" ? "Terlihat seperti pemasukan" : "Terlihat seperti pengeluaran")} <strong>{t(suggestion.category)}</strong>
-                        </p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={apply}
-                      className="btn btn-primary mt-3 w-full gap-2 text-sm"
-                      style={{ minHeight: 40 }}
-                    >
-                      <BoltIcon width={16} height={16} className="text-[#fdd835]" />
-                      {t("Pakai saran")}
-                    </button>
-                  </div>
-                )}
-
-                {suggestion && applied && (
-                  <p key="applied" className="rise inline-flex items-center gap-2 rounded-full bg-gain-soft px-3 py-1.5 text-sm font-medium text-gain">
-                    <CheckIcon width={16} height={16} />
-                    {t("Kategori {category} dipilih", { category: t(suggestion.category) })}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <fieldset className="min-w-0">
-              <legend className={label}>{t("Kategori")}</legend>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {[{ id: "", name: tr("Tanpa kategori") }, ...options].map((c) => {
-                  const on = c.id === categoryId;
-                  return (
-                    <button
-                      key={c.id || "none"}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => setCategoryId(c.id)}
-                      className={`rounded-full border px-3.5 py-1.5 text-sm font-medium transition duration-200 active:scale-95 ${
-                        on ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface text-muted hover:border-accent hover:text-accent"
-                      }`}
-                    >
-                      {t(c.name)}
-                    </button>
-                  );
-                })}
-              </div>
-            </fieldset>
-
-            <div>
-              <label htmlFor={`${id}-date`} className={label}>
-                {t("Tanggal")}
-              </label>
-              <div className={box}>
-                <input
-                  id={`${id}-date`}
-                  type="date"
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  required
-                  className="bare-input h-12 w-full min-w-0 bg-transparent text-base"
-                />
-              </div>
-              <div className="mt-2 flex gap-2">
-                {[
-                  { label: t("Hari ini"), value: today },
-                  { label: t("Kemarin"), value: yesterday(today) },
-                ].map((d) => (
                   <button
-                    key={d.label}
                     type="button"
-                    onClick={() => setDate(d.value)}
-                    className={`rounded-full px-3 py-1 text-xs font-medium transition duration-200 active:scale-95 ${
-                      date === d.value ? "bg-accent text-accent-ink" : "bg-accent-soft text-accent"
-                    }`}
+                    onClick={apply}
+                    className="btn btn-primary mt-3 w-full gap-2 text-sm"
+                    style={{ minHeight: 40 }}
                   >
-                    {d.label}
+                    <BoltIcon width={16} height={16} className="text-[#fdd835]" />
+                    {t("Pakai saran")}
                   </button>
-                ))}
-              </div>
-            </div>
-
-            <button className="btn btn-primary" disabled={!ready || pending} style={saved ? { background: "#2e7d32", borderColor: "#2e7d32" } : undefined}>
-              {pending ? (
-                <>
-                  <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                  {t("Menyimpan")}
-                </>
-              ) : saved ? (
-                <span className="rise inline-flex items-center gap-2">
-                  <CheckIcon width={18} height={18} />
-                  {t("Tersimpan")}
-                </span>
-              ) : (
-                t("Simpan transaksi")
+                </div>
               )}
-            </button>
-            <p className="sr-only" aria-live="polite">
-              {saved ? t("Transaksi tersimpan") : ""}
-            </p>
-          </form>
-        </div>
-      </div>
+
+              {suggestion && applied && (
+                <p key="applied" className="rise inline-flex items-center gap-2 rounded-full bg-gain-soft px-3 py-1.5 text-sm font-medium text-gain">
+                  <CheckIcon width={16} height={16} />
+                  {t("Kategori {category} dipilih", { category: t(suggestion.category) })}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <fieldset className="min-w-0">
+            <legend className={fieldLabel}>{t("Kategori")}</legend>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {[{ id: "", name: tr("Tanpa kategori") }, ...options].map((c) => (
+                <CategoryChip key={c.id || "none"} active={c.id === categoryId} onClick={() => setCategoryId(c.id)}>
+                  {t(c.name)}
+                </CategoryChip>
+              ))}
+            </div>
+          </fieldset>
+
+          <div>
+            <label htmlFor={`${id}-date`} className={fieldLabel}>
+              {t("Tanggal")}
+            </label>
+            <div className={fieldBox}>
+              <input
+                id={`${id}-date`}
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                required
+                className={fieldInput}
+              />
+            </div>
+            <div className="mt-2 flex gap-2">
+              {[
+                { label: t("Hari ini"), value: today },
+                { label: t("Kemarin"), value: yesterday(today) },
+              ].map((d) => (
+                <QuickChip key={d.label} active={date === d.value} onClick={() => setDate(d.value)}>
+                  {d.label}
+                </QuickChip>
+              ))}
+            </div>
+          </div>
+
+          <SaveButton disabled={!ready} pending={pending} saved={saved}>
+            {t("Simpan transaksi")}
+          </SaveButton>
+          <p className="sr-only" aria-live="polite">
+            {saved ? t("Transaksi tersimpan") : ""}
+          </p>
+        </form>
+      </Collapse>
     </div>
   );
 }

@@ -8,7 +8,7 @@ import { forgotPin, unlock } from "./actions";
 import { useT } from "@/lib/i18n/provider";
 
 /** Gembok: badan terisi dengan lubang kunci. Saat PIN benar, pengaitnya terangkat dan warnanya hijau. */
-export function Padlock({ open }: { open: boolean }) {
+function Padlock({ open }: { open: boolean }) {
   return (
     <span
       aria-hidden="true"

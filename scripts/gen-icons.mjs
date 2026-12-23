@@ -10,15 +10,10 @@ const iconDir = join(root, "node_modules", "bootstrap-icons", "icons");
 
 // nama di aplikasi -> nama file di bootstrap-icons
 const ICONS = {
-  home: "house",
-  list: "list-ul",
   chat: "chat-dots",
   plus: "plus-lg",
   camera: "camera",
-  arrowDown: "arrow-down",
-  arrowUp: "arrow-up",
   chevron: "chevron-right",
-  sun: "sun",
   moon: "moon",
   eye: "eye",
   eyeOff: "eye-slash",
@@ -31,7 +26,6 @@ const ICONS = {
   pie: "pie-chart",
   info: "info-circle",
   send: "send",
-  help: "question-circle",
   trash: "trash3",
   cashCoin: "cash-coin",
   robot: "robot",

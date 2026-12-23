@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
-import { getDb } from "@/lib/db";
+import { getDb, type Db } from "@/lib/db";
 import { buildBackupJson } from "@/lib/finance/export";
 import { decryptToken, downloadBackup, findLatestBackup, refreshAccessToken, revokeToken, uploadBackup } from "@/lib/google-drive";
 import { parseBackup, restoreBackup, totalCount, type RestoreCounts } from "@/lib/finance/restore";
@@ -16,46 +16,31 @@ const imageSchema = z
   .max(60_000)
   .regex(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/);
 
-export async function setBillEmails(on: boolean): Promise<{ error?: string }> {
+type Preference = { emailBills: boolean; locale: string } | { budgetAlerts: boolean };
+
+/** Simpan sebagian pengaturan pengingat, lalu muat ulang halaman yang memakainya. */
+async function savePreference(on: boolean, data: Preference, path: string): Promise<{ error?: string }> {
   const t = await getT();
   const user = await requireUser();
-  const parsed = z.boolean().safeParse(on);
-  if (!parsed.success) return { error: t("Pengaturan tidak valid.") };
-
-  const locale = await getLocale();
-  const db = getDb();
+  // Dipanggil dari browser, jadi tipe TypeScript saja tidak menjamin isinya.
+  if (typeof on !== "boolean") return { error: t("Pengaturan tidak valid.") };
   try {
-    await db.reminderPref.upsert({
-      where: { userId: user.id },
-      create: { userId: user.id, emailBills: parsed.data, locale },
-      update: { emailBills: parsed.data, locale },
-    });
+    await getDb().reminderPref.upsert({ where: { userId: user.id }, create: { userId: user.id, ...data }, update: data });
   } catch {
     return { error: t("Belum bisa menyimpan. Coba lagi.") };
   }
-  revalidatePath("/account");
+  revalidatePath(path);
   return {};
 }
 
-/** Saklar peringatan budget di Beranda. Tersimpan per pengguna; tanpa baris pengaturan, bawaannya menyala. */
-export async function setBudgetAlerts(on: boolean): Promise<{ error?: string }> {
-  const t = await getT();
-  const user = await requireUser();
-  const parsed = z.boolean().safeParse(on);
-  if (!parsed.success) return { error: t("Pengaturan tidak valid.") };
+/** Saklar email pengingat tagihan. Bahasanya ikut disimpan, karena penjadwal email tidak punya cookie. */
+export async function setBillEmails(on: boolean) {
+  return savePreference(on, { emailBills: on, locale: await getLocale() }, "/account");
+}
 
-  const db = getDb();
-  try {
-    await db.reminderPref.upsert({
-      where: { userId: user.id },
-      create: { userId: user.id, budgetAlerts: parsed.data },
-      update: { budgetAlerts: parsed.data },
-    });
-  } catch {
-    return { error: t("Belum bisa menyimpan. Coba lagi.") };
-  }
-  revalidatePath("/dashboard");
-  return {};
+/** Saklar peringatan budget di Beranda. Tersimpan per pengguna; tanpa baris pengaturan, bawaannya menyala. */
+export async function setBudgetAlerts(on: boolean) {
+  return savePreference(on, { budgetAlerts: on }, "/dashboard");
 }
 
 export async function saveAvatar(image: string): Promise<{ error?: string }> {
@@ -79,28 +64,31 @@ export async function saveAvatar(image: string): Promise<{ error?: string }> {
   return {};
 }
 
+/** Izin untuk membuka Drive pengguna. Sambungan yang izinnya sudah dicabut dihapus, karena tidak berguna lagi. */
+async function openDrive(db: Db, userId: string, t: T): Promise<{ error: string } | { error?: undefined; accessToken: string; fileId: string | null }> {
+  const link = await db.driveLink.findUnique({ where: { userId } });
+  if (!link) return { error: t("Google Drive belum tersambung.") };
+
+  const refreshToken = await decryptToken(link.refreshToken);
+  const access = refreshToken ? await refreshAccessToken(refreshToken) : ({ ok: false, revoked: true } as const);
+  if (access.ok) return { accessToken: access.accessToken, fileId: link.fileId };
+  if (!access.revoked) return { error: t("Tidak bisa menghubungi Google. Coba lagi.") };
+
+  await db.driveLink.delete({ where: { userId } });
+  revalidatePath("/account");
+  return { error: t("Izin Google Drive sudah tidak berlaku. Sambungkan lagi.") };
+}
+
 /** Simpan backup data keuangan ke Google Drive pengguna. Memperbarui file yang sama setiap kali. */
 export async function backupToDrive(): Promise<{ error?: string; at?: string }> {
   const t = await getT();
   const user = await requireUser();
   const db = getDb();
   try {
-    const link = await db.driveLink.findUnique({ where: { userId: user.id } });
-    if (!link) return { error: t("Google Drive belum tersambung.") };
+    const drive = await openDrive(db, user.id, t);
+    if (drive.error !== undefined) return { error: drive.error };
 
-    const refreshToken = await decryptToken(link.refreshToken);
-    const access = refreshToken ? await refreshAccessToken(refreshToken) : ({ ok: false, revoked: true } as const);
-    if (!access.ok) {
-      if (access.revoked) {
-        // Izin sudah dicabut di akun Google atau tidak terbaca lagi: sambungan tidak berguna, hapus.
-        await db.driveLink.delete({ where: { userId: user.id } });
-        revalidatePath("/account");
-        return { error: t("Izin Google Drive sudah tidak berlaku. Sambungkan lagi.") };
-      }
-      return { error: t("Tidak bisa menghubungi Google. Coba lagi.") };
-    }
-
-    const result = await uploadBackup(access.accessToken, link.fileId, await buildBackupJson(db, user.id));
+    const result = await uploadBackup(drive.accessToken, drive.fileId, await buildBackupJson(db, user.id));
     if (!result.ok) {
       console.error("backupToDrive upload error", result.error);
       return { error: t("Backup belum berhasil. Coba lagi.") };
@@ -135,38 +123,25 @@ export async function disconnectDrive(): Promise<{ error?: string }> {
   return {};
 }
 
-type Db = ReturnType<typeof getDb>;
-
 /** Hasil pratinjau atau pemulihan: berapa baris di backup yang belum ada di aplikasi (atau baru ditambahkan). */
 export type RestoreResult = { error?: string; counts?: RestoreCounts; backupAt?: string };
 
 /** Baca file backup dari Drive dan jalankan pemulihan. dryRun hanya menghitung, tanpa menulis. */
 async function runDriveRestore(db: Db, userId: string, t: T, dryRun: boolean): Promise<RestoreResult> {
-  const link = await db.driveLink.findUnique({ where: { userId } });
-  if (!link) return { error: t("Google Drive belum tersambung.") };
+  const drive = await openDrive(db, userId, t);
+  if (drive.error !== undefined) return { error: drive.error };
 
-  const refreshToken = await decryptToken(link.refreshToken);
-  const access = refreshToken ? await refreshAccessToken(refreshToken) : ({ ok: false, revoked: true } as const);
-  if (!access.ok) {
-    if (access.revoked) {
-      await db.driveLink.delete({ where: { userId } });
-      revalidatePath("/account");
-      return { error: t("Izin Google Drive sudah tidak berlaku. Sambungkan lagi.") };
-    }
-    return { error: t("Tidak bisa menghubungi Google. Coba lagi.") };
-  }
-
-  let fileId = link.fileId;
+  let fileId = drive.fileId;
   if (!fileId) {
     // Baru disambungkan ulang: pakai backup terbaru yang masih ada di Drive. fileId sengaja tidak disimpan, supaya
     // "Backup sekarang" membuat file baru dan tidak menimpa backup lama dengan data yang mungkin sudah berkurang.
-    const found = await findLatestBackup(access.accessToken);
+    const found = await findLatestBackup(drive.accessToken);
     if (!found.ok) return { error: t("Tidak bisa membaca backup dari Google Drive. Coba lagi.") };
     if (!found.fileId) return { error: t("Belum ada backup di Google Drive. Tekan Backup sekarang dulu.") };
     fileId = found.fileId;
   }
 
-  const file = await downloadBackup(access.accessToken, fileId);
+  const file = await downloadBackup(drive.accessToken, fileId);
   if (!file.ok) {
     return { error: file.notFound ? t("File backup tidak ditemukan di Google Drive. Buat backup baru.") : t("Tidak bisa membaca backup dari Google Drive. Coba lagi.") };
   }

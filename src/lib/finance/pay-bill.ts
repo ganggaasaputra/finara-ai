@@ -1,4 +1,4 @@
-import type { getDb } from "@/lib/db";
+import type { Db } from "@/lib/db";
 import type { T } from "@/lib/i18n/translate";
 
 // Aturan membayar tagihan, dipakai tombol Bayar dan "Catat dengan kalimat" supaya hasilnya selalu sama.
@@ -24,7 +24,7 @@ export type PaymentPlan =
   | { kind: "partial" };
 
 /** `date` dan `today` dalam YYYY-MM-DD (WIB). */
-export function planPayment(bill: PayableBill, amount: number, date: string, today: string): PaymentPlan {
+function planPayment(bill: PayableBill, amount: number, date: string, today: string): PaymentPlan {
   const month = date.slice(0, 7);
   if (bill.totalMonths && bill.paidCount >= bill.totalMonths) return { kind: "finished" };
   if (bill.paidMonth === month) return { kind: "paid" };
@@ -36,7 +36,7 @@ export function planPayment(bill: PayableBill, amount: number, date: string, tod
 }
 
 /** Keadaan tagihan setelah dibayar. */
-export const afterPayment = (bill: PayableBill, month: string): PayableBill => ({
+const afterPayment = (bill: PayableBill, month: string): PayableBill => ({
   ...bill,
   paidMonth: month,
   paidCount: bill.totalMonths ? bill.paidCount + 1 : bill.paidCount,
@@ -44,7 +44,7 @@ export const afterPayment = (bill: PayableBill, month: string): PayableBill => (
 
 /** Dua langkah yang harus dijalankan bersama dalam satu $transaction: catat pengeluaran, lalu tandai lunas. */
 export function paymentSteps(
-  db: ReturnType<typeof getDb>,
+  db: Db,
   p: { userId: string; accountId: string; categoryId: string | null; bill: PayableBill; amount: number; at: Date; month: string },
 ) {
   return [

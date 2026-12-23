@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "@/components/link";
-import { BackButton } from "./back-button";
+import { BackHistory } from "@/components/back";
 import { getT } from "@/lib/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -40,7 +40,7 @@ export default async function NotFound() {
   const t = await getT();
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-1 flex-col items-center px-6 py-6 text-center">
-      <BackButton />
+      <BackHistory />
       <div className="mt-4">
         <SafeArt />
       </div>

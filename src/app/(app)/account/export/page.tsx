@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "@/components/link";
+import { PageHeader } from "@/components/page-header";
 import { ChevronIcon } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { currentMonth, formatRupiah, isMonth, shiftMonth } from "@/lib/dates";
@@ -40,12 +41,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="report mx-auto flex w-full max-w-2xl flex-col gap-4">
-      <header className="no-print relative flex items-center justify-center">
-        <Link href="/account" aria-label={t("Kembali")} className="absolute left-0 -ml-2 grid h-10 w-10 place-items-center rounded-full">
-          <ChevronIcon width={22} height={22} className="rotate-180" />
-        </Link>
-        <h1 className="font-display text-lg font-semibold">{t("Laporan keuangan")}</h1>
-      </header>
+      <PageHeader title={t("Laporan keuangan")} className="no-print" />
 
       <nav aria-label={t("Pilih bulan")} className="no-print flex items-center justify-between rounded-2xl bg-paper p-1.5">
         <Link href={`/account/export?month=${prev}`} aria-label={monthLabel(prev, tag)} className="grid h-10 w-10 place-items-center rounded-xl transition active:scale-90">

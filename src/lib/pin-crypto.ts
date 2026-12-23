@@ -7,7 +7,7 @@ const fromHex = (hex: string) => new Uint8Array((hex.match(/../g) ?? []).map((b)
 
 export async function hashPin(pin: string, salt: string) {
   const key = await crypto.subtle.importKey("raw", encode(pin), "PBKDF2", false, ["deriveBits"]);
-  // 100.000 adalah batas iterasi di Workers.
+  // Jangan diubah: PIN yang sudah tersimpan di-hash dengan jumlah iterasi ini.
   const params = { name: "PBKDF2", hash: "SHA-256", salt: fromHex(salt), iterations: 100_000 };
   return toHex(new Uint8Array(await crypto.subtle.deriveBits(params, key, 256)));
 }

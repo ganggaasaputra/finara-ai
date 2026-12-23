@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { generateJson } from "./llm";
+import { geminiJson } from "./gemini";
 import type { CategoryRef } from "./parse";
 
 export type ParsedReceipt = {
@@ -27,7 +27,6 @@ const jsonSchema = {
     date: { type: "string", description: "YYYY-MM-DD, atau string kosong jika tidak terbaca" },
   },
   required: ["is_receipt", "merchant", "total", "category", "date"],
-  additionalProperties: false,
 };
 
 /**
@@ -42,8 +41,7 @@ export async function parseReceipt(
 ): Promise<ParsedReceipt | null> {
   const expense = categories.filter((c) => c.kind === "EXPENSE");
 
-  const raw = await generateJson({
-    maxTokens: 1000,
+  const raw = await geminiJson({
     image: { mimeType, base64 },
     text: "Ekstrak data dari struk ini.",
     schema: jsonSchema,

@@ -1,3 +1,4 @@
+import { toWib } from "@/lib/dates";
 import type { T } from "@/lib/i18n/translate";
 import { installmentInfo, startsNextMonth } from "./installments";
 
@@ -23,9 +24,7 @@ export type Reminder = {
   diff: number;
   /** True bila yang ditagih adalah bulan ini, jadi masih bisa dibayar sekarang. */
   payable: boolean;
-  /** Mis. "Cicilan ke-6 dari 24". Kosong untuk tagihan rutin. */
-  note: string | null;
-  /** Posisi cicilan, supaya tampilan bisa menerjemahkan teksnya sendiri. Kosong untuk tagihan rutin. */
+  /** Posisi cicilan, misalnya ke-6 dari 24. Kosong untuk tagihan rutin. */
   plan: { n: number; total: number } | null;
 };
 
@@ -37,7 +36,7 @@ const daysIn = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate(
  * Cicilan yang sudah selesai tidak pernah muncul. Urut dari yang paling mendesak.
  */
 export function upcomingBills(bills: ReminderBill[], now = new Date(), windowDays = 7): Reminder[] {
-  const wib = new Date(now.getTime() + 7 * 3600 * 1000);
+  const wib = toWib(now);
   const y = wib.getUTCFullYear();
   const m = wib.getUTCMonth() + 1;
   const today = wib.getUTCDate();
@@ -49,25 +48,24 @@ export function upcomingBills(bills: ReminderBill[], now = new Date(), windowDay
   for (const b of bills) {
     const plan = installmentInfo(b, month);
     if (plan?.completed) continue;
-    const note = plan ? `Cicilan ke-${plan.paidCount + 1} dari ${plan.total}` : null;
     const position = plan ? { n: plan.paidCount + 1, total: plan.total } : null;
 
     if (b.paidMonth === month || startsNextMonth(b, month)) {
       // Sudah beres bulan ini, atau baru mulai bulan depan: ingatkan hanya bila jatuh tempo bulan depan sudah dekat.
       const diff = monthDays - today + Math.min(b.dueDay, nextMonthDays);
-      if (diff <= windowDays) out.push({ id: b.id, name: b.name, amount: b.amount, diff, payable: false, note, plan: position });
+      if (diff <= windowDays) out.push({ id: b.id, name: b.name, amount: b.amount, diff, payable: false, plan: position });
     } else {
       const diff = Math.min(b.dueDay, monthDays) - today;
-      if (diff <= windowDays) out.push({ id: b.id, name: b.name, amount: b.amount, diff, payable: true, note, plan: position });
+      if (diff <= windowDays) out.push({ id: b.id, name: b.name, amount: b.amount, diff, payable: true, plan: position });
     }
   }
   return out.sort((a, b) => a.diff - b.diff || a.name.localeCompare(b.name));
 }
 
 /** "Terlambat 2 hari", "Jatuh tempo hari ini", "Jatuh tempo besok", "Jatuh tempo 3 hari lagi". */
-export function dueLabel(diff: number, t?: T): string {
-  if (diff < 0) return t ? t("Terlambat {days} hari", { days: -diff }) : `Terlambat ${-diff} hari`;
-  if (diff === 0) return t ? t("Jatuh tempo hari ini") : "Jatuh tempo hari ini";
-  if (diff === 1) return t ? t("Jatuh tempo besok") : "Jatuh tempo besok";
-  return t ? t("Jatuh tempo {days} hari lagi", { days: diff }) : `Jatuh tempo ${diff} hari lagi`;
+export function dueLabel(diff: number, t: T): string {
+  if (diff < 0) return t("Terlambat {days} hari", { days: -diff });
+  if (diff === 0) return t("Jatuh tempo hari ini");
+  if (diff === 1) return t("Jatuh tempo besok");
+  return t("Jatuh tempo {days} hari lagi", { days: diff });
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { BackStep } from "@/components/back";
 import Link from "@/components/link";
 import { startTransition, useActionState, useState } from "react";
 import { Alert, CheckIcon, ChevronIcon } from "@/components/ui";
@@ -61,9 +62,7 @@ export function SetupWizard({ initial }: { initial: ProfileValues }) {
     <form onSubmit={submit} noValidate className="flex flex-1 flex-col">
       <div className="flex items-center justify-between">
         {step > 0 ? (
-          <button type="button" onClick={() => setStep(step - 1)} aria-label={t("Kembali")} className="-ml-2 grid h-10 w-10 place-items-center rounded-full">
-            <ChevronIcon width={22} height={22} className="rotate-180" />
-          </button>
+          <BackStep onClick={() => setStep(step - 1)} />
         ) : (
           <span className="h-10" />
         )}

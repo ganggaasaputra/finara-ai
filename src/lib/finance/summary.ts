@@ -1,6 +1,6 @@
-// Ringkasan murni (tanpa database) untuk grafik dan label. Angka selalu dihitung di kode, bukan oleh AI.
+import { toWib } from "@/lib/dates";
 
-const wib = (date: Date) => new Date(date.getTime() + 7 * 3600 * 1000);
+// Ringkasan murni (tanpa database) untuk grafik dan label. Angka selalu dihitung di kode, bukan oleh AI.
 
 /** Jumlah per minggu dalam satu bulan: 1–7, 8–14, 15–21, 22–28, 29–akhir. */
 export function weekBuckets(items: { at: Date; amount: number }[], month: string) {
@@ -12,7 +12,7 @@ export function weekBuckets(items: { at: Date; amount: number }[], month: string
     buckets.push({ label: from === to ? String(from) : `${from}-${to}`, from, to, total: 0 });
   }
   for (const item of items) {
-    const day = wib(item.at).getUTCDate();
+    const day = toWib(item.at).getUTCDate();
     const bucket = buckets.find((b) => day >= b.from && day <= b.to);
     if (bucket) bucket.total += item.amount;
   }
