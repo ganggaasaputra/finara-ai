@@ -244,10 +244,9 @@ body {
 .btn-primary:hover:not(:disabled) {
   background: #2b46f2; /* blue600 */
 }
-/* Abu-abu selama masih ada kolom wajib yang kosong atau salah format di formnya. */
+/* Pudar seperti tombol nonaktif selama masih ada kolom wajib yang kosong atau salah format di formnya. */
 form:has(input:invalid) .btn-needs-input {
-  background: var(--border);
-  color: var(--muted);
+  opacity: 0.5;
   pointer-events: none;
 }
 /* Tombol kedua: bergaris biru. */
@@ -284,6 +283,7 @@ form:has(input:invalid) .btn-needs-input {
 :root[data-theme="dark"] form:has(input:invalid) .btn-needs-input {
   background: #6e6e6e;
   color: #fff;
+  opacity: 1;
 }
 :root[data-theme="dark"] .btn-quiet {
   border-color: #a4abff;
@@ -447,6 +447,82 @@ form:has(input:invalid) .btn-needs-input {
 }
 .lock-open .lock-shackle {
   transform: translateY(-3px) rotate(28deg);
+}
+
+/* Perpindahan onboarding, masuk, dan daftar (lihat auth-transition.tsx).
+   Isi lama memudar cepat, isi baru bergeser masuk; panel biru dan garis kemajuan tetap di tempat. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(.auth-forward),
+::view-transition-old(.auth-back) {
+  animation:
+    0.18s ease-in both auth-fade reverse,
+    0.45s cubic-bezier(0.4, 0, 0.2, 1) both auth-slide reverse;
+}
+::view-transition-new(.auth-forward),
+::view-transition-new(.auth-back) {
+  animation:
+    0.3s ease-out 0.12s both auth-fade,
+    0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both auth-slide;
+}
+::view-transition-old(.auth-forward),
+::view-transition-new(.auth-back) {
+  --from: -32px;
+}
+::view-transition-new(.auth-forward),
+::view-transition-old(.auth-back) {
+  --from: 32px;
+}
+::view-transition-group(.auth-panel),
+::view-transition-group(.auth-steps) {
+  animation-duration: 0.45s;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+::view-transition-old(.auth-panel),
+::view-transition-new(.auth-panel) {
+  animation-duration: 0.45s;
+}
+/* Saat maju, panel menutupi halaman masuk yang baru muncul, jadi tulisannya tidak tembus di atas panel. */
+html:not(:active-view-transition-type(nav-back))::view-transition-group(.auth-panel) {
+  z-index: 1;
+}
+/* Garis kemajuan melar mengikuti lebarnya, bukan memudar. */
+::view-transition-old(.auth-steps),
+::view-transition-new(.auth-steps) {
+  height: 100%;
+}
+/* Di HP halaman masuk tidak punya panel biru, jadi panel onboarding naik keluar layar (dan turun lagi saat kembali). */
+::view-transition-old(.auth-panel):only-child {
+  animation: 0.45s cubic-bezier(0.4, 0, 0.2, 1) both auth-lift reverse;
+}
+::view-transition-new(.auth-panel):only-child {
+  animation: 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both auth-lift;
+}
+@keyframes auth-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes auth-slide {
+  from {
+    translate: var(--from);
+  }
+}
+@keyframes auth-lift {
+  from {
+    translate: 0 -100%;
+  }
+}
+/* Perpindahan langkah di dalam satu halaman. */
+.step-in {
+  animation: step-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from, 32px));
+  }
 }
 
 /* Dialog konfirmasi hapus: kotak membesar dari tengah, latar meredup. */
@@ -632,7 +708,10 @@ html[data-splash="off"] .splash {
   }
   *,
   *::before,
-  *::after {
+  *::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
     transition: none !important;
     animation: none !important;
   }

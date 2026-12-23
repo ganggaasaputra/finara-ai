@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageTransition } from "@/components/auth-transition";
 import { OnboardingSlides } from "./onboarding-slides";
 import { getT } from "@/lib/i18n/server";
 
@@ -9,10 +10,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function OnboardingPage() {
   return (
-    <main
-      className="flex flex-1 flex-col bg-(--ob-bg) text-ink [--ob-bg:#fff] [--ob-blue:var(--accent)] dark:[--ob-bg:var(--paper)]"
-    >
-      <OnboardingSlides />
-    </main>
+    <PageTransition>
+      <main className="flex flex-1 flex-col">
+        <OnboardingSlides />
+      </main>
+    </PageTransition>
   );
 }

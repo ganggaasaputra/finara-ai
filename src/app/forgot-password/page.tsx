@@ -1,5 +1,5 @@
 import Link from "@/components/link";
-import { AuthShell } from "@/components/auth-shell";
+import { AuthShell, AuthTitle } from "@/components/auth-shell";
 import { ForgotForm } from "./forgot-form";
 import { getT } from "@/lib/i18n/server";
 
@@ -8,14 +8,13 @@ export default async function ForgotPasswordPage({ searchParams }: { searchParam
   const { error } = await searchParams;
   return (
     <AuthShell>
-      <h1 className="font-display text-3xl font-extrabold tracking-tight">{t("Lupa password")}</h1>
-      <p className="mt-2 text-muted">{t("Masukkan emailmu. Kami kirim link untuk membuat password baru.")}</p>
+      <AuthTitle title={t("Lupa password")}>{t("Masukkan emailmu. Kami kirim link untuk membuat password baru.")}</AuthTitle>
 
       <ForgotForm initialError={error} />
 
       <p className="mt-8 text-center text-sm text-muted">
         {t("Sudah ingat?")}{" "}
-        <Link href="/login" className="font-bold text-accent underline underline-offset-2">
+        <Link href="/login" className="font-semibold text-accent underline underline-offset-2">
           {t("Masuk")}
         </Link>
       </p>

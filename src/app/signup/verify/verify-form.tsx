@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
+import { TimedAlert } from "@/components/timed-alert";
 import { Alert } from "@/components/ui";
 import { resendSignupCode, verifySignupCode, type VerifyState } from "../../login/actions";
 import { useT } from "@/lib/i18n/provider";
@@ -27,11 +28,15 @@ export function VerifyForm() {
         return action(formData);
       }}
       noValidate
-      className="mt-8 flex flex-1 flex-col gap-5"
+      className="mt-8 flex flex-col gap-5"
     >
       {state.error && <Alert tone="error">{state.error}</Alert>}
       {resent.error && <Alert tone="error">{resent.error}</Alert>}
-      {resent.info && <Alert tone="success">{resent.info}</Alert>}
+      {resent.info && (
+        <TimedAlert tone="success" onHide={() => setResent({})}>
+          {resent.info}
+        </TimedAlert>
+      )}
 
       {/* Satu input asli di atas enam kotak tampilan, supaya tempel dan isi otomatis tetap jalan. */}
       <div className="relative">
@@ -45,14 +50,14 @@ export function VerifyForm() {
             return (
               <span
                 key={i}
-                className={`relative grid h-14 place-items-center rounded-2xl border text-2xl font-semibold tabular-nums transition duration-200 ${
+                className={`relative grid h-14 place-items-center rounded-xl border text-2xl font-semibold tabular-nums transition duration-200 ${
                   wrong
                     ? "border-over bg-over-soft text-over"
                     : active
                       ? "border-accent bg-surface ring-4 ring-accent/15"
                       : digit
                         ? "border-accent/40 bg-accent-soft text-accent dark:text-ink"
-                        : "border-line bg-surface"
+                        : "border-(--border) bg-surface"
                 }`}
               >
                 {digit ? (
@@ -85,6 +90,10 @@ export function VerifyForm() {
         />
       </div>
 
+      <button disabled={!full || pending} className="btn btn-primary mt-1">
+        {pending ? t("Memeriksa…") : t("Verifikasi email")}
+      </button>
+
       <p className="text-center text-sm text-muted">
         {t("Belum dapat kode?")}{" "}
         <button
@@ -96,10 +105,6 @@ export function VerifyForm() {
           {resending ? t("Mengirim…") : t("Kirim ulang")}
         </button>
       </p>
-
-      <button disabled={!full || pending} className="btn btn-primary mt-4">
-        {pending ? t("Memeriksa…") : t("Verifikasi email")}
-      </button>
     </form>
   );
 }

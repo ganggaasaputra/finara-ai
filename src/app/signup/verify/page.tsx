@@ -1,29 +1,33 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { AuthShell } from "@/components/auth-shell";
+import { AuthShell, AuthTitle } from "@/components/auth-shell";
 import { StepHeader } from "../step-header";
 import { VerifyForm } from "./verify-form";
+import Link from "@/components/link";
 import { getT } from "@/lib/i18n/server";
 import { SLOT, slot } from "@/lib/i18n/translate";
 
 export default async function VerifyEmailPage() {
   const t = await getT();
   const email = (await cookies()).get("pending_email")?.value;
-  if (!email) redirect("/signup/account");
+  if (!email) redirect("/signup");
 
-  const [before, after] = slot(
-    t("Kami kirim 6 angka ke {email}. Kalau email itu sudah pernah terdaftar, kode tidak dikirim, langsung masuk saja.", { email: SLOT }),
-  );
+  const [before, after] = slot(t("Masukkan kode 6 angka yang kami kirim ke {email}.", { email: SLOT }));
   return (
     <AuthShell>
-      <StepHeader back="/signup/account" step={3} />
-      <h1 className="font-display text-2xl font-semibold">{t("Cek emailmu")}</h1>
-      <p className="mt-1 text-sm text-muted">
+      <StepHeader back="/signup" step={2} />
+      <AuthTitle title={t("Cek emailmu")}>
         {before}
-        <span className="break-all font-medium text-ink">{email}</span>
+        <span className="font-medium text-ink wrap-anywhere">{email}</span>
         {after}
-      </p>
+      </AuthTitle>
       <VerifyForm />
+      <p className="mt-6 text-center text-xs text-muted">
+        {t("Kode tidak datang? Cek folder spam. Email yang sudah terdaftar tidak dikirimi kode, jadi langsung masuk saja.")}{" "}
+        <Link href="/login" transitionTypes={["nav-back"]} className="font-semibold text-accent underline underline-offset-2">
+          {t("Masuk")}
+        </Link>
+      </p>
     </AuthShell>
   );
 }

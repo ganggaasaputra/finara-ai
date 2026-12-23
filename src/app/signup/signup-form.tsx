@@ -10,14 +10,20 @@ export function SignupForm() {
   const t = useT();
   const [state, action, pending] = useActionState<SignUpState, FormData>(registerAccount, {});
   const [filled, setFilled] = useState(false);
+  const [longEnough, setLongEnough] = useState(false);
+  const [match, setMatch] = useState<"empty" | "yes" | "no">("empty");
   const [email, setEmail] = useState("");
   const form = useRef<HTMLFormElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
 
-  // Tombol baru aktif setelah semua kolom terisi.
+  // Tombol baru aktif setelah semua kolom terisi. Petunjuk password ikut berubah selama diketik.
   function check() {
     const data = new FormData(form.current!);
+    const [password, confirm] = [String(data.get("password") ?? ""), String(data.get("confirm") ?? "")];
     setFilled(["name", "email", "password", "confirm"].every((key) => String(data.get(key) ?? "") !== ""));
+    setLongEnough(password.length >= 8);
+    // Selama yang diketik masih cocok sejauh ini, jangan dulu disebut salah.
+    setMatch(!confirm || (confirm !== password && password.startsWith(confirm)) ? "empty" : confirm === password ? "yes" : "no");
   }
 
   // Minta user memastikan alamat email dulu, baru kirim.
@@ -29,7 +35,7 @@ export function SignupForm() {
 
   return (
     <>
-      <form ref={form} action={action} onSubmit={ask} onInput={check} noValidate className="mt-8 flex flex-col gap-4">
+      <form ref={form} action={action} onSubmit={ask} onInput={check} noValidate className="mt-6 flex flex-col gap-4">
         {state.error && <Alert tone="error">{state.error}</Alert>}
 
         <div className="flex flex-col gap-1.5">
@@ -38,7 +44,7 @@ export function SignupForm() {
           </label>
           <div className="field">
             <UserIcon width={20} height={20} />
-            <input id="name" name="name" type="text" autoComplete="name" defaultValue={state.name} className="input" />
+            <input id="name" name="name" type="text" autoComplete="name" placeholder={t("Nama lengkap")} defaultValue={state.name} className="input" />
           </div>
         </div>
         <div className="flex flex-col gap-1.5">
@@ -53,13 +59,21 @@ export function SignupForm() {
               type="email"
               autoComplete="email"
               inputMode="email"
+              placeholder={t("nama@email.com")}
               defaultValue={state.email}
               className="input"
             />
           </div>
         </div>
-        <PasswordField id="password" name="password" label={t("Password")} autoComplete="new-password" hint={t("Minimal 8 karakter.")} />
-        <PasswordField id="confirm" name="confirm" label={t("Konfirmasi password")} autoComplete="new-password" />
+        <PasswordField id="password" name="password" label={t("Password")} autoComplete="new-password" hint={t("Minimal 8 karakter.")} hintTone={longEnough ? "ok" : "muted"} />
+        <PasswordField
+          id="confirm"
+          name="confirm"
+          label={t("Konfirmasi password")}
+          autoComplete="new-password"
+          hint={match === "yes" ? t("Password sama.") : match === "no" ? t("Konfirmasi password tidak sama") : undefined}
+          hintTone={match === "yes" ? "ok" : "error"}
+        />
 
         <button disabled={!filled || pending} className="btn btn-primary mt-2">
           {pending ? t("Membuat akun…") : t("Daftar")}
@@ -69,7 +83,7 @@ export function SignupForm() {
       <dialog
         ref={dialog}
         aria-labelledby="confirm-title"
-        className="m-auto w-[min(22rem,calc(100%-2rem))] rounded-3xl bg-surface p-6 text-center text-ink backdrop:bg-black/60 dark:border-b-2 dark:border-accent"
+        className="confirm-dialog m-auto w-[min(22rem,calc(100%-2rem))] rounded-3xl bg-surface p-6 text-center text-ink backdrop:bg-black/60 dark:border-b-2 dark:border-accent"
       >
         <span className="mx-auto grid h-28 w-28 place-items-center rounded-full border-8 border-accent/20 bg-accent-soft text-accent">
           <MailIcon width={44} height={44} />

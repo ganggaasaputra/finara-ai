@@ -21,7 +21,7 @@ export function ForgotForm({ initialError }: { initialError?: string }) {
       )}
 
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="email" className="text-sm font-bold">
+        <label htmlFor="email" className="text-sm font-medium">
           {t("Email")}
         </label>
         <div className="field">

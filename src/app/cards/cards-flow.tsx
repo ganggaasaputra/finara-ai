@@ -4,6 +4,7 @@ import { BackLink, BackStep } from "@/components/back";
 import Link from "@/components/link";
 import { useState, useTransition } from "react";
 import { ConfirmDelete } from "@/components/confirm-delete";
+import { TimedAlert } from "@/components/timed-alert";
 import { Alert, MailIcon, TrashIcon } from "@/components/ui";
 import {
   BRAND_LABEL,
@@ -182,8 +183,16 @@ export function CardsFlow({ cards, email }: { cards: SavedCard[]; email: string 
 
       {view === "home" && cards.length > 0 && (
         <div className="flex flex-1 flex-col gap-4">
-          {added && <Alert tone="success">{t("Kartu berhasil ditambahkan.")}</Alert>}
-          {error && <Alert tone="error">{error}</Alert>}
+          {added && (
+            <TimedAlert tone="success" onHide={() => setAdded(false)}>
+              {t("Kartu berhasil ditambahkan.")}
+            </TimedAlert>
+          )}
+          {error && (
+            <TimedAlert tone="error" onHide={() => setError("")}>
+              {error}
+            </TimedAlert>
+          )}
           <div>
             <h1 className="font-display text-2xl font-semibold">{t("Daftar kartu")}</h1>
             <p className="mt-1 text-sm text-muted">{t("Hanya 4 angka terakhir yang disimpan.")}</p>

@@ -1,7 +1,8 @@
 import { BackLink } from "@/components/back";
 import Link from "@/components/link";
 import { ConfirmDelete } from "@/components/confirm-delete";
-import { Alert, CategoryAvatar, CheckIcon, TX_KINDS, TrashIcon } from "@/components/ui";
+import { UrlAlert } from "@/components/timed-alert";
+import { CategoryAvatar, CheckIcon, TX_KINDS, TrashIcon } from "@/components/ui";
 import { formatRupiah, shiftMonth } from "@/lib/dates";
 import { monthLabel } from "@/lib/finance/pace";
 import { shortDateTime } from "@/lib/finance/summary";
@@ -82,8 +83,8 @@ export async function SpendingView({ data }: { data: SpendingData }) {
       <h1 className="sr-only">{t("Statistik")}</h1>
       <BackLink href="/dashboard" className="-mb-2 transition active:scale-90 md:hidden" />
 
-      {data.flash.error && <Alert tone="error">{data.flash.error}</Alert>}
-      {data.flash.ok && <Alert tone="success">{data.flash.ok}</Alert>}
+      {data.flash.error && <UrlAlert param="error" tone="error">{data.flash.error}</UrlAlert>}
+      {data.flash.ok && <UrlAlert param="ok" tone="success">{data.flash.ok}</UrlAlert>}
 
       <nav aria-label={t("Jenis")} className="card grid grid-cols-4 gap-1 p-1.5">
         {TABS.map((tab) => {

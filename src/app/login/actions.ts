@@ -59,7 +59,7 @@ export type VerifyState = { error?: string; info?: string };
 export async function verifySignupCode(_prev: VerifyState, formData: FormData): Promise<VerifyState> {
   const t = await getT();
   const email = (await cookies()).get("pending_email")?.value;
-  if (!email) redirect("/signup/account");
+  if (!email) redirect("/signup");
   const token = String(formData.get("code") ?? "");
   if (!/^\d{6}$/.test(token)) return { error: t("Kode harus 6 angka.") };
 
@@ -75,7 +75,7 @@ export async function verifySignupCode(_prev: VerifyState, formData: FormData): 
 export async function resendSignupCode(): Promise<VerifyState> {
   const t = await getT();
   const email = (await cookies()).get("pending_email")?.value;
-  if (!email) redirect("/signup/account");
+  if (!email) redirect("/signup");
 
   const supabase = await createSupabaseServer();
   const { error } = await supabase.auth.resend({ type: "signup", email });

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { BackLink } from "@/components/back";
 import Link from "@/components/link";
-import { Alert, ChevronIcon, TagIcon, UserIcon } from "@/components/ui";
+import { UrlAlert } from "@/components/timed-alert";
+import { ChevronIcon, TagIcon, UserIcon } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { emailConfigured } from "@/lib/email";
@@ -63,7 +64,11 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         <h1 className="font-display text-lg font-semibold md:text-2xl md:font-bold md:tracking-tight">{t("Profil saya")}</h1>
       </header>
 
-      {notice && <Alert tone={notice.tone}>{t(notice.text)}</Alert>}
+      {notice && (
+        <UrlAlert param="drive" tone={notice.tone}>
+          {t(notice.text)}
+        </UrlAlert>
+      )}
 
       <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:grid-rows-[auto_1fr] md:items-start md:gap-5">
         <div className="flex flex-col gap-4 md:gap-5">

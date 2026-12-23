@@ -27,8 +27,15 @@ export function SetupWizard({ initial }: { initial: ProfileValues }) {
   const [state, action, pending] = useActionState<SetupState, FormData>(saveProfile, {});
   const [values, setValues] = useState(initial);
   const [step, setStep] = useState(0);
+  // Arah masuk langkah baru; kosong saat halaman baru dibuka, jadi tidak ada animasi.
+  const [from, setFrom] = useState("");
   const [listOpen, setListOpen] = useState(false);
   const last = step === STEPS.length - 1;
+
+  function goTo(next: number) {
+    setFrom(next < step ? "-32px" : "32px");
+    setStep(next);
+  }
 
   const set = (key: keyof ProfileValues) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setValues({ ...values, [key]: e.target.value });
@@ -43,7 +50,7 @@ export function SetupWizard({ initial }: { initial: ProfileValues }) {
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!ready) return;
-    if (!last) return setStep(step + 1);
+    if (!last) return goTo(step + 1);
     const data = new FormData();
     for (const [key, value] of Object.entries(values)) data.set(key, value);
     startTransition(() => action(data));
@@ -59,10 +66,10 @@ export function SetupWizard({ initial }: { initial: ProfileValues }) {
   );
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-1 flex-col">
+    <form onSubmit={submit} noValidate className="flex flex-1 flex-col sm:flex-none">
       <div className="flex items-center justify-between">
         {step > 0 ? (
-          <BackStep onClick={() => setStep(step - 1)} />
+          <BackStep onClick={() => goTo(step - 1)} />
         ) : (
           <span className="h-10" />
         )}
@@ -71,13 +78,19 @@ export function SetupWizard({ initial }: { initial: ProfileValues }) {
         </Link>
       </div>
       <div className="mt-2 h-1 rounded-full bg-line" role="progressbar" aria-label={t("Langkah")} aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={step + 1}>
-        <div className="h-full rounded-full bg-accent" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
+        <div className="h-full rounded-full bg-accent transition-[width] duration-500 ease-out" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
       </div>
 
-      <h1 className="mt-6 font-display text-2xl font-semibold">{t(STEPS[step])}</h1>
-      <p className="mt-1 text-sm text-muted">{t("Data ini tersimpan di akunmu dan bisa diubah kapan saja.")}</p>
-
-      <div className="mt-6 flex flex-col gap-4">
+      {/* key mengulang animasi masuk tiap ganti langkah. Tinggi minimalnya menjaga tombol tidak naik turun. */}
+      <div
+        key={step}
+        className={`mt-6 flex flex-col gap-4 sm:min-h-[23rem] ${from && "step-in"}`}
+        style={{ "--from": from } as React.CSSProperties}
+      >
+        <div className="mb-2">
+          <h1 className="font-display text-2xl font-semibold lg:text-3xl">{t(STEPS[step])}</h1>
+          <p className="mt-1.5 text-sm text-muted">{t("Data ini tersimpan di akunmu dan bisa diubah kapan saja.")}</p>
+        </div>
         {state.error && <Alert tone="error">{state.error}</Alert>}
 
         {step === 0 && (
@@ -162,7 +175,7 @@ export function SetupWizard({ initial }: { initial: ProfileValues }) {
         )}
       </div>
 
-      <button disabled={!ready || pending} className="btn btn-primary mt-auto w-full">
+      <button disabled={!ready || pending} className="btn btn-primary mt-auto w-full sm:mt-8">
         {pending ? t("Menyimpan…") : last ? t("Simpan") : t("Lanjut")}
       </button>
     </form>

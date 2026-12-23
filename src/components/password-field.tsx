@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { EyeIcon, EyeOffIcon, LockIcon } from "@/components/ui";
+import { CheckIcon, EyeIcon, EyeOffIcon, LockIcon } from "@/components/ui";
 import { useT } from "@/lib/i18n/provider";
 
 /** Kolom password dengan tombol lihat/sembunyikan. */
@@ -11,6 +11,7 @@ export function PasswordField({
   label,
   autoComplete,
   hint,
+  hintTone = "muted",
   required,
 }: {
   id: string;
@@ -18,13 +19,15 @@ export function PasswordField({
   label: string;
   autoComplete: "current-password" | "new-password";
   hint?: string;
+  /** ok = syarat sudah terpenuhi (centang hijau), error = perlu diperbaiki. */
+  hintTone?: "muted" | "ok" | "error";
   required?: boolean;
 }) {
   const t = useT();
   const [shown, setShown] = useState(false);
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-bold">
+      <label htmlFor={id} className="text-sm font-medium">
         {label}
       </label>
       <div className="field">
@@ -47,7 +50,12 @@ export function PasswordField({
           {shown ? <EyeOffIcon width={20} height={20} /> : <EyeIcon width={20} height={20} />}
         </button>
       </div>
-      {hint && <p className="text-xs text-muted">{hint}</p>}
+      {hint && (
+        <p className={`flex items-center gap-1 text-xs transition-colors ${hintTone === "ok" ? "text-gain" : hintTone === "error" ? "text-over" : "text-muted"}`}>
+          {hintTone === "ok" && <CheckIcon width={14} height={14} />}
+          {hint}
+        </p>
+      )}
     </div>
   );
 }

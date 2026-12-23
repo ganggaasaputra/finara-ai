@@ -14,7 +14,7 @@ const arrow = <ChevronIcon width={22} height={22} className="rotate-180" />;
 export function BackLink({ href, className = "" }: { href: string; className?: string }) {
   const t = useT();
   return (
-    <Link href={href} aria-label={t("Kembali")} className={`${shape} ${className}`}>
+    <Link href={href} transitionTypes={["nav-back"]} aria-label={t("Kembali")} className={`${shape} ${className}`}>
       {arrow}
     </Link>
   );

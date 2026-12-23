@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "@/components/link";
-import { Alert, CategoryAvatar, PencilIcon, PlusIcon, TagIcon, TrashIcon } from "@/components/ui";
+import { UrlAlert } from "@/components/timed-alert";
+import { CategoryAvatar, PencilIcon, PlusIcon, TagIcon, TrashIcon } from "@/components/ui";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { PageHeader } from "@/components/page-header";
 import { requireUser } from "@/lib/auth";
@@ -40,8 +41,8 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
     <div className="mx-auto flex w-full max-w-md flex-col gap-4">
       <PageHeader title={t("Kategori kustom")} />
 
-      {sp.ok && <Alert tone="success">{sp.ok}</Alert>}
-      {sp.error && <Alert tone="error">{sp.error}</Alert>}
+      {sp.ok && <UrlAlert param="ok" tone="success">{sp.ok}</UrlAlert>}
+      {sp.error && <UrlAlert param="error" tone="error">{sp.error}</UrlAlert>}
 
       {showForm && (
         <CategoryForm

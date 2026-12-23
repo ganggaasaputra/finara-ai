@@ -1,6 +1,6 @@
 import { BackLink } from "@/components/back";
 import Link from "@/components/link";
-import { AuthShell } from "@/components/auth-shell";
+import { AuthShell, AuthTitle } from "@/components/auth-shell";
 import { PasswordField } from "@/components/password-field";
 import { Alert, MailIcon } from "@/components/ui";
 import { signIn, signInWithGoogle } from "./actions";
@@ -27,17 +27,16 @@ export default async function LoginPage({
   const { error, info } = await searchParams;
   return (
     <AuthShell>
-      <BackLink href="/signup" className="mb-3" />
-      <h1 className="font-display text-2xl font-semibold">{t("Masuk ke Finara AI")}</h1>
-      <p className="mt-1 text-sm text-muted">{t("Masukkan email yang terdaftar untuk masuk.")}</p>
+      <BackLink href="/onboarding" className="mb-3 lg:hidden" />
+      <AuthTitle title={t("Masuk ke Finara AI")}>{t("Masukkan email yang terdaftar untuk masuk.")}</AuthTitle>
 
       {/* Tombol "Masuk" harus tombol submit pertama, supaya Enter tidak memicu login Google. */}
-      <form noValidate className="mt-6 flex flex-col gap-4">
+      <form noValidate className="mt-8 flex flex-col gap-5">
         {error && <Alert tone="error">{error}</Alert>}
         {info && <Alert tone="info">{info}</Alert>}
 
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="email" className="text-sm font-bold">
+          <label htmlFor="email" className="text-sm font-medium">
             {t("Email")}
           </label>
           <div className="field">
@@ -46,15 +45,12 @@ export default async function LoginPage({
           </div>
         </div>
         <PasswordField id="password" name="password" label={t("Password")} autoComplete="current-password" required />
-        <Link href="/forgot-password" className="-mt-2 self-start text-xs font-medium text-accent">
+        <Link href="/forgot-password" className="-mt-2 self-end text-sm font-medium text-accent underline-offset-2 hover:underline">
           {t("Lupa password?")}
         </Link>
 
-        {/* Abu-abu sampai email dan password terisi; dihitung oleh CSS, jadi isian otomatis browser ikut terbaca. */}
-        <button
-          formAction={signIn}
-          className="btn btn-primary btn-needs-input mt-2"
-        >
+        {/* Pudar sampai email dan password terisi; dihitung oleh CSS, jadi isian otomatis browser ikut terbaca. */}
+        <button formAction={signIn} className="btn btn-primary btn-needs-input">
           {t("Masuk")}
         </button>
 
@@ -64,7 +60,7 @@ export default async function LoginPage({
           <span className="h-px flex-1 bg-line" />
         </div>
 
-        <button formAction={signInWithGoogle} className="btn btn-quiet">
+        <button formAction={signInWithGoogle} className="btn border-(--border)! bg-surface hover:border-(--muted)!">
           <GoogleLogo />
           {t("Lanjut dengan Google")}
         </button>
@@ -72,7 +68,7 @@ export default async function LoginPage({
 
       <p className="mt-8 text-center text-sm text-muted">
         {t("Belum punya akun?")}{" "}
-        <Link href="/signup" className="font-bold text-accent underline underline-offset-2">
+        <Link href="/signup" className="font-semibold text-accent underline underline-offset-2">
           {t("Daftar")}
         </Link>
       </p>

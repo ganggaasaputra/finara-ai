@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Spinner } from "@/components/form";
+import { AutoHide } from "@/components/timed-alert";
 import { CheckIcon } from "@/components/ui";
 import type { RestoreCounts } from "@/lib/finance/restore";
 import { INTL_TAG } from "@/lib/i18n/config";
@@ -93,16 +94,20 @@ export function DriveButtons({ available, connected, email, lastBackupAt }: Prop
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-        <span className="rounded-full bg-gain-soft px-2.5 py-1 font-semibold text-gain">{t("Tersambung")}</span>
-        {email && <span className="break-all">{email}</span>}
+      <div className="rounded-2xl bg-paper p-3 text-xs">
+        {/* Kalau tidak muat sebaris, label status naik ke atas email, jadi email tetap terbaca utuh. */}
+        <div className="flex flex-wrap-reverse items-center justify-between gap-x-3 gap-y-1.5">
+          <span className="break-all font-medium">{email ?? "Google Drive"}</span>
+          <span className="shrink-0 rounded-full bg-gain-soft px-2.5 py-1 font-semibold text-gain">{t("Tersambung")}</span>
+        </div>
+        <p className="mt-1.5 text-muted">
+          {last ? t("Backup terakhir: {time}", { time: stamp(last) }) : t("Belum ada backup sejak disambungkan.")}
+        </p>
       </div>
-      <p className="mt-2 text-xs text-muted">
-        {last ? t("Backup terakhir: {time}", { time: stamp(last) }) : t("Belum ada backup sejak disambungkan.")}
-      </p>
 
-      <div className="mt-3 grid grid-cols-2 gap-3">
-        <button type="button" onClick={() => run("backup")} disabled={pending} className="btn btn-primary">
+      {/* Berdampingan kalau muat; di kartu sempit bersusun, supaya teks tombol tidak mentok ke tepi. */}
+      <div className="mt-3 flex flex-wrap gap-3">
+        <button type="button" onClick={() => run("backup")} disabled={pending} className="btn btn-primary flex-auto">
           {busy === "backup" ? (
             <>
               <Spinner />
@@ -112,7 +117,7 @@ export function DriveButtons({ available, connected, email, lastBackupAt }: Prop
             t("Backup sekarang")
           )}
         </button>
-        <button type="button" onClick={() => run("check")} disabled={pending} className="btn btn-quiet">
+        <button type="button" onClick={() => run("check")} disabled={pending} className="btn btn-quiet flex-auto">
           {busy === "check" ? (
             <>
               <Spinner />
@@ -129,8 +134,8 @@ export function DriveButtons({ available, connected, email, lastBackupAt }: Prop
           <p className="font-semibold">{t("Backup tanggal {time}", { time: plan.backupAt ? stamp(plan.backupAt) : "-" })}</p>
           <p className="mt-1">{t("Belum ada di aplikasi: {items}.", { items: describe(plan.counts, t) })}</p>
           <p className="mt-2 text-xs text-muted">{t("Pulihkan hanya menambah data. Data yang ada sekarang tidak diubah atau dihapus.")}</p>
-          <div className="mt-3 grid grid-cols-2 gap-3">
-            <button type="button" onClick={() => run("restore")} disabled={pending} className="btn btn-primary">
+          <div className="mt-3 flex flex-wrap gap-3">
+            <button type="button" onClick={() => run("restore")} disabled={pending} className="btn btn-primary flex-auto">
               {busy === "restore" ? (
                 <>
                   <Spinner />
@@ -140,22 +145,29 @@ export function DriveButtons({ available, connected, email, lastBackupAt }: Prop
                 t("Pulihkan sekarang")
               )}
             </button>
-            <button type="button" onClick={() => setPlan(null)} disabled={pending} className="btn btn-quiet">
+            <button type="button" onClick={() => setPlan(null)} disabled={pending} className="btn btn-quiet flex-auto">
               {t("Batal")}
             </button>
           </div>
         </div>
       )}
 
-      <button type="button" onClick={() => run("disconnect")} disabled={pending} className="mt-3 w-full rounded-full py-2 text-xs font-semibold text-muted transition hover:text-over active:scale-95 disabled:opacity-50">
+      <button type="button" onClick={() => run("disconnect")} disabled={pending} className="-mb-2 mt-2 w-full rounded-full py-2 text-xs font-semibold text-muted transition hover:text-over active:scale-95 disabled:opacity-50">
         {busy === "disconnect" ? <Spinner /> : t("Putuskan Google Drive")}
       </button>
 
-      {message && (
-        <p role={message.tone === "error" ? "alert" : "status"} className={`rise mt-2 flex items-center gap-1.5 text-xs ${message.tone === "error" ? "text-over" : "text-gain"}`}>
-          {message.tone === "ok" && <CheckIcon width={14} height={14} />}
+      {message?.tone === "error" && (
+        <p role="alert" className="rise mt-2 text-xs text-over">
           {message.text}
         </p>
+      )}
+      {message?.tone === "ok" && (
+        <AutoHide onHide={() => setMessage(null)}>
+          <p role="status" className="rise flex items-center gap-1.5 pt-2 text-xs text-gain">
+            <CheckIcon width={14} height={14} />
+            {message.text}
+          </p>
+        </AutoHide>
       )}
     </>
   );
