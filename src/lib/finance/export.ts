@@ -1,11 +1,12 @@
 import type { Db } from "@/lib/db";
 import { monthRange, wibDate } from "@/lib/dates";
 import { tr, type T } from "@/lib/i18n/translate";
+import { asMethod, fundLabel, METHOD_LABEL } from "./sources";
 
 // Pengambilan dan pemformatan data untuk ekspor CSV, laporan cetak, dan backup.
 // Semua query menyaring userId karena Prisma melewati RLS.
 
-export type ExportRow = {
+type ExportRow = {
   id: string;
   /** Tanggal transaksi dalam WIB, YYYY-MM-DD. */
   date: string;
@@ -13,26 +14,35 @@ export type ExportRow = {
   category: string;
   amount: number;
   note: string;
-  account: string;
+  /** Ketiganya kosong bila catatannya tidak menyebut sumber dana. */
+  source: string;
+  method: string;
+  /** Gabungannya, misalnya "QRIS GoPay". */
+  fund: string;
 };
 
 /** Transaksi milik satu pengguna, terbaru dulu. Tanpa `month`, semuanya. */
-export async function loadExportRows(db: Db, userId: string, month?: string): Promise<ExportRow[]> {
+export async function loadExportRows(db: Db, userId: string, t: T, month?: string): Promise<ExportRow[]> {
   const range = month ? monthRange(month) : null;
   const rows = await db.transaction.findMany({
     where: { userId, ...(range ? { occurredAt: { gte: range.start, lt: range.end } } : {}) },
     orderBy: [{ occurredAt: "desc" }, { createdAt: "desc" }],
-    include: { category: { select: { name: true } }, account: { select: { name: true } } },
+    include: { category: { select: { name: true } }, account: { select: { name: true, kind: true } } },
   });
-  return rows.map((r) => ({
-    id: r.id,
-    date: wibDate(r.occurredAt),
-    type: r.type,
-    category: r.category?.name ?? tr("Tanpa kategori"),
-    amount: r.amount,
-    note: r.note,
-    account: r.account.name,
-  }));
+  return rows.map((r) => {
+    const method = asMethod(r.method);
+    return {
+      id: r.id,
+      date: wibDate(r.occurredAt),
+      type: r.type,
+      category: r.category?.name ?? tr("Tanpa kategori"),
+      amount: r.amount,
+      note: r.note,
+      source: r.account.kind !== "cash" ? r.account.name : method === "cash" ? t(METHOD_LABEL.cash) : "",
+      method: method ? t(METHOD_LABEL[method]) : "",
+      fund: fundLabel(r.account, r.method, t) ?? "",
+    };
+  });
 }
 
 /**
@@ -47,11 +57,11 @@ function csvCell(value: string | number, sep: string): string {
 
 /** CSV transaksi. Titik koma untuk bahasa Indonesia (pengaturan Excel di Indonesia), koma untuk English. */
 export function buildTransactionsCsv(rows: ExportRow[], t: T, sep: ";" | ","): string {
-  const header = [t("Tanggal"), t("Jenis"), t("Kategori"), t("Jumlah (Rp)"), t("Catatan"), t("Akun")];
+  const header = [t("Tanggal"), t("Jenis"), t("Kategori"), t("Jumlah (Rp)"), t("Catatan"), t("Sumber dana"), t("Cara bayar")];
   const lines = [header.map((h) => csvCell(h, sep)).join(sep)];
   for (const r of rows) {
     lines.push(
-      [r.date, r.type === "INCOME" ? t("Pemasukan") : t("Pengeluaran"), t(r.category), r.amount, r.note, r.account]
+      [r.date, r.type === "INCOME" ? t("Pemasukan") : t("Pengeluaran"), t(r.category), r.amount, r.note, r.source, r.method]
         .map((v) => csvCell(v, sep))
         .join(sep),
     );
@@ -61,17 +71,17 @@ export function buildTransactionsCsv(rows: ExportRow[], t: T, sep: ";" | ","): s
 }
 
 /**
- * Isi file backup (JSON). Hanya data keuangan: akun, kategori, transaksi, budget, tabungan, dan tagihan.
- * Data diri, PIN, kartu, dan riwayat chat sengaja tidak ikut.
+ * Isi file backup (JSON). Hanya data keuangan: sumber dana, kategori, transaksi, budget, tabungan, dan tagihan.
+ * Data diri, PIN, angka kartu, dan riwayat chat sengaja tidak ikut.
  */
 export async function buildBackupJson(db: Db, userId: string): Promise<string> {
   const [accounts, categories, transactions, budgets, savings, bills] = await Promise.all([
-    db.account.findMany({ where: { userId }, select: { id: true, name: true, createdAt: true } }),
+    db.account.findMany({ where: { userId }, select: { id: true, name: true, kind: true, brand: true, createdAt: true, archivedAt: true } }),
     db.category.findMany({ where: { userId }, select: { id: true, name: true, kind: true, emoji: true, color: true } }),
     db.transaction.findMany({
       where: { userId },
       orderBy: { occurredAt: "asc" },
-      select: { id: true, accountId: true, categoryId: true, type: true, amount: true, note: true, occurredAt: true, source: true },
+      select: { id: true, accountId: true, categoryId: true, type: true, amount: true, note: true, occurredAt: true, method: true, source: true },
     }),
     db.budget.findMany({ where: { userId }, select: { id: true, categoryId: true, month: true, limit: true } }),
     db.saving.findMany({ where: { userId }, select: { id: true, amount: true, note: true, createdAt: true } }),

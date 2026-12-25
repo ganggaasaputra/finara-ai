@@ -3,8 +3,8 @@
 // Itu cukup untuk pemakaian pribadi. Untuk mengirim ke orang lain, verifikasi domain di resend.com/domains
 // lalu isi EMAIL_FROM dengan alamat di domain itu.
 
-export type Mail = { to: string; subject: string; html: string; text: string };
-export type SendResult = { ok: true } | { ok: false; error: string };
+type Mail = { to: string; subject: string; html: string; text: string };
+type SendResult = { ok: true } | { ok: false; error: string };
 
 const DEFAULT_FROM = "Finara AI <onboarding@resend.dev>";
 

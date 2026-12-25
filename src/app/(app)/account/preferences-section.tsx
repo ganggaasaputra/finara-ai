@@ -3,7 +3,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { BellIcon, GearIcon, GlobeIcon, MoonIcon, WarnIcon } from "@/components/ui";
 import { getT } from "@/lib/i18n/server";
 import { setBillEmails, setBudgetAlerts } from "./actions";
-import { PrefSwitch } from "./reminder-row";
+import { PrefSwitch } from "./pref-switch";
 
 function Row({ icon, title, hint, children }: { icon: React.ReactNode; title: string; hint: string; children: React.ReactNode }) {
   return (

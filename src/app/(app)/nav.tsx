@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "@/components/link";
+import { TabLens, useTabs } from "@/components/tab-lens";
 import { usePathname } from "next/navigation";
 import { useT } from "@/lib/i18n/provider";
 import { tr } from "@/lib/i18n/translate";
@@ -26,9 +27,14 @@ function TabIcon({ active, children }: { active?: boolean; children: React.React
   );
 }
 
+// Dipakai juga oleh menu header.
+const HOME = "M142 58Q156 46 170 58L248 124Q262 136 262 154V236Q262 262 236 262H188V204C188 184 174 172 156 172S124 184 124 204V262H74Q48 262 48 236V154Q48 136 62 124Z";
+const RECEIPT = "M106 50H206Q246 50 246 90V250Q246 264 234 256L212 241Q204 236 196 241L164 260Q156 265 148 260L116 241Q108 236 100 241L78 256Q66 264 66 250V90Q66 50 106 50Z";
+const RECEIPT_LINES = "M114 116H198M114 170H164";
+
 const Home = ({ active }: { active: boolean }) => (
   <TabIcon active={active}>
-    <path d="M142 58Q156 46 170 58L248 124Q262 136 262 154V236Q262 262 236 262H188V204C188 184 174 172 156 172S124 184 124 204V262H74Q48 262 48 236V154Q48 136 62 124Z" />
+    <path d={HOME} />
   </TabIcon>
 );
 
@@ -39,9 +45,10 @@ const Pie = ({ active }: { active: boolean }) => (
   </TabIcon>
 );
 
-const Chat = ({ active }: { active: boolean }) => (
+const Receipt = ({ active }: { active: boolean }) => (
   <TabIcon active={active}>
-    <path d="M64 204C58 190 55 174 55 157C55 101 100 56 156 56S257 101 257 157S212 258 156 258C138 258 121 253 106 246L62 259Q47 262 51 247Z" />
+    <path d={RECEIPT} />
+    <path d={RECEIPT_LINES} fill="none" stroke={active ? "var(--surface-solid)" : "currentColor"} />
   </TabIcon>
 );
 
@@ -75,8 +82,8 @@ function TopIcon({ active, shape, detail, spark }: TopShape & { active: boolean 
       {shape.map((d) => (
         <path key={d} d={d} />
       ))}
-      {detail && <path d={detail} fill="none" stroke={active ? "var(--surface)" : "currentColor"} />}
-      {spark && <path d={spark} fill={active ? "var(--surface)" : "currentColor"} stroke="none" />}
+      {detail && <path d={detail} fill="none" stroke={active ? "var(--surface-solid)" : "currentColor"} />}
+      {spark && <path d={spark} fill={active ? "var(--surface-solid)" : "currentColor"} stroke="none" />}
     </svg>
   );
 }
@@ -85,7 +92,7 @@ const TOP: ({ href: string; label: string } & TopShape)[] = [
   {
     href: "/dashboard",
     label: tr("Beranda"),
-    shape: ["M142 58Q156 46 170 58L248 124Q262 136 262 154V236Q262 262 236 262H188V204C188 184 174 172 156 172S124 184 124 204V262H74Q48 262 48 236V154Q48 136 62 124Z"],
+    shape: [HOME],
   },
   {
     href: "/spending",
@@ -98,8 +105,8 @@ const TOP: ({ href: string; label: string } & TopShape)[] = [
   {
     href: "/transactions",
     label: tr("Transaksi"),
-    shape: ["M106 50H206Q246 50 246 90V250Q246 264 234 256L212 241Q204 236 196 241L164 260Q156 265 148 260L116 241Q108 236 100 241L78 256Q66 264 66 250V90Q66 50 106 50Z"],
-    detail: "M114 116H198M114 170H164",
+    shape: [RECEIPT],
+    detail: RECEIPT_LINES,
   },
   {
     href: "/chat",
@@ -114,32 +121,34 @@ const LEFT = [
   { href: "/spending", label: tr("Statistik"), Icon: Pie },
 ];
 const RIGHT = [
-  { href: "/chat", label: tr("Tanya AI"), Icon: Chat },
+  { href: "/transactions", label: tr("Transaksi"), Icon: Receipt },
   { href: "/account", label: tr("Akun"), Icon: Person },
 ];
+// Lima kolom di menu bawah. Kolom tengah berisi tombol scan, bukan tab.
+const BOTTOM = [LEFT[0].href, LEFT[1].href, null, RIGHT[0].href, RIGHT[1].href];
 
-function useActive() {
-  const pathname = usePathname();
-  return (href: string) => pathname === href || pathname.startsWith(href + "/");
-}
+const isAt = (pathname: string, href: string | null) => href !== null && (pathname === href || pathname.startsWith(href + "/"));
 
 /** Menu di header untuk layar lebar. */
 export function TopNav() {
   const t = useT();
-  const isActive = useActive();
+  const pathname = usePathname();
+  const { shown, pending, go } = useTabs(TOP.findIndex(({ href }) => isAt(pathname, href)));
   return (
-    <nav aria-label={t("Menu utama")} className="hidden gap-1 rounded-full bg-paper p-1 md:flex">
-      {TOP.map(({ href, label, ...icon }) => (
+    <nav aria-label={t("Menu utama")} className="relative hidden grid-cols-4 rounded-full bg-paper md:grid">
+      <TabLens index={shown} count={TOP.length} pending={pending} gap={4} className="rounded-full" />
+      {TOP.map(({ href, label, ...icon }, i) => (
         <Link
           key={href}
           href={href}
-          aria-current={isActive(href) ? "page" : undefined}
-          className={`flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium transition-colors lg:px-4 ${
-            isActive(href) ? "bg-surface text-accent shadow-sm" : "text-muted hover:text-ink"
+          onNavigate={go(i, href)}
+          aria-current={isAt(pathname, href) ? "page" : undefined}
+          className={`relative flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full px-3 text-sm font-medium transition-[color,scale] duration-300 lg:px-4 ${
+            shown === i ? "text-accent" : "text-muted hover:text-ink"
           }`}
         >
           {/* Ikon baru muncul kalau tempatnya cukup, supaya teks menu tidak terlipat. */}
-          <TopIcon active={isActive(href)} {...icon} />
+          <TopIcon active={shown === i} {...icon} />
           {t(label)}
         </Link>
       ))}
@@ -147,40 +156,46 @@ export function TopNav() {
   );
 }
 
-/** Tab bawah untuk HP, dengan tombol scan struk di tengah. */
+/** Tab bawah untuk HP, dengan tombol scan struk di tengah. Tanya AI dibuka dari Beranda. */
 export function BottomNav() {
   const t = useT();
-  const isActive = useActive();
-  // Disembunyikan di ruang chat (ada kolom pesan) dan di alur catat pembayaran.
-  const hidden = ["/chat/room", "/pay"].includes(usePathname());
+  const pathname = usePathname();
+  const { shown, pending, go } = useTabs(BOTTOM.findIndex((href) => isAt(pathname, href)));
   const tab = ({ href, label, Icon }: (typeof LEFT)[number] | (typeof RIGHT)[number]) => {
-    const active = isActive(href);
+    const index = BOTTOM.indexOf(href);
+    const active = shown === index;
     return (
       <Link
         key={href}
         href={href}
+        onNavigate={go(index, href)}
         aria-label={t(label)}
-        aria-current={active ? "page" : undefined}
-        // text-(--accent): biru yang sama di mode terang dan gelap, bukan warna teks aksen.
-        className={`relative grid place-items-center ${active ? "text-(--accent)" : "text-muted"}`}
+        aria-current={isAt(pathname, href) ? "page" : undefined}
+        className={`relative grid place-items-center rounded-full transition-[color,scale] duration-300 active:scale-90 ${active ? "text-accent" : "text-muted"}`}
       >
         <Icon active={active} />
-        {active && <span aria-hidden="true" className="absolute top-[calc(50%+16px)] h-1 w-1 rounded-full bg-accent" />}
       </Link>
     );
   };
 
-  if (hidden) return null;
+  // Disembunyikan di ruang chat, karena kolom pesannya ada di dasar layar.
+  if (pathname === "/chat/room") return null;
 
   return (
-    <nav
-      aria-label={t("Menu utama")}
-      className="fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-10 mx-auto grid h-16 max-w-md grid-cols-5 rounded-xl bg-surface shadow-[0_4px_24px_rgba(15,21,53,0.1)] md:hidden"
-    >
-      {LEFT.map(tab)}
-      {/* Langsung membuka kamera di atas halaman ini, tanpa pindah halaman. */}
-      <ReceiptScanner icon={<ScanIcon />} scan={scanReceipt} className="grid place-items-center rounded-xl bg-accent text-accent-ink" />
-      {RIGHT.map(tab)}
-    </nav>
+    <>
+      {/* Isi halaman memudar sebelum menyentuh tepi bawah layar, jadi tidak ada sisa tulisan di celah sekitar menu. */}
+      <div aria-hidden="true" style={{ viewTransitionName: "tab-edge" }} className="edge-bottom pointer-events-none fixed inset-x-0 bottom-0 z-9 h-14 md:hidden" />
+      <nav
+        aria-label={t("Menu utama")}
+        style={{ viewTransitionName: "tab-bar" }}
+        className="glass-bar fixed inset-x-4 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 mx-auto grid h-16 max-w-md grid-cols-5 rounded-full md:hidden"
+      >
+        <TabLens index={shown} count={BOTTOM.length} pending={pending} className="rounded-full" />
+        {LEFT.map(tab)}
+        {/* Langsung membuka kamera di atas halaman ini, tanpa pindah halaman. */}
+        <ReceiptScanner icon={<ScanIcon />} scan={scanReceipt} className="glass-accent touch-light m-auto grid h-13 w-13 place-items-center rounded-full transition-[scale] duration-300 active:scale-90" />
+        {RIGHT.map(tab)}
+      </nav>
+    </>
   );
 }

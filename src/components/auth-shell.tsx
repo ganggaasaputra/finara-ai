@@ -15,7 +15,7 @@ const SAMPLE = [
 async function SummaryPreview() {
   const t = await getT();
   return (
-    <div aria-hidden="true" className="rounded-3xl bg-surface p-6 text-ink shadow-xl shadow-black/15">
+    <div aria-hidden="true" className="glass-sheet rounded-[28px] p-6">
       <p className="text-sm text-muted">{t("Sisa budget bulan ini")}</p>
       <p className="mt-1 font-display text-4xl font-bold">Rp1.020.000</p>
       <div className="mt-4 h-2 rounded-full bg-line">
@@ -28,7 +28,7 @@ async function SummaryPreview() {
       <ul className="mt-5 flex flex-col gap-4 border-t border-line pt-5">
         {SAMPLE.map(({ title, category, amount, income }) => (
           <li key={title} className="flex items-center gap-3">
-            <CategoryAvatar name={t(category)} />
+            <CategoryAvatar name={category} />
             <div>
               <p className="text-sm font-semibold">{t(title)}</p>
               <p className="text-xs text-muted">{t(category)}</p>

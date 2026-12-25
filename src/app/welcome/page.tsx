@@ -55,7 +55,8 @@ export default async function WelcomePage() {
           <CelebrateArt />
         </div>
         <h1 className="mt-6 text-balance font-display text-2xl font-semibold">
-          {t("Selamat, {name}! Selamat datang di Finara AI", { name: user.name })}</h1>
+          {t("Selamat, {name}! Selamat datang di Finara AI", { name: user.name })}
+        </h1>
         <p className="mt-2 text-sm text-muted">{t("Saatnya mencatat pengeluaran dan melihat ke mana uangmu pergi.")}</p>
         <Link href="/dashboard" className="btn btn-primary mt-auto w-full">
           {t("Lanjut")}

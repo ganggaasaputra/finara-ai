@@ -29,7 +29,7 @@ export function buildReminderEmail(reminders: Reminder[], t: T, locale: Locale, 
   const unpaid = reminders.filter((r) => r.payable);
   const total = unpaid.reduce((s, r) => s + r.amount, 0);
   const late = reminders.filter((r) => r.diff < 0).length;
-  const link = appUrl ? `${appUrl.replace(/\/$/, "")}/spending?tab=tagihan` : null;
+  const link = appUrl ? `${appUrl.replace(/\/$/, "")}/transactions?jenis=tagihan#riwayat` : null;
   const note = (r: Reminder) => (r.plan ? t("Cicilan ke-{n} dari {total}", { n: r.plan.n, total: r.plan.total }) : null);
   const detail = (r: Reminder) => [dueLabel(r.diff, t), note(r)].filter(Boolean).join(", ");
 

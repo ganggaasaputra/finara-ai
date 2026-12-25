@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "@/components/link";
-import { UrlAlert } from "@/components/timed-alert";
-import { CategoryAvatar, PencilIcon, PlusIcon, TagIcon, TrashIcon } from "@/components/ui";
+import { FlashAlert } from "@/components/timed-alert";
+import { readFlash } from "@/lib/flash";
+import { CategoryAvatar, CategoryLabel, PencilIcon, PlusIcon, TagIcon, TrashIcon } from "@/components/ui";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { PageHeader } from "@/components/page-header";
 import { requireUser } from "@/lib/auth";
@@ -17,9 +19,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("Kategori kustom") };
 }
 
-const iconButton = "grid h-9 w-9 place-items-center rounded-xl bg-paper transition active:scale-90";
+const iconButton = "grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-paper transition active:scale-90";
 
-export default async function CategoriesPage({ searchParams }: { searchParams: Promise<{ new?: string; edit?: string; ok?: string; error?: string }> }) {
+export default async function CategoriesPage({ searchParams }: { searchParams: Promise<{ new?: string; edit?: string }> }) {
   const t = await getT();
   const user = await requireUser();
   const sp = await searchParams;
@@ -41,8 +43,7 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
     <div className="mx-auto flex w-full max-w-md flex-col gap-4">
       <PageHeader title={t("Kategori kustom")} />
 
-      {sp.ok && <UrlAlert param="ok" tone="success">{sp.ok}</UrlAlert>}
-      {sp.error && <UrlAlert param="error" tone="error">{sp.error}</UrlAlert>}
+      <FlashAlert flash={readFlash(await cookies())} />
 
       {showForm && (
         <CategoryForm
@@ -62,7 +63,7 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
             <Link
               href="/account/categories?new=1"
               aria-label={t("Tambah kategori")}
-              className="grid h-9 w-9 place-items-center rounded-xl bg-accent text-accent-ink transition active:scale-90"
+              className="grid h-9 w-9 place-items-center rounded-xl glass-accent transition active:scale-90"
             >
               <PlusIcon width={20} height={20} />
             </Link>
@@ -79,12 +80,12 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
             {custom.map((c, i) => (
               <li
                 key={c.id}
-                className="rise flex items-center gap-3 rounded-2xl border border-line px-3 py-3"
+                className="rise flex items-center gap-2 rounded-2xl border border-line p-2.5 min-[400px]:gap-3 min-[400px]:p-3"
                 style={{ animationDelay: `${Math.min(i, 8) * 50}ms` }}
               >
                 <CategoryAvatar name={c.name} emoji={c.emoji} color={c.color} size={44} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold">{c.name}</p>
+                  <p className="wrap-anywhere text-sm font-semibold">{c.name}</p>
                   <p className="text-xs text-muted">
                     {c.kind === "INCOME" ? t("Pemasukan") : t("Pengeluaran")} · {txLabel(countOf.get(c.id) ?? 0)}
                   </p>
@@ -116,7 +117,7 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
         <ul className="mt-3 flex flex-wrap gap-2">
           {builtIn.map((c) => (
             <li key={c.id} className="rounded-full bg-paper px-3 py-1.5 text-xs font-medium">
-              {t(c.name)}
+              <CategoryLabel name={c.name} emoji={c.emoji}>{t(c.name)}</CategoryLabel>
             </li>
           ))}
         </ul>

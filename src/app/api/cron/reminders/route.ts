@@ -44,36 +44,43 @@ export async function GET(request: Request) {
 
   const out = { dry, checked: prefs.length, sent: 0, skipped: 0, failed: 0, errors: [] as string[], preview: [] as { items: string[] }[] };
   for (const pref of prefs) {
-    const bills = await db.bill.findMany({ where: { userId: pref.userId } });
-    const items = upcomingBills(bills, now, WINDOW_DAYS);
-    if (items.length === 0) {
-      out.skipped++;
-      continue;
-    }
+    try {
+      const bills = await db.bill.findMany({ where: { userId: pref.userId } });
+      const items = upcomingBills(bills, now, WINDOW_DAYS);
+      if (items.length === 0) {
+        out.skipped++;
+        continue;
+      }
 
-    // Email ada di tabel auth Supabase. Koneksi Prisma memakai role database, jadi bisa dibaca langsung.
-    const rows = await db.$queryRaw<{ email: string | null }[]>`select email from auth.users where id = ${pref.userId}::uuid`;
-    const to = rows[0]?.email;
-    if (!to) {
-      out.skipped++;
-      continue;
-    }
+      // Email ada di tabel auth Supabase. Koneksi Prisma memakai role database, jadi bisa dibaca langsung.
+      const rows = await db.$queryRaw<{ email: string | null }[]>`select email from auth.users where id = ${pref.userId}::uuid`;
+      const to = rows[0]?.email;
+      if (!to) {
+        out.skipped++;
+        continue;
+      }
 
-    if (dry) {
-      out.preview.push({ items: items.map((r) => `${r.name} (${r.diff})`) });
-      continue;
-    }
+      if (dry) {
+        out.preview.push({ items: items.map((r) => `${r.name} (${r.diff})`) });
+        continue;
+      }
 
-    // Bahasa dari pengaturan pengingat pengguna (penjadwal tidak punya cookie).
-    const locale = isLocale(pref.locale) ? pref.locale : "id";
-    const t = makeT(dictionaryFor(locale));
-    const result = await sendEmail({ to, ...buildReminderEmail(items, t, locale, process.env.APP_URL) });
-    if (result.ok) {
-      await db.reminderPref.update({ where: { userId: pref.userId }, data: { lastSentOn: today } });
-      out.sent++;
-    } else {
+      // Bahasa dari pengaturan pengingat pengguna (penjadwal tidak punya cookie).
+      const locale = isLocale(pref.locale) ? pref.locale : "id";
+      const t = makeT(dictionaryFor(locale));
+      const result = await sendEmail({ to, ...buildReminderEmail(items, t, locale, process.env.APP_URL) });
+      if (result.ok) {
+        await db.reminderPref.update({ where: { userId: pref.userId }, data: { lastSentOn: today } });
+        out.sent++;
+      } else {
+        out.failed++;
+        out.errors.push(result.error);
+      }
+    } catch (e) {
+      // Gangguan pada satu pengguna tidak boleh membuat pengguna sesudahnya tidak diingatkan.
+      console.error("pengingat gagal", e);
       out.failed++;
-      out.errors.push(result.error);
+      out.errors.push("Gagal memproses satu pengguna");
     }
   }
   return Response.json(out);

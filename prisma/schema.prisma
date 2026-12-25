@@ -15,11 +15,20 @@ enum TxType {
 // userId = id pengguna dari Supabase Auth (auth.users.id, uuid).
 // Setiap query WAJIB menyaring userId, karena Prisma melewati RLS.
 
+// Sumber dana. Setiap pengguna punya satu dompet tunai ("Dompet"), ditambah bank, dompet digital, dan kartu buatannya.
 model Account {
   id           String        @id @default(uuid())
   userId       String
   name         String
+  // cash | bank | ewallet | card
+  kind         String        @default("cash")
+  // Merek dari daftar tetap (lihat src/lib/finance/sources.ts), mis. "gopay". Kosong bila di luar daftar.
+  brand        String?
+  // Hanya untuk kartu. Nomor lengkap, masa berlaku, dan CVC sengaja tidak pernah diminta.
+  last4        String?
   createdAt    DateTime      @default(now())
+  // Terisi bila dihapus pengguna. Barisnya jangan dihapus: transaksinya akan ikut terhapus (onDelete: Cascade).
+  archivedAt   DateTime?
   transactions Transaction[]
 
   @@index([userId])
@@ -49,7 +58,9 @@ model Transaction {
   amount     Int
   note       String    @default("")
   occurredAt DateTime
-  // manual | ai-text | ai-receipt
+  // Cara bayar: cash | qris | transfer | card | other. Kosong bila tidak diketahui.
+  method     String?
+  // Asal catatan: manual | ai-text | ai-receipt | payment | bill
   source     String    @default("manual")
   createdAt  DateTime  @default(now())
 
@@ -63,8 +74,9 @@ model Budget {
   id         String   @id @default(uuid())
   userId     String
   categoryId String
-  // Format YYYY-MM
+  // Format YYYY-MM. Berlaku mulai bulan ini sampai ada baris yang lebih baru untuk kategori yang sama.
   month      String
+  // 0 = budget dihapus mulai bulan itu.
   limit      Int
   category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
 
@@ -97,18 +109,6 @@ model Pin {
   // Diisi saat "Lupa PIN": nilai last_sign_in_at waktu itu. PIN dihapus setelah ada login baru.
   resetFrom   String?
   updatedAt DateTime @default(now()) @updatedAt
-}
-
-// Kartu tersimpan. Nomor lengkap, masa berlaku, dan CVC sengaja tidak pernah disimpan.
-model Card {
-  id         String   @id @default(uuid())
-  userId     String
-  holderName String
-  brand      String
-  last4      String
-  createdAt  DateTime @default(now())
-
-  @@index([userId])
 }
 
 // Tabungan: setoran bernilai positif, penarikan negatif. Saldo = jumlah semua baris.

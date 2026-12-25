@@ -19,7 +19,7 @@
   <img src="https://img.shields.io/badge/Google-Gemini-8E75B2?logo=googlegemini&logoColor=white" alt="Google Gemini">
 </p>
 
-> **In English:** Finara AI is an AI-powered personal finance web app. Log transactions in plain language, scan receipts, set budgets, track bills, and ask questions about your own spending. Built with Next.js, Supabase, Prisma, and Google Gemini. The interface is available in Indonesian and English.
+> **In English:** Finara AI is an AI-powered personal finance web app. Log transactions in plain language, scan receipts, set budgets, track bills, and ask questions about your own spending. Built with Next.js, Supabase, Prisma, and Google Gemini, with a responsive Liquid Glass interface in Indonesian and English.
 
 ## Daftar isi
 
@@ -27,12 +27,14 @@
 - [Fitur](#fitur)
 - [Teknologi](#teknologi)
 - [Cara kerja](#cara-kerja)
+- [Tampilan](#tampilan)
 - [Menjalankan di komputer sendiri](#menjalankan-di-komputer-sendiri)
 - [Variabel lingkungan](#variabel-lingkungan)
 - [Perintah](#perintah)
 - [Struktur folder](#struktur-folder)
 - [Keamanan dan privasi](#keamanan-dan-privasi)
 - [Deploy](#deploy)
+- [Pemeliharaan](#pemeliharaan)
 - [Rencana berikutnya](#rencana-berikutnya)
 - [Lisensi](#lisensi)
 
@@ -51,35 +53,38 @@ Proyek ini dibuat untuk pemakaian pribadi dan portofolio.
 ### Pencatatan
 
 - **Catat dengan kalimat.** Transaksi, tagihan baru, dan pelunasan tagihan bisa dicatat dari satu kalimat.
-- **Scan struk.** Kamera terbuka langsung dari aplikasi. Total dan kategorinya dibaca oleh Gemini.
+- **Scan struk.** Di HP, kamera terbuka langsung dari tombol tengah. Di desktop, pilih berkas fotonya. Total, tanggal, dan kategorinya dibaca oleh Gemini.
 - **Form manual** dengan saran kategori dari AI.
-- **Kategori kustom** dengan emoji dan warna.
+- **Sumber dana.** Pilih tunai, bank, dompet digital, atau kartu saat mencatat. Riwayat menunjukkan cara bayarnya, misalnya QRIS GoPay atau Transfer BCA, lengkap dengan logonya.
+- **Kategori** dengan emoji. Bisa menambah kategori sendiri, lengkap dengan emoji dan warna pilihan.
 
 ### Perencanaan
 
-- **Budget bulanan** per kategori, lengkap dengan jatah per hari dan peringatan saat hampir habis.
+- **Budget bulanan** per kategori yang berlanjut otomatis tiap bulan, lengkap dengan jatah per hari dan peringatan saat hampir habis.
 - **Tabungan** dengan catatan setoran dan penarikan.
 - **Tagihan rutin dan cicilan** dengan penghitung tenor, misalnya cicilan ke-6 dari 24.
 - **Email pengingat** untuk tagihan yang jatuh tempo dalam 3 hari atau sudah terlambat.
 
 ### Analisis
 
+- **Sorotan di Beranda** yang mengikuti keadaan keuangan, misalnya uang yang akan kurang, budget yang cepat habis, atau belanja yang naik dari bulan lalu.
 - **Tanya AI.** Tanya jawab soal pengeluaran, budget, tabungan, dan tagihan berdasarkan data sendiri.
-- **Statistik** bulanan per kategori. Perbandingan antar bulan bisa ditanyakan ke AI.
+- **Statistik** bulanan untuk pengeluaran, pemasukan, tagihan, dan tabungan. Perbandingan antar bulan bisa ditanyakan ke AI.
 
 ### Akun dan data
 
 - Masuk dengan email atau Google, dengan verifikasi kode 6 angka saat mendaftar.
 - Kunci PIN 4 angka.
 - Ekspor CSV serta cadangan dan pemulihan lewat Google Drive.
-- Bahasa Indonesia dan Inggris, mode terang dan gelap, tampilan HP dan desktop.
+- Bahasa Indonesia dan Inggris, termasuk jawaban AI dan isi chat sebelumnya.
+- Mode terang dan gelap.
 
 ## Teknologi
 
 | Bagian | Teknologi |
 | --- | --- |
 | Framework | Next.js 16 (App Router, Server Actions), React 19, TypeScript |
-| Tampilan | Tailwind CSS 4, Bootstrap Icons |
+| Tampilan | Tailwind CSS 4, React View Transitions, Bootstrap Icons |
 | Database | PostgreSQL di Supabase, Prisma 7 |
 | Login | Supabase Auth (email dan Google OAuth) |
 | AI | Google Gemini (function calling, keluaran JSON terstruktur, baca gambar) |
@@ -116,6 +121,15 @@ flowchart LR
 
 Jika model utama penuh atau kuotanya habis, permintaan dialihkan ke model Gemini cadangan.
 
+## Tampilan
+
+Temanya **Liquid Glass**: latar bercahaya lembut, kartu tembus pandang, serta menu dan dialog dari kaca buram. Warna, bahan kaca, dan kurva geraknya didefinisikan sebagai token di `src/app/globals.css`, jadi mode terang dan gelap memakai komponen yang sama.
+
+- **Responsif.** Diperiksa pada lebar 320, 360, 390, 768, dan 1280 piksel. HP memakai menu bawah, layar lebar memakai menu di atas.
+- **Halus tanpa membebani HP.** Halaman berganti dengan View Transitions, dan efek blur hanya dipakai pada lapisan yang benar-benar dilewati isi halaman.
+- **Bisa dipakai semua orang.** Kontras teks mengikuti batas WCAG AA dan fokus keyboard selalu terlihat. Animasi dan efek tembus pandang dikurangi bila perangkat memintanya.
+- **Tahan koneksi putus.** Formulir menampilkan pesan di tempatnya dan isiannya tidak hilang.
+
 ## Menjalankan di komputer sendiri
 
 ### Yang dibutuhkan
@@ -131,8 +145,7 @@ Jika model utama penuh atau kuotanya habis, permintaan dialihkan ke model Gemini
 ```bash
 git clone <alamat-repo-ini>
 cd finara-ai
-npm install --ignore-scripts
-npx prisma generate
+npm install
 ```
 
 **2. Siapkan variabel lingkungan**
@@ -204,26 +217,34 @@ Login dengan Google diatur terpisah di **Supabase > Authentication > Providers**
 | `npm run lint` | Memeriksa gaya dan kesalahan kode |
 | `npm run typecheck` | Memeriksa tipe TypeScript |
 | `npm run i18n` | Memeriksa kelengkapan terjemahan Inggris |
-| `npm run icons` | Membuat ulang berkas ikon |
+| `npm run icons` | Membuat ulang ikon dari paket Bootstrap Icons |
 
 ## Struktur folder
 
 ```text
 prisma/schema.prisma      Skema database
-public/                   Logo dan ikon
+public/                   Logo aplikasi, serta logo bank, dompet digital, dan kartu
 scripts/                  Pemeriksa terjemahan dan pembuat ikon
 src/
   app/
-    (app)/                Halaman setelah login: beranda, transaksi, statistik, chat, profil
-    api/                  Chat, ekspor CSV, Google Drive, dan jadwal pengingat
-    login, signup, pin    Masuk, daftar, dan kunci PIN
+    (app)/                Halaman setelah login
+      dashboard/          Beranda: sisa uang, sorotan, pengingat, dan budget
+      transactions/       Catat dan riwayat: kalimat, struk, manual, tagihan, tabungan
+      spending/           Statistik
+      chat/               Tanya AI
+      sources/            Bank, dompet digital, dan kartu
+      account/            Profil, kategori, preferensi, ekspor, dan cadangan
+    api/                  Chat dan terjemahannya, ekspor CSV, Google Drive, dan jadwal pengingat
+    onboarding, signup,   Perkenalan, daftar, pengaturan awal, masuk,
+    setup, login, pin…    dan kunci PIN
+    globals.css           Tema: warna, bahan kaca, dan gerak
   components/             Komponen yang dipakai bersama
   lib/
-    ai/                   Gemini: baca kalimat, baca struk, chat, dan tool
-    finance/              Perhitungan, budget, cicilan, pengingat, ekspor, dan pemulihan
+    ai/                   Gemini: baca kalimat, baca struk, chat, terjemahan, dan tool
+    finance/              Perhitungan, sorotan, budget, cicilan, pengingat, ekspor, dan pemulihan
     i18n/                 Terjemahan Indonesia dan Inggris
     supabase/             Koneksi Supabase Auth
-  proxy.ts                Menyegarkan sesi dan mengarahkan tamu ke halaman masuk
+  proxy.ts                Sesi login, Content-Security-Policy, dan pengalihan tamu
 vercel.json               Lokasi server dan jadwal pengingat
 ```
 
@@ -231,11 +252,13 @@ vercel.json               Lokasi server dan jadwal pengingat
 
 - **Data terpisah per pengguna.** ID pengguna selalu diambil dari sesi login, tidak pernah dari input browser atau jawaban AI.
 - **Akses langsung ke tabel ditutup.** RLS aktif tanpa policy. Prisma melewati RLS, jadi setiap query wajib menyaring `userId`.
+- **Skrip asing ditolak browser.** Setiap halaman dikirim dengan Content-Security-Policy yang memakai kode acak baru (nonce), ditambah header pelindung lain di `next.config.ts`.
+- **Sesi tidak bisa dibaca JavaScript.** Cookie-nya `HttpOnly`, `Secure`, dan `SameSite=Lax`. Aksi yang dikirim dari situs lain ditolak.
 - **PIN tidak disimpan apa adanya.** Yang tersimpan hanya hash PBKDF2 beserta salt. Setelah 5 kali salah, percobaan ditolak selama 15 menit.
-- **Data kartu dibatasi.** Hanya nama pemegang, merek, dan 4 angka terakhir yang disimpan.
-- **Akses Google Drive minimal.** Aplikasi hanya bisa membuka berkas yang dibuatnya sendiri, dan token disimpan terenkripsi.
+- **Data sumber dana dibatasi.** Hanya nama, jenis, dan 4 angka terakhir kartu yang disimpan. Nomor rekening, nomor kartu lengkap, dan CVC tidak pernah diminta.
+- **Akses Google Drive minimal.** Aplikasi hanya bisa membuka berkas yang dibuatnya sendiri, dan token disimpan terenkripsi (AES-GCM).
 - **Kunci rahasia hanya ada di server.**
-- **Pemakaian AI dibatasi per pengguna** supaya kuota tidak habis: 30 pesan chat per hari, serta 50 pencatatan per hari untuk kalimat dan scan struk.
+- **Pemakaian AI dibatasi per pengguna** supaya kuota tidak habis: 30 pesan chat, 50 pencatatan lewat kalimat dan scan struk, serta 20 terjemahan isi chat per hari.
 
 Kalimat, foto struk, dan pertanyaan yang memakai fitur AI dikirim ke Google Gemini untuk diproses.
 
@@ -253,6 +276,13 @@ Proyek ini disiapkan untuk Vercel.
 
 Pengingat tagihan dijadwalkan di `vercel.json` setiap 00.00 UTC (07.00 WIB). Di paket gratis Vercel, waktunya bisa bergeser sampai 07.59 WIB. Lokasi server juga diatur di berkas itu, jadi sesuaikan dengan lokasi database.
 
+## Pemeliharaan
+
+- **Sebelum menyimpan perubahan**, jalankan `npm run typecheck`, `npm run lint`, `npm run i18n`, dan `npm run build`.
+- **Versi** mengikuti [Semantic Versioning](https://semver.org/lang/id/) dan tampil di halaman Profil. Naikkan dengan `npm version patch`, `minor`, atau `major`.
+- **Mengubah tabel** cukup lewat `prisma/schema.prisma` lalu `npx prisma db push`. Proyek ini tidak memakai berkas migrasi. Aktifkan RLS lagi untuk tabel baru.
+- **`overrides` di `package.json`** menaikkan dua paket di dalam Prisma CLI (`effect` dan `mysql2`) ke versi yang celahnya sudah ditutup. Hapus setelah Prisma memakainya sendiri.
+
 ## Rencana berikutnya
 
 - [ ] Uji akurasi AI dengan 50 sampai 100 contoh kalimat dan pertanyaan
@@ -261,3 +291,5 @@ Pengingat tagihan dijadwalkan di `vercel.json` setiap 00.00 UTC (07.00 WIB). Di 
 ## Lisensi
 
 Kode ini dibagikan sebagai portofolio dan belum memakai lisensi terbuka. Silakan membaca dan mempelajarinya. Untuk memakai ulang atau menyebarkannya, minta izin dulu kepada pemilik repo.
+
+Logo bank, dompet digital, dan jaringan kartu di `public/brands` adalah milik perusahaannya masing-masing. Logo itu hanya dipakai untuk menandai sumber dana, bukan tanda kerja sama.

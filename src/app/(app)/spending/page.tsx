@@ -3,10 +3,12 @@ import { requireUser } from "@/lib/auth";
 import { currentMonth, isMonth, monthRange, shiftMonth, toWib, wibMonth } from "@/lib/dates";
 import { getDb } from "@/lib/db";
 import { shortMonth } from "@/lib/finance/pace";
-import { billState } from "@/lib/finance/installments";
+import { billItem } from "@/lib/finance/installments";
 import { budgetStatus, monthTotals, spendingByCategory } from "@/lib/finance/queries";
+import { fundLabel } from "@/lib/finance/sources";
 import { weekBuckets } from "@/lib/finance/summary";
-import { SpendingView, TABS, type Tab } from "./spending-view";
+import { SpendingView } from "./spending-view";
+import { TABS, type Tab } from "./tabs";
 import { INTL_TAG } from "@/lib/i18n/config";
 import { tr } from "@/lib/i18n/translate";
 import { getI18n, getT } from "@/lib/i18n/server";
@@ -19,18 +21,19 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function SpendingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; bulan?: string; ok?: string; error?: string }>;
+  searchParams: Promise<{ tab?: string; bulan?: string }>;
 }) {
   const { t, locale } = await getI18n();
   const user = await requireUser();
   const params = await searchParams;
   const now = currentMonth();
   const month = params.bulan && isMonth(params.bulan) ? params.bulan : now;
-  const tab: Tab = TABS.find((t) => t.id === params.tab)?.id ?? "keluar";
+  const tab: Tab = TABS.find(({ id }) => id === params.tab)?.id ?? "keluar";
   const { start, end } = monthRange(month);
   const savingsTab = tab === "tabungan";
 
   const db = getDb();
+  const spending = tab === "keluar" ? spendingByCategory(db, user.id, month) : null;
   const [totals, rows, byCategory, budgets, savingRows, savingBalance, savingWindow, bills] = await Promise.all([
     monthTotals(db, user.id, month),
     db.transaction.findMany({
@@ -43,10 +46,10 @@ export default async function SpendingPage({
       // Tab tabungan tidak memakai transaksi: take 0 menghindari query yang sia-sia.
       take: savingsTab ? 0 : undefined,
       orderBy: { occurredAt: "desc" },
-      include: { category: true },
+      include: { category: true, account: { select: { name: true, kind: true, brand: true } } },
     }),
-    tab === "keluar" ? spendingByCategory(db, user.id, month) : [],
-    tab === "keluar" ? budgetStatus(db, user.id, month) : [],
+    spending ?? [],
+    spending ? budgetStatus(db, user.id, month, spending) : [],
     db.saving.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: savingsTab ? 100 : 0 }),
     savingsTab ? db.saving.aggregate({ where: { userId: user.id }, _sum: { amount: true } }) : null,
     db.saving.findMany({
@@ -62,6 +65,7 @@ export default async function SpendingPage({
   ]);
 
   const limitOf = new Map(budgets.map((b) => [b.category, b.limit]));
+  const emojiOf = new Map(rows.map((r) => [r.category?.name, r.category?.emoji]));
 
   // Tabungan: selisih setoran dan penarikan per bulan, enam bulan terakhir.
   const months = Array.from({ length: 6 }, (_, i) => shiftMonth(month, i - 5));
@@ -73,26 +77,7 @@ export default async function SpendingPage({
 
   // Tagihan rutin: hanya untuk bulan berjalan, karena yang disimpan adalah bulan terakhir yang dibayar.
   const today = toWib(new Date()).getUTCDate();
-  const billItems = bills.map((b) => {
-    const { due, plan, paid, later, overdue } = billState(b, now, today);
-    return {
-      id: b.id,
-      name: b.name,
-      amount: b.amount,
-      due,
-      paid,
-      overdue,
-      later,
-      plan: plan && {
-        total: plan.total,
-        paidCount: plan.paidCount,
-        remainingMonths: plan.remainingMonths,
-        remainingAmount: plan.remainingAmount,
-        finishMonth: plan.finishMonth,
-        completed: plan.completed,
-      },
-    };
-  });
+  const billItems = bills.map((b) => billItem(b, now, today));
   const unpaid = billItems.filter((b) => !b.paid && !b.later).reduce((s, b) => s + b.amount, 0);
 
   const paidTotal = rows.reduce((s, t) => s + t.amount, 0);
@@ -109,14 +94,13 @@ export default async function SpendingPage({
         tab,
         month,
         currentMonth: now,
-        today,
         total: tab === "tabungan" ? (savingBalance?._sum.amount ?? 0) : paidTotal,
         second,
         bars:
           tab === "tabungan"
             ? months.map((mo) => ({ label: shortMonth(mo, INTL_TAG[locale]), total: perMonth.get(mo) ?? 0 }))
             : weekBuckets(rows.map((row) => ({ at: row.occurredAt, amount: row.amount })), month),
-        categories: byCategory.map((c) => ({ name: c.category, spent: c.total, limit: limitOf.get(c.category) })),
+        categories: byCategory.map((c) => ({ name: c.category, emoji: emojiOf.get(c.category), spent: c.total, limit: limitOf.get(c.category) })),
         items:
           tab === "tabungan"
             ? savingRows.map((s) => ({
@@ -126,7 +110,6 @@ export default async function SpendingPage({
                 at: s.createdAt,
                 amount: Math.abs(s.amount),
                 income: s.amount > 0,
-                removable: true,
               }))
             : rows.map((row) => ({
                 id: row.id,
@@ -137,10 +120,9 @@ export default async function SpendingPage({
                 at: row.occurredAt,
                 amount: row.amount,
                 income: row.type === "INCOME",
-                removable: false,
+                fund: { label: fundLabel(row.account, row.method, t), method: row.method, kind: row.account.kind, brand: row.account.brand },
               })),
         bills: tab === "tagihan" && month === now ? billItems : undefined,
-        flash: { ok: params.ok, error: params.error },
       }}
     />
   );

@@ -3,11 +3,13 @@
 import { useState } from "react";
 import { formatRupiah } from "@/lib/dates";
 import { compactRupiah } from "@/lib/finance/summary";
-import { useT } from "@/lib/i18n/provider";
+import { INTL_TAG } from "@/lib/i18n/config";
+import { useLocale, useT } from "@/lib/i18n/provider";
 
 /** Grafik batang: tumbuh dari bawah saat dibuka, dan ketukan pada batang menonjolkan nominalnya. */
 export function SpendingChart({ bars, caption }: { bars: { label: string; total: number }[]; caption: string }) {
   const t = useT();
+  const tag = INTL_TAG[useLocale()];
   const [selected, setSelected] = useState<number | null>(null);
   const max = Math.max(...bars.map((b) => Math.abs(b.total)), 1);
   const current = selected === null ? null : bars[selected];
@@ -30,7 +32,7 @@ export function SpendingChart({ bars, caption }: { bars: { label: string; total:
                 }`}
               >
                 <span aria-hidden="true" className={`text-[0.625rem] transition-all duration-200 ${active ? "scale-110 font-bold text-ink" : "text-muted"}`}>
-                  {bar.total ? compactRupiah(bar.total) : ""}
+                  {bar.total ? compactRupiah(bar.total, tag) : ""}
                 </span>
                 <span
                   aria-hidden="true"

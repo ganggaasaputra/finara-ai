@@ -1,75 +1,142 @@
 @import "tailwindcss";
 
+/* Ikon (svg dengan ukuran tetap) tidak ikut menyempit saat tempatnya sempit; teks di sampingnya yang mengalah. */
+@layer base {
+  svg[width] {
+    flex-shrink: 0;
+  }
+
+  /* Contoh isian yang lebih panjang dari kolomnya berakhir dengan titik-titik, bukan terpotong di tengah huruf. */
+  input:placeholder-shown {
+    text-overflow: ellipsis;
+  }
+
+  /* Sentuhan langsung ditanggapi: tanpa jeda ketuk ganda, tanpa kotak abu-abu bawaan, dan permukaannya sedikit tertekan. */
+  :where(a, button, label, select, summary) {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  :where(a, button:not(:disabled)) {
+    transition: scale 0.35s var(--spring);
+  }
+  :where(a, button:not(:disabled)):active {
+    scale: 0.975;
+    transition-duration: 0.1s;
+  }
+}
+
 /* Varian dark: Tailwind mengikuti data-theme, bukan setelan sistem. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /*
-  Design system (palet Pixllab dari template Figma): biru = utama, kuning = sekunder,
+  Design system "Liquid Glass" dengan warna merek Finara: biru = utama, kuning = sekunder,
   hijau = sukses/pemasukan, merah = error/lewat budget, oranye = peringatan.
-  Nama warna di komentar mengikuti skala palet (blue500, gray900, dst).
+
+  Lapisannya, dari belakang ke depan:
+  1. canvas  : latar bercahaya lembut yang diam. Tanpa ini kaca tidak punya apa-apa untuk ditembus.
+  2. surface : kartu isi. Tembus pandang tanpa blur, karena yang di belakangnya sudah lembut. Murah untuk HP.
+  3. glass-bar dan glass-sheet : menu, kepala chat, dan dialog. Hanya ini yang memakai blur, karena isi halaman lewat di belakangnya.
+  4. glass-accent : tombol utama, kaca biru.
 */
 :root {
   color-scheme: light;
-  --paper: #f7f7f7; /* gray50 */
-  --surface: #ffffff;
-  --ink: #2a2a2a; /* gray900 */
-  --muted: #5a5a5a; /* gray700 */
-  --line: #e8e8e8; /* gray100, divider */
-  --border: #d0d0d0; /* gray200, garis input */
+  --canvas: #ebf0fb;
+  --glow-1: rgb(92 128 255 / 0.32);
+  --glow-2: rgb(80 194 245 / 0.3);
+  --glow-3: rgb(253 216 53 / 0.16);
 
-  --accent: #304ffe; /* blue500 */
+  --surface: rgb(255 255 255 / 0.68);
+  --surface-solid: #ffffff; /* untuk yang tidak boleh tembus: detail ikon, daftar pilihan */
+  --paper: rgb(40 62 170 / 0.06); /* cekungan di dalam kartu */
+  --ink: #1b2036;
+  --muted: #4b536b;
+  --line: rgb(40 58 140 / 0.12);
+  --border: rgb(40 58 140 / 0.24); /* garis input */
+
+  --accent: #304ffe;
   --accent-ink: #ffffff;
-  --accent-content: #1e3ae5; /* blue700, teks dan tautan */
-  --accent-soft: #eaebff; /* blue50 */
-  --accent-ring: #c9ccff; /* blue100 */
-  --secondary: #fdd835; /* yellow600 */
+  --accent-content: #1e3ae5; /* teks dan tautan */
+  --accent-soft: rgb(48 79 254 / 0.1);
+  --accent-ring: rgb(48 79 254 / 0.22);
+  --secondary: #fdd835;
 
-  --gain: #388e3d; /* green700 */
-  --gain-soft: #e8f5e9;
+  --gain: #256b2a;
+  --gain-soft: #e3f4e5;
   --success-content: #1b5e21;
-  --over: #d32f2f; /* red700 */
-  --over-soft: #ffebee;
+  --over: #c22424;
+  --over-soft: #ffe9ec;
   --error-content: #b71b1c;
-  --error-border: #f44336; /* red500 */
-  --warning-soft: #fff3e0;
+  --error-border: #f44336;
+  --warning: #a34a00;
+  --warning-fill: #fb8a00;
+  --warning-soft: #fff1da;
   --warning-content: #983301;
 
   --hero-bg: #304ffe;
   --hero-ink: #ffffff;
-  --hero-sub: #eaebff;
-  --hero-track: rgba(255, 255, 255, 0.28);
-  --hero-fill: #a5d6a7; /* green200 */
-  --shadow: 0 1px 2px rgba(18, 18, 18, 0.04), 0 8px 24px rgba(18, 18, 18, 0.06);
+  --hero-sub: #f3f4ff;
+  /* Cahaya di dalam kaca biru. Sisi terangnya dijaga supaya tulisan putih di atasnya tetap 4,5:1. */
+  --hero-sheen:
+    radial-gradient(85% 120% at 0% 0%, rgb(255 255 255 / 0.07), transparent 55%),
+    radial-gradient(110% 140% at 100% 100%, rgb(6 14 120 / 0.44), rgb(6 14 120 / 0.2) 32%, rgb(6 14 120 / 0.06) 56%, transparent 78%),
+    radial-gradient(60% 90% at 78% 0%, rgb(0 122 255 / 0.32), transparent 70%);
+
+  --glass-bar: linear-gradient(180deg, rgb(255 255 255 / 0.74), rgb(255 255 255 / 0.54));
+  --glass-sheet: linear-gradient(180deg, rgb(255 255 255 / 0.9), rgb(248 250 255 / 0.84));
+  --glass-blur: blur(22px) saturate(190%);
+  /* Pantulan di tepi atas dan garis tipis di sekelilingnya: ini yang membuatnya terbaca sebagai kaca. */
+  --glass-rim: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 0 0 1px rgb(255 255 255 / 0.55);
+  --lens: rgb(48 79 254 / 0.12);
+  --scrim: rgb(14 22 66 / 0.34);
+  --shadow: var(--glass-rim), 0 1px 2px rgb(20 34 100 / 0.05), 0 14px 34px -14px rgb(20 34 100 / 0.22);
+  --shadow-float: var(--glass-rim), 0 2px 6px rgb(20 34 100 / 0.07), 0 18px 40px -12px rgb(20 34 100 / 0.32);
+
+  /* Gerak: spring untuk yang disentuh, glide untuk yang berpindah. */
+  --spring: cubic-bezier(0.3, 1.4, 0.45, 1);
+  --glide: cubic-bezier(0.22, 0.8, 0.24, 1);
 }
 
 /* Mode gelap dipilih lewat atribut data-theme (diatur skrip di layout dan tombol tema). */
 :root[data-theme="dark"] {
   & {
     color-scheme: dark;
-    --paper: #121212; /* black */
-    --surface: #2a2a2a; /* gray900 */
-    --ink: #f7f7f7;
-    --muted: #d0d0d0;
-    --line: #414141;
-    --border: #898989; /* gray500 */
+    --canvas: #090d1b;
+    --glow-1: rgb(52 84 255 / 0.36);
+    --glow-2: rgb(16 138 196 / 0.24);
+    --glow-3: rgb(253 216 53 / 0.05);
 
-    --accent-content: #a4abff; /* blue200 */
-    --accent-soft: #1e2969; /* blue500 di atas hitam */
-    --accent-ring: #1e2969;
+    --surface: rgb(150 170 255 / 0.1);
+    --surface-solid: #1b2138;
+    --paper: rgb(170 188 255 / 0.09);
+    --ink: #f3f5fd;
+    --muted: #bcc4dc;
+    --line: rgb(180 196 255 / 0.15);
+    --border: rgb(180 196 255 / 0.34);
+
+    --accent-content: #bcc6ff;
+    --accent-soft: rgb(112 138 255 / 0.2);
+    --accent-ring: rgb(112 138 255 / 0.36);
 
     --secondary: #fbc02d;
 
-    --gain: #81c784; /* green300 */
-    --gain-soft: #274d2a;
+    --gain: #81c784;
+    --gain-soft: #1f4427;
     --success-content: #c8e6c9;
-    --over: #ef9a9a; /* red200 */
-    --over-soft: #652523;
+    --over: #ff9d9d;
+    --over-soft: #56222b;
     --error-content: #ffcdd2;
     --error-border: #ef5350;
-    --warning-soft: #684009;
+    --warning: #ffb74d;
+    --warning-soft: #57390f;
     --warning-content: #ffdfb2;
 
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+    --glass-bar: linear-gradient(180deg, rgb(46 56 98 / 0.66), rgb(26 33 62 / 0.62));
+    --glass-sheet: linear-gradient(180deg, rgb(34 42 74 / 0.93), rgb(22 28 52 / 0.93));
+    --glass-rim: inset 0 1px 0 rgb(255 255 255 / 0.2), inset 0 0 0 1px rgb(255 255 255 / 0.08);
+    --lens: rgb(140 162 255 / 0.22);
+    --scrim: rgb(2 4 14 / 0.6);
+    --shadow: var(--glass-rim), 0 14px 34px -14px rgb(0 0 0 / 0.6);
+    --shadow-float: var(--glass-rim), 0 18px 40px -12px rgb(0 0 0 / 0.7);
   }
 }
 
@@ -86,11 +153,12 @@
   --color-gain-soft: var(--gain-soft);
   --color-over: var(--over);
   --color-over-soft: var(--over-soft);
+  --color-warning: var(--warning);
+  --color-warning-fill: var(--warning-fill);
+  --color-warning-soft: var(--warning-soft);
   --color-hero: var(--hero-bg);
   --color-hero-ink: var(--hero-ink);
   --color-hero-sub: var(--hero-sub);
-  --color-hero-track: var(--hero-track);
-  --color-hero-fill: var(--hero-fill);
   /* text-accent memakai warna teks aksen, bg-accent tetap blue500. */
   --text-color-accent: var(--accent-content);
 
@@ -118,12 +186,84 @@
 }
 
 body {
-  background: var(--paper);
+  background: var(--canvas);
   color: var(--ink);
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   line-height: 1.5;
   accent-color: var(--accent);
+}
+/* Cahaya latar. Lapisan sendiri yang diam (bukan background-attachment: fixed), jadi menggulir halaman tidak menggambarnya ulang. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(70vmax 60vmax at 100% -5%, var(--glow-2), transparent 70%), radial-gradient(75vmax 65vmax at -12% 32%, var(--glow-1), transparent 70%),
+    radial-gradient(60vmax 50vmax at 96% 104%, var(--glow-1), transparent 70%), radial-gradient(45vmax 36vmax at 30% 108%, var(--glow-3), transparent 70%);
+}
+
+/* Bahan kaca. Ditulis sebagai utility supaya bisa dipakai dengan varian, misalnya max-md:glass-bar. */
+@utility glass-bar {
+  background: var(--glass-bar);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-float);
+}
+@utility glass-sheet {
+  background: var(--glass-sheet);
+  color: var(--ink);
+  backdrop-filter: blur(30px) saturate(180%);
+  box-shadow: var(--shadow-float);
+  &::backdrop {
+    background: var(--scrim);
+    backdrop-filter: blur(5px);
+  }
+}
+@utility glass-accent {
+  background: linear-gradient(180deg, #4563ff, #2a45f4) border-box;
+  color: var(--accent-ink);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.5),
+    inset 0 0 0 1px rgb(255 255 255 / 0.14),
+    0 8px 18px -8px rgb(48 79 254 / 0.75);
+}
+/* Kaca bening di atas biru, untuk tombol dan kolom di kepala Beranda. Tulisan putih di atasnya tetap di atas 4,5:1. */
+@utility glass-clear {
+  background: rgb(255 255 255 / 0.11);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    inset 0 0 0 1px rgb(255 255 255 / 0.18);
+}
+/* Pinggiran kaca untuk bidang berwarna penuh: kartu biru dan kuning. */
+@utility glass-rim {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.5),
+    inset 0 0 0 1px rgb(255 255 255 / 0.16),
+    0 14px 30px -14px rgb(20 34 100 / 0.45);
+}
+/* Penanda pilihan aktif yang meluncur di dalam menu. */
+@utility glass-lens {
+  background: var(--lens);
+  box-shadow:
+    var(--glass-rim),
+    inset 0 -4px 10px -4px rgb(48 79 254 / 0.22);
+}
+/* Tepi layar tempat isi menghilang di balik kepala atau kolom ketik: buramnya menipis, bukan terpotong garis. */
+@utility edge-top {
+  background: linear-gradient(to bottom, var(--canvas), transparent);
+  backdrop-filter: blur(12px);
+  mask-image: linear-gradient(to bottom, #000 62%, transparent);
+}
+@utility edge-bottom {
+  background: linear-gradient(to top, var(--canvas), transparent);
+  backdrop-filter: blur(12px);
+  mask-image: linear-gradient(to top, #000 62%, transparent);
+}
+/* Semua bidang biru (Beranda, panel masuk, kartu profil) mendapat cahaya yang sama. */
+.bg-hero {
+  background-image: var(--hero-sheen);
 }
 
 :focus-visible {
@@ -135,12 +275,22 @@ body {
 .bare-input:focus-visible {
   outline: none;
 }
+/* Dialog yang baru terbuka menerima fokus sebagai wadah. Cincinnya cukup di tombol dan kolom di dalamnya. */
+dialog:focus-visible {
+  outline: none;
+}
 
 /* Kartu dasar. Hanya dipakai untuk satu kelompok isi, bukan untuk membungkus semua hal. */
 .card {
   background: var(--surface);
-  border-radius: 16px;
+  border-radius: 24px;
   box-shadow: var(--shadow);
+}
+/* Kartu yang menumpang di atas bidang lain, misalnya di batas kepala biru: lebih pekat supaya isinya tetap mudah dibaca. */
+.card-float {
+  background: var(--glass-sheet);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-float);
 }
 
 .input {
@@ -148,10 +298,18 @@ body {
   min-height: 48px;
   padding: 0.65rem 1rem;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 16px;
   background: var(--surface);
   color: var(--ink);
   font: inherit;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+/* Daftar pilihan digambar sistem, jadi warnanya tidak boleh tembus pandang. */
+select option {
+  background: var(--surface-solid);
+  color: var(--ink);
 }
 .input::placeholder {
   color: var(--muted);
@@ -162,7 +320,8 @@ body {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-ring);
 }
-.input[aria-invalid="true"] {
+.input[aria-invalid="true"],
+.input[data-invalid] {
   border-color: var(--error-border);
   box-shadow: 0 0 0 3px var(--over-soft);
 }
@@ -189,7 +348,7 @@ body {
   gap: 0.625rem;
   align-items: flex-start;
   padding: 0.75rem 0.875rem;
-  border-radius: 8px;
+  border-radius: 16px;
   font-size: 0.875rem;
   line-height: 1.375rem;
   font-weight: 500;
@@ -228,31 +387,59 @@ body {
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.15s, border-color 0.15s, transform 0.1s;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    filter 0.2s,
+    box-shadow 0.25s,
+    scale 0.4s var(--spring);
 }
 .btn:active:not(:disabled) {
-  transform: scale(0.98);
+  scale: 0.955;
+  transition-duration: 0.1s;
 }
 .btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 .btn-primary {
-  background: var(--accent);
-  color: var(--accent-ink);
+  @apply glass-accent;
 }
 .btn-primary:hover:not(:disabled) {
-  background: #2b46f2; /* blue600 */
+  filter: brightness(1.06);
+}
+/* Cahaya mengikuti titik yang disentuh, seperti jari menekan kaca. Titiknya diisi touch-light.tsx. */
+@layer components {
+  .btn,
+  .touch-light {
+    position: relative;
+  }
+  .btn::after,
+  .touch-light::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(circle at var(--touch-x, 50%) var(--touch-y, 50%), rgb(255 255 255 / 0.5), transparent 65%);
+    opacity: 0;
+    transition: opacity 0.55s ease-out;
+  }
+  .btn:active:not(:disabled)::after,
+  .touch-light:active::after {
+    opacity: 1;
+    transition-duration: 0.05s;
+  }
 }
 /* Pudar seperti tombol nonaktif selama masih ada kolom wajib yang kosong atau salah format di formnya. */
 form:has(input:invalid) .btn-needs-input {
   opacity: 0.5;
   pointer-events: none;
 }
-/* Tombol kedua: bergaris biru. */
+/* Tombol kedua: kaca bening dengan tulisan biru. */
 .btn-quiet {
-  border-color: var(--accent);
-  background: transparent;
+  border-color: color-mix(in srgb, var(--accent-content) 45%, transparent);
+  background: var(--surface);
   color: var(--accent-content);
 }
 .btn-quiet:hover:not(:disabled) {
@@ -260,33 +447,21 @@ form:has(input:invalid) .btn-needs-input {
 }
 /* Tombol keluar: bergaris merah, bentuknya sama dengan tombol kedua. */
 .btn-danger {
-  border-color: var(--over);
-  background: transparent;
+  border-color: color-mix(in srgb, var(--over) 55%, transparent);
+  background: var(--surface);
   color: var(--over);
 }
 .btn-danger:hover:not(:disabled) {
   background: var(--over-soft);
 }
 
-/* Mode gelap mengikuti template: input hanya bergaris, tombol nonaktif abu-abu, tombol kedua bergaris terang. */
-:root[data-theme="dark"] .input {
-  background: transparent;
-}
-:root[data-theme="dark"] select.input {
-  background: var(--surface);
-}
-:root[data-theme="dark"] .btn-primary:disabled {
-  background: #6e6e6e;
-  color: #fff;
-  opacity: 1;
-}
+/* Tombol yang belum bisa ditekan di mode gelap: abu-abu, supaya tidak terbaca sebagai biru yang redup. */
+:root[data-theme="dark"] .btn-primary:disabled,
 :root[data-theme="dark"] form:has(input:invalid) .btn-needs-input {
-  background: #6e6e6e;
+  background: #5d6478;
+  box-shadow: none;
   color: #fff;
   opacity: 1;
-}
-:root[data-theme="dark"] .btn-quiet {
-  border-color: #a4abff;
 }
 
 /* Layar proses verifikasi: garis pemindai menyapu kartu, batang kemajuan terisi. */
@@ -454,6 +629,63 @@ form:has(input:invalid) .btn-needs-input {
 ::view-transition {
   pointer-events: none;
 }
+/* Perpindahan antar halaman aplikasi (lihat page-transition.tsx). Lebih singkat dari yang di atas, karena jauh lebih sering dilihat.
+   Isi lama keluar cepat, isi baru meluncur masuk dari arah tujuannya. */
+::view-transition-old(.page-forward),
+::view-transition-old(.page-back) {
+  animation:
+    0.12s ease-in both auth-fade reverse,
+    0.3s var(--glide) both auth-slide reverse;
+}
+::view-transition-new(.page-forward),
+::view-transition-new(.page-back) {
+  animation:
+    0.22s ease-out 0.05s both auth-fade,
+    0.38s var(--glide) both auth-slide;
+}
+::view-transition-old(.page-forward),
+::view-transition-new(.page-back) {
+  --from: -28px;
+}
+::view-transition-new(.page-forward),
+::view-transition-old(.page-back) {
+  --from: 28px;
+}
+/* Menu tetap di tempat dan di depan. Selama perpindahan browser menampilkan salinannya, jadi blur kacanya dipasang lagi di sini. */
+::view-transition-group(tab-edge) {
+  z-index: 9;
+  animation: none;
+}
+::view-transition-group(top-bar),
+::view-transition-group(tab-bar) {
+  z-index: 10;
+  backdrop-filter: var(--glass-blur);
+  border-radius: 999px;
+  animation: none;
+}
+::view-transition-old(top-bar),
+::view-transition-old(tab-bar) {
+  display: none;
+}
+::view-transition-new(top-bar),
+::view-transition-new(tab-bar) {
+  animation: none;
+}
+/* Ruang chat tidak punya menu bawah: menunya turun keluar layar, dan naik lagi saat kembali. */
+::view-transition-old(tab-bar):only-child {
+  display: block;
+  animation: 0.28s ease-in both tab-bar-out;
+}
+::view-transition-new(tab-bar):only-child {
+  animation: 0.38s var(--glide) both tab-bar-out reverse;
+}
+@keyframes tab-bar-out {
+  to {
+    opacity: 0;
+    translate: 0 130%;
+  }
+}
+
 ::view-transition-old(.auth-forward),
 ::view-transition-old(.auth-back) {
   animation:
@@ -525,22 +757,68 @@ html:not(:active-view-transition-type(nav-back))::view-transition-group(.auth-pa
   }
 }
 
-/* Dialog konfirmasi hapus: kotak membesar dari tengah, latar meredup. */
-.confirm-dialog[open] {
-  animation: confirm-in 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+/* Dialog: membesar dari tengah saat dibuka dan mengecil lagi saat ditutup, latarnya ikut memburam dan jernih kembali. */
+dialog.confirm-dialog {
+  opacity: 0;
+  scale: 0.93;
+  translate: 0 14px;
+  transition:
+    opacity 0.2s ease-out,
+    scale 0.35s var(--glide),
+    translate 0.35s var(--glide),
+    overlay 0.3s allow-discrete,
+    display 0.3s allow-discrete;
 }
-.confirm-dialog[open]::backdrop {
-  animation: confirm-fade 0.22s ease both;
+dialog.confirm-dialog::backdrop {
+  opacity: 0;
+  transition:
+    opacity 0.28s ease-out,
+    overlay 0.3s allow-discrete,
+    display 0.3s allow-discrete;
 }
-@keyframes confirm-in {
-  from {
+dialog.confirm-dialog[open] {
+  opacity: 1;
+  scale: 1;
+  translate: 0;
+}
+dialog.confirm-dialog[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  dialog.confirm-dialog[open] {
     opacity: 0;
-    transform: scale(0.9) translateY(8px);
+    scale: 0.93;
+    translate: 0 14px;
+  }
+  dialog.confirm-dialog[open]::backdrop {
+    opacity: 0;
   }
 }
-@keyframes confirm-fade {
-  from {
-    opacity: 0;
+
+/* Penanda aktif di menu. Tepi depannya sampai lebih dulu dan tepi belakangnya menyusul, jadi melar seperti tetesan air. */
+.lens-next {
+  transition:
+    right 0.3s var(--glide),
+    left 0.5s var(--glide),
+    opacity 0.25s;
+}
+.lens-prev {
+  transition:
+    left 0.3s var(--glide),
+    right 0.5s var(--glide),
+    opacity 0.25s;
+}
+/* Halaman tujuan belum datang setelah sesaat: penandanya berdenyut, tanda klikmu sudah diterima. */
+.lens-busy {
+  animation: pending-pulse 0.9s ease-in-out 0.35s infinite alternate;
+}
+a:has(> [data-pending]) {
+  cursor: progress;
+  animation: pending-pulse 0.7s ease-in-out 0.15s infinite alternate;
+}
+@keyframes pending-pulse {
+  to {
+    opacity: 0.45;
   }
 }
 
@@ -590,7 +868,7 @@ html:not(:active-view-transition-type(nav-back))::view-transition-group(.auth-pa
   }
 }
 .shimmer {
-  background: linear-gradient(90deg, var(--line) 25%, color-mix(in srgb, var(--line) 40%, var(--surface)) 50%, var(--line) 75%);
+  background: linear-gradient(90deg, var(--line) 25%, var(--surface) 50%, var(--line) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.2s linear infinite;
 }
@@ -637,7 +915,7 @@ summary::-webkit-details-marker {
   display: grid;
   place-items: center;
   overflow: hidden;
-  background: var(--hero-bg);
+  background: var(--hero-sheen), var(--hero-bg);
   animation: splash-lift 0.55s cubic-bezier(0.76, 0, 0.24, 1) 1.6s forwards;
 }
 @keyframes splash-lift {
@@ -717,8 +995,23 @@ html[data-splash="off"] .splash {
   }
 }
 
+/* Pengguna yang meminta tampilan tidak tembus pandang atau lebih kontras mendapat permukaan pekat. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root {
+    --surface: var(--surface-solid);
+    --glass-bar: var(--surface-solid);
+    --glass-sheet: var(--surface-solid);
+  }
+  :root[data-theme="dark"] {
+    --surface: var(--surface-solid);
+    --glass-bar: var(--surface-solid);
+    --glass-sheet: var(--surface-solid);
+  }
+}
+
 /* Cetak (dipakai laporan keuangan untuk "Simpan sebagai PDF"): terang, tanpa navigasi dan tombol. */
 @media print {
+  :root,
   :root[data-theme="dark"] {
     --paper: #ffffff;
     --surface: #ffffff;
@@ -731,8 +1024,12 @@ html[data-splash="off"] .splash {
   body {
     background: #fff;
   }
+  body::before {
+    display: none;
+  }
   header.sticky,
   nav.fixed,
+  .edge-bottom,
   .no-print {
     display: none !important;
   }

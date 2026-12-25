@@ -1,7 +1,7 @@
 // Ilustrasi garis buatan sendiri, senada dengan onboarding.
 
 const BLUE = "var(--accent)";
-const PAPER = "var(--paper)";
+const PAPER = "var(--surface-solid)";
 
 function Frame({ children }: { children: React.ReactNode }) {
   return (

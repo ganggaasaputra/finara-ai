@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Db } from "@/lib/db";
 import { CATEGORY_COLORS, CATEGORY_EMOJIS } from "./category-style";
+import { brandOf, METHODS, SOURCE_KINDS } from "./sources";
 
 // Memulihkan data dari file backup (lihat buildBackupJson di export.ts).
 //
@@ -18,7 +19,19 @@ const backupSchema = z.object({
   app: z.literal("Finara AI"),
   version: z.literal(1),
   exportedAt: z.string().max(40),
-  accounts: z.array(z.object({ id: uuid, name: text(60), createdAt: date.optional() })).max(200),
+  // Backup lama belum punya jenis, merek, dan cara bayar: sumber dananya dianggap tunai.
+  accounts: z
+    .array(
+      z.object({
+        id: uuid,
+        name: text(60),
+        kind: z.enum(["cash", ...SOURCE_KINDS]).catch("cash"),
+        brand: z.string().max(20).nullish(),
+        createdAt: date.optional(),
+        archivedAt: date.nullish(),
+      }),
+    )
+    .max(200),
   categories: z
     .array(z.object({ id: uuid, name: text(60), kind: z.enum(["EXPENSE", "INCOME"]), emoji: z.string().max(8).nullish(), color: z.string().max(9).nullish() }))
     .max(500),
@@ -32,11 +45,12 @@ const backupSchema = z.object({
         amount: z.number().int().min(1).max(1_000_000_000),
         note: z.string().max(500),
         occurredAt: date,
+        method: z.enum(METHODS).nullish().catch(null),
         source: z.string().max(20),
       }),
     )
     .max(100_000),
-  budgets: z.array(z.object({ categoryId: uuid, month, limit: z.number().int().min(1).max(1_000_000_000) })).max(20_000),
+  budgets: z.array(z.object({ categoryId: uuid, month, limit: z.number().int().min(0).max(1_000_000_000) })).max(20_000), // 0 = budget yang dihapus
   savings: z.array(z.object({ id: uuid, amount: z.number().int().min(-1_000_000_000).max(1_000_000_000), note: z.string().max(500), createdAt: date })).max(50_000),
   bills: z
     .array(
@@ -53,7 +67,7 @@ const backupSchema = z.object({
     .max(5_000),
 });
 
-export type Backup = z.infer<typeof backupSchema>;
+type Backup = z.infer<typeof backupSchema>;
 
 export type RestoreCounts = {
   accounts: number;
@@ -89,36 +103,42 @@ async function takenIds(ids: string[], find: (part: string[]) => Promise<{ id: s
   return taken;
 }
 
-/** Asal transaksi yang dikenal aplikasi: form manual, AI, menu Catat bayar ("payment"), dan tombol Bayar tagihan ("bill"). */
+/** Asal transaksi yang dikenal aplikasi: form manual, AI, Catat bayar yang dulu ada ("payment"), dan tombol Bayar tagihan ("bill"). */
 const SOURCES = ["manual", "ai-text", "ai-receipt", "payment", "bill"];
 
 /**
- * Hitung (dryRun) atau jalankan pemulihan. Akun dan kategori dicocokkan dengan yang sudah ada lewat id lalu nama;
+ * Hitung (dryRun) atau jalankan pemulihan. Sumber dana dan kategori dicocokkan dengan yang sudah ada lewat id lalu nama;
  * transaksi, tabungan, dan tagihan lewat id; budget lewat pasangan kategori dan bulan.
  */
 export async function restoreBackup(db: Db, userId: string, backup: Backup, dryRun: boolean): Promise<RestoreCounts> {
   const [accounts, categories, budgets] = await Promise.all([
-    db.account.findMany({ where: { userId }, select: { id: true, name: true } }),
+    db.account.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, kind: true } }),
     db.category.findMany({ where: { userId }, select: { id: true, name: true } }),
     db.budget.findMany({ where: { userId }, select: { categoryId: true, month: true } }),
   ]);
 
-  // Akun: id di backup -> id di database ini.
+  // Sumber dana: id di backup -> id di database ini. Dompet tunai hanya satu, jadi yang di backup menjadi yang sudah ada.
   const accountMap = new Map<string, string>();
-  const newAccounts: { id: string; userId: string; name: string; createdAt?: Date }[] = [];
+  const newAccounts: { id: string; userId: string; name: string; kind: string; brand?: string | null; createdAt?: Date; archivedAt?: Date | null }[] = [];
+  let cash = accounts.find((x) => x.kind === "cash")?.id;
+  if (!cash) {
+    cash = crypto.randomUUID();
+    newAccounts.push({ id: cash, userId, name: "Dompet", kind: "cash" });
+  }
   for (const a of backup.accounts) {
-    const hit = accounts.find((x) => x.id === a.id) ?? accounts.find((x) => x.name === a.name) ?? newAccounts.find((x) => x.name === a.name);
+    if (a.kind === "cash") {
+      accountMap.set(a.id, cash);
+      continue;
+    }
+    const same = (x: { name: string; kind: string }) => x.name === a.name && x.kind === a.kind;
+    const hit = accounts.find((x) => x.id === a.id) ?? accounts.find(same) ?? newAccounts.find(same);
     if (hit) accountMap.set(a.id, hit.id);
     else {
       const id = crypto.randomUUID();
-      newAccounts.push({ id, userId, name: a.name, createdAt: a.createdAt });
+      const brand = brandOf(a.brand)?.kind === a.kind ? a.brand : null;
+      newAccounts.push({ id, userId, name: a.name, kind: a.kind, brand, createdAt: a.createdAt, archivedAt: a.archivedAt });
       accountMap.set(a.id, id);
     }
-  }
-  let fallbackAccount = accounts[0]?.id ?? newAccounts[0]?.id;
-  if (!fallbackAccount) {
-    fallbackAccount = crypto.randomUUID();
-    newAccounts.push({ id: fallbackAccount, userId, name: "Dompet" });
   }
 
   // Kategori. Emoji dan warna hanya dipakai bila keduanya dari daftar pilihan aplikasi.
@@ -128,7 +148,7 @@ export async function restoreBackup(db: Db, userId: string, backup: Backup, dryR
     const hit = categories.find((x) => x.id === c.id) ?? categories.find((x) => x.name === c.name) ?? newCategories.find((x) => x.name === c.name);
     if (hit) categoryMap.set(c.id, hit.id);
     else {
-      const styled = (CATEGORY_EMOJIS as readonly string[]).includes(c.emoji ?? "") && (CATEGORY_COLORS as readonly string[]).includes(c.color ?? "");
+      const styled = CATEGORY_EMOJIS.includes(c.emoji ?? "") && (CATEGORY_COLORS as readonly string[]).includes(c.color ?? "");
       const id = crypto.randomUUID();
       newCategories.push({ id, userId, name: c.name, kind: c.kind, emoji: styled ? (c.emoji ?? null) : null, color: styled ? (c.color ?? null) : null });
       categoryMap.set(c.id, id);
@@ -151,12 +171,13 @@ export async function restoreBackup(db: Db, userId: string, backup: Backup, dryR
     .map((r) => ({
       id: r.id,
       userId,
-      accountId: accountMap.get(r.accountId) ?? fallbackAccount,
+      accountId: accountMap.get(r.accountId) ?? cash,
       categoryId: r.categoryId ? (categoryMap.get(r.categoryId) ?? null) : null,
       type: r.type,
       amount: r.amount,
       note: r.note,
       occurredAt: r.occurredAt,
+      method: r.method,
       source: SOURCES.includes(r.source) ? r.source : "manual",
     }));
   const newSavings = savingRows.filter((r) => !savingTaken.has(r.id)).map((r) => ({ id: r.id, userId, amount: r.amount, note: r.note, createdAt: r.createdAt }));
@@ -175,7 +196,7 @@ export async function restoreBackup(db: Db, userId: string, backup: Backup, dryR
     newBudgets.push({ userId, categoryId, month: b.month, limit: b.limit });
   }
 
-  // Akun dan kategori harus ada dulu sebelum baris yang merujuknya.
+  // Sumber dana dan kategori harus ada dulu sebelum baris yang merujuknya.
   if (!dryRun) {
     if (newAccounts.length) await db.account.createMany({ data: newAccounts });
     if (newCategories.length) await db.category.createMany({ data: newCategories, skipDuplicates: true });

@@ -3,7 +3,8 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { clearUnlock } from "@/lib/pin-lock";
+import { requirePasswordChange } from "@/lib/auth";
+import { clearRecovery, clearUnlock } from "@/lib/pin-lock";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { getT } from "@/lib/i18n/server";
 import { tr, type T } from "@/lib/i18n/translate";
@@ -25,10 +26,22 @@ function invalidMessage(error: z.ZodError, t: T) {
   return error.issues.map((i) => t(i.message)).join(". ");
 }
 
-export async function signIn(formData: FormData) {
+/** Status form masuk. Email dikembalikan supaya tidak hilang saat ada error; password tidak pernah. */
+export type SignInState = { error?: string; email?: string };
+
+/** Hanya email atau password yang salah yang boleh disebut salah. Gangguan server jangan membuat pengguna mengira lupa password. */
+function signInError(error: { status?: number; code?: string; message: string }, t: T) {
+  if (error.status === 429) return t("Terlalu banyak percobaan masuk. Tunggu beberapa menit, lalu coba lagi.");
+  if (error.status && error.status < 500) return t("Email atau password salah");
+  console.error("Masuk gagal:", error.code, error.message);
+  return t("Server sedang tidak bisa dihubungi. Coba lagi sebentar.");
+}
+
+export async function signIn(_prev: SignInState, formData: FormData): Promise<SignInState> {
   const t = await getT();
+  const email = String(formData.get("email") ?? "");
   const parsed = parse(formData);
-  if (!parsed.success) redirect("/login?error=" + encodeURIComponent(invalidMessage(parsed.error, t)));
+  if (!parsed.success) return { email, error: invalidMessage(parsed.error, t) };
   const supabase = await createSupabaseServer();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) {
@@ -37,7 +50,7 @@ export async function signIn(formData: FormData) {
       await rememberPendingEmail(parsed.data.email);
       redirect("/signup/verify");
     }
-    redirect("/login?error=" + encodeURIComponent(t("Email atau password salah")));
+    return { email, error: signInError(error, t) };
   }
   redirect("/dashboard");
 }
@@ -137,7 +150,8 @@ export async function registerAccount(_prev: SignUpState, formData: FormData): P
     await rememberPendingEmail(parsed.data.email);
     redirect("/signup/verify");
   }
-  redirect("/dashboard");
+  // Tanpa verifikasi email: langsung ke data diri, sama seperti jalur yang memakai kode.
+  redirect("/setup");
 }
 
 /** Alamat situs saat ini, untuk link balik dari Supabase (harus terdaftar di Redirect URLs). */
@@ -179,7 +193,7 @@ const newPasswordSchema = z
 
 export type NewPasswordState = { error?: string };
 
-/** Simpan password baru untuk user yang sedang masuk lewat link pemulihan. */
+/** Simpan password baru: dari link "lupa password" di email, atau dari halaman akun. */
 export async function updatePassword(_prev: NewPasswordState, formData: FormData): Promise<NewPasswordState> {
   const t = await getT();
   const parsed = newPasswordSchema.safeParse({
@@ -187,6 +201,8 @@ export async function updatePassword(_prev: NewPasswordState, formData: FormData
     confirm: String(formData.get("confirm") ?? ""),
   });
   if (!parsed.success) return { error: invalidMessage(parsed.error, t) };
+  // Sesi yang terkunci PIN tidak boleh mengganti password, karena itu bisa dipakai untuk melewati PIN.
+  await requirePasswordChange();
 
   const supabase = await createSupabaseServer();
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
@@ -198,20 +214,18 @@ export async function updatePassword(_prev: NewPasswordState, formData: FormData
           : t("Password belum bisa disimpan. Minta link baru, lalu coba lagi."),
     };
   }
+  await clearRecovery();
   redirect("/dashboard");
 }
 
 /** Masuk dengan akun Google lewat Supabase Auth. Google mengembalikan user ke /auth/callback. */
 export async function signInWithGoogle() {
-  const t = await getT();
   const supabase = await createSupabaseServer();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: { redirectTo: `${await siteOrigin()}/auth/callback` },
   });
-  if (error || !data.url) {
-    redirect("/login?error=" + encodeURIComponent(t("Login Google belum bisa dipakai. Coba lagi nanti.")));
-  }
+  if (error || !data.url) redirect("/login?error=google-off");
   redirect(data.url);
 }
 

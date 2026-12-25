@@ -59,7 +59,7 @@ export async function exchangeCode(code: string, origin: string) {
   return { accessToken: res.access_token, refreshToken: res.refresh_token };
 }
 
-export type AccessResult = { ok: true; accessToken: string } | { ok: false; revoked: boolean };
+type AccessResult = { ok: true; accessToken: string } | { ok: false; revoked: boolean };
 
 /** Access token baru dari refresh token. `revoked` true bila izinnya sudah dicabut di akun Google. */
 export async function refreshAccessToken(refreshToken: string): Promise<AccessResult> {
@@ -87,7 +87,7 @@ export async function revokeToken(token: string) {
   }
 }
 
-export type UploadResult = { ok: true; fileId: string } | { ok: false; error: string };
+type UploadResult = { ok: true; fileId: string } | { ok: false; error: string };
 
 /**
  * Simpan backup ke Drive. Bila `fileId` ada, file itu diperbarui di tempat; bila sudah dihapus pengguna dari Drive
@@ -123,7 +123,7 @@ export async function uploadBackup(accessToken: string, fileId: string | null, j
   }
 }
 
-export type FindResult = { ok: true; fileId: string | null } | { ok: false };
+type FindResult = { ok: true; fileId: string | null } | { ok: false };
 
 /**
  * Cari file backup terbaru buatan aplikasi ini di Drive pengguna. Dipakai saat memulihkan setelah Drive
@@ -149,7 +149,7 @@ export async function findLatestBackup(accessToken: string): Promise<FindResult>
   }
 }
 
-export type DownloadResult = { ok: true; text: string } | { ok: false; notFound: boolean };
+type DownloadResult = { ok: true; text: string } | { ok: false; notFound: boolean };
 
 /** Batas ukuran file backup yang mau dibaca; file sebesar ini sudah jauh melebihi data pribadi biasa. */
 const MAX_BACKUP_BYTES = 15 * 1024 * 1024;

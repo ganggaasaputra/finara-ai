@@ -1,6 +1,6 @@
 "use client";
 
-import { CategoryAvatar, CheckIcon } from "@/components/ui";
+import { CategoryAvatar, CategoryLabel, CheckIcon } from "@/components/ui";
 import { useT } from "@/lib/i18n/provider";
 import { tr } from "@/lib/i18n/translate";
 
@@ -17,10 +17,10 @@ function Scene({ children }: { children: React.ReactNode }) {
 
 /** Pesan yang diketik pengguna. */
 function Bubble({ children }: { children: React.ReactNode }) {
-  return <p className="max-w-[85%] self-end rounded-2xl rounded-br-md bg-white/15 px-4 py-2.5 text-sm font-medium text-hero-ink">{children}</p>;
+  return <p className="max-w-[85%] self-end rounded-2xl rounded-br-md glass-clear px-4 py-2.5 text-sm font-medium text-hero-ink">{children}</p>;
 }
 
-const panel = "rounded-2xl bg-surface p-4 text-ink shadow-xl shadow-black/15";
+const panel = "glass-sheet rounded-3xl p-4";
 
 /** Satu kalimat berubah menjadi transaksi yang sudah terisi. */
 export function TypeScene() {
@@ -34,7 +34,7 @@ export function TypeScene() {
       <Bubble>{t("makan siang 25 ribu")}</Bubble>
       <div className={panel}>
         <div className="flex items-center gap-3">
-          <CategoryAvatar name={t("Makan")} />
+          <CategoryAvatar name="Makan" />
           <p className="text-sm font-semibold">{t("Makan siang")}</p>
           <p className="ml-auto font-display text-base font-bold">-Rp25.000</p>
         </div>
@@ -117,7 +117,9 @@ export function AskScene() {
           {SPENDING.map(({ name, amount, width, bar }) => (
             <li key={name}>
               <p className="flex justify-between">
-                <span className="text-muted">{t(name)}</span>
+                <span className="text-muted">
+                  <CategoryLabel name={name}>{t(name)}</CategoryLabel>
+                </span>
                 <span className="font-semibold">{amount}</span>
               </p>
               <div className="mt-1.5 h-1.5 rounded-full bg-line">

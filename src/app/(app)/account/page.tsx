@@ -23,8 +23,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 // Latar ikon tetap terang di kedua mode, seperti template.
 const LINKS = [
-  { href: "/setup", label: tr("Data diri"), Icon: UserIcon, tone: "bg-[#eaebff] text-[#304ffe]" },
-  { href: "/account/categories", label: tr("Kategori kustom"), Icon: TagIcon, tone: "bg-[#e8f5e9] text-[#2e7d32]" },
+  { href: "/account/profile", label: tr("Data diri"), Icon: UserIcon, tone: "bg-[#eaebff] text-[#304ffe] dark:bg-[#1e2969] dark:text-[#8c9eff]" },
+  { href: "/account/categories", label: tr("Kategori kustom"), Icon: TagIcon, tone: "bg-[#e8f5e9] text-[#2e7d32] dark:bg-[#284a2a] dark:text-[#66bb6a]" },
 ];
 
 const FOOTER_LINKS = [
@@ -59,7 +59,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   return (
     // HP: satu kolom. Layar lebar (md ke atas): dua kolom, dan urutan HP tetap sama persis.
     <div className="mx-auto flex w-full max-w-md flex-col gap-4 md:max-w-none md:gap-5">
-      <header className="relative flex items-center justify-center md:justify-start">
+      <header className="relative flex min-h-10 items-center justify-center md:justify-start">
         <BackLink href="/dashboard" className="absolute left-0 md:hidden" />
         <h1 className="font-display text-lg font-semibold md:text-2xl md:font-bold md:tracking-tight">{t("Profil saya")}</h1>
       </header>
@@ -73,7 +73,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:grid-rows-[auto_1fr] md:items-start md:gap-5">
         <div className="flex flex-col gap-4 md:gap-5">
           <section className="card relative flex flex-col items-center p-5 text-center">
-            <Link href="/setup" aria-label={t("Ubah data diri")} className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full text-muted">
+            <Link href="/account/profile" aria-label={t("Ubah data diri")} className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full text-muted">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                 <path d="M4 20h4L19 9l-4-4L4 16v4Z" />
               </svg>
@@ -92,7 +92,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                     <Icon width={20} height={20} />
                   </span>
                   <span className="text-sm font-medium">{t(label)}</span>
-                  <ChevronIcon width={16} height={16} className="ml-auto text-muted" />
+                  <ChevronIcon width={16} height={16} className="ml-auto shrink-0 text-muted" />
                 </Link>
               </li>
             ))}
@@ -114,7 +114,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             <p className="text-xs text-muted">{t("Finara AI v{version}", { version })}</p>
             <nav aria-label={t("Tautan bantuan")} className="flex items-center gap-5">
               {FOOTER_LINKS.map(({ href, label }) => (
-                <Link key={label} href={href} className="text-sm font-semibold text-muted transition-colors hover:text-accent">
+                <Link key={label} href={href} className="-m-2 rounded-full p-2 text-sm font-semibold text-muted transition-colors hover:text-accent">
                   {t(label)}
                 </Link>
               ))}

@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
-import { isLocked } from "@/lib/pin-lock";
+import { inRecovery, isLocked } from "@/lib/pin-lock";
 import { createSupabaseServer } from "@/lib/supabase/server";
 
 /** Nama tampilan: nama yang diisi saat daftar (atau nama akun Google), kalau tidak ada pakai bagian depan email. */
@@ -35,6 +35,13 @@ export const requireUser = cache(async () => {
   if (await isLocked(user.id, user.lastSignInAt)) redirect("/lock");
   return user;
 });
+
+/** Untuk mengganti password: tidak terkunci PIN, atau baru saja membuka link "lupa password" dari emailnya sendiri. */
+export async function requirePasswordChange() {
+  const user = await requireSession();
+  if ((await isLocked(user.id, user.lastSignInAt)) && !(await inRecovery(user.id))) redirect("/lock");
+  return user;
+}
 
 /** Versi untuk Route Handler: kembalikan null, bukan redirect. */
 export async function getUserOrNull() {

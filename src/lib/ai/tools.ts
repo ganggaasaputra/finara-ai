@@ -1,7 +1,7 @@
 import type { FunctionDeclaration } from "@google/genai";
 import { z } from "zod";
 import type { Db } from "@/lib/db";
-import { currentMonth, isMonth } from "@/lib/dates";
+import { currentMonth, isDate, isMonth, shiftDate } from "@/lib/dates";
 import {
   billsStatus,
   budgetStatus,
@@ -10,14 +10,20 @@ import {
   monthTotals,
   recentTransactions,
   savingsSummary,
+  spendingBetween,
   spendingByCategory,
 } from "@/lib/finance/queries";
 
 const month = z.string().refine(isMonth, "Format harus YYYY-MM");
+const date = z.string().refine(isDate, "Format harus YYYY-MM-DD");
+const MAX_RANGE_DAYS = 92;
 
 const schemas = {
   get_month_summary: z.object({ month }),
   get_spending_by_category: z.object({ month }),
+  get_spending_between: z
+    .object({ from: date, to: date })
+    .refine((a) => a.from <= a.to && a.to < shiftDate(a.from, MAX_RANGE_DAYS), `from tidak boleh setelah to, paling panjang ${MAX_RANGE_DAYS} hari`),
   get_budget_status: z.object({ month }),
   compare_months: z.object({ month_a: month, month_b: month }),
   get_monthly_trend: z.object({ months: z.number().int().min(2).max(12).default(6) }),
@@ -48,8 +54,23 @@ export const toolDeclarations: FunctionDeclaration[] = [
     },
   },
   {
+    name: "get_spending_between",
+    description:
+      "Pengeluaran pada rentang tanggal bebas, mis. hari ini, kemarin, minggu lalu, atau akhir pekan: total, rata-rata per hari, " +
+      `per kategori, dan per hari. Paling panjang ${MAX_RANGE_DAYS} hari. Untuk satu hari, isi from dan to dengan tanggal yang sama. ` +
+      "Untuk membandingkan minggu ini dengan minggu lalu, cukup panggil sekali dari Senin sampai hari ini: same_days_last_week sudah berisi hari yang sama minggu lalu beserta naik atau turunnya.",
+    parametersJsonSchema: {
+      type: "object",
+      properties: {
+        from: { type: "string", description: "Tanggal pertama, format YYYY-MM-DD" },
+        to: { type: "string", description: "Tanggal terakhir (ikut dihitung), format YYYY-MM-DD" },
+      },
+      required: ["from", "to"],
+    },
+  },
+  {
     name: "get_budget_status",
-    description: "Status budget tiap kategori (limit, terpakai, sisa, persen) pada satu bulan.",
+    description: "Status budget tiap kategori (limit, terpakai, sisa, persen) pada satu bulan. Budget berlanjut tiap bulan sampai diubah atau dihapus.",
     parametersJsonSchema: {
       type: "object",
       properties: { month: { type: "string", description: "Format YYYY-MM" } },
@@ -95,7 +116,7 @@ export const toolDeclarations: FunctionDeclaration[] = [
   },
   {
     name: "get_recent_transactions",
-    description: "Daftar transaksi terbaru, opsional difilter nama kategori.",
+    description: "Daftar transaksi terbaru, opsional difilter nama kategori. paid_with = sumber dana dan cara bayarnya, mis. 'QRIS GoPay' atau 'Tunai'.",
     parametersJsonSchema: {
       type: "object",
       properties: {
@@ -121,6 +142,10 @@ export function buildToolRunner(db: Db, userId: string) {
         case "get_spending_by_category": {
           const a = schemas.get_spending_by_category.parse(rawArgs);
           return await spendingByCategory(db, userId, a.month);
+        }
+        case "get_spending_between": {
+          const a = schemas.get_spending_between.parse(rawArgs);
+          return await spendingBetween(db, userId, a.from, a.to);
         }
         case "get_budget_status": {
           const a = schemas.get_budget_status.parse(rawArgs);

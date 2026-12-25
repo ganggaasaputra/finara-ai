@@ -1,11 +1,12 @@
 import { z } from "zod";
-import { shiftMonth } from "@/lib/dates";
+import { isDate, shiftMonth } from "@/lib/dates";
+import { readFund, type Method, type Source } from "@/lib/finance/sources";
 import { geminiJson } from "./gemini";
 
 export type CategoryRef = { id: string; name: string; kind: "EXPENSE" | "INCOME" };
 
 /** Tagihan yang sudah terdaftar, supaya "bayar cicilan laptop" bisa dicocokkan. */
-export type BillRef = { id: string; name: string; amount: number };
+type BillRef = { id: string; name: string; amount: number };
 
 type ParsedTransaction = {
   /** Terisi bila transaksi ini pembayaran salah satu tagihan yang sudah terdaftar. */
@@ -15,22 +16,21 @@ type ParsedTransaction = {
   categoryId: string | null;
   note: string;
   date: string; // YYYY-MM-DD
+  /** null bila tunai atau tidak disebut; bedanya ada di `method`. */
+  source: Source | null;
+  method: Method | null;
+  /** Sumber dana yang disebut tetapi belum disimpan pengguna. Kosong bila tidak ada. */
+  unknownSource: string;
 };
 
 /** `missingAmount`: ada transaksi yang disebut tanpa nominal, jadi pengguna bisa diberi tahu apa yang kurang. */
-export type ParseResult = { items: ParsedTransaction[]; bills: ParsedBill[]; missingAmount: boolean };
+type ParseResult = { items: ParsedTransaction[]; bills: ParsedBill[]; missingAmount: boolean };
 
 /** Tagihan bulanan yang ingin dibuat pengguna. Nilai 0 berarti tidak disebut; pemanggil yang memvalidasi. */
 export type ParsedBill = { name: string; amount: number; dueDay: number; totalMonths: number; paidCount: number };
 
 export const QUICK_ADD_MAX = 500;
 const MAX_ITEMS = 20;
-
-const isDate = (s: string) => {
-  const d = new Date(`${s}T00:00:00Z`);
-  // Tanggal seperti 2026-02-30 digeser diam-diam oleh Date, jadi dicocokkan lagi dengan aslinya.
-  return /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
-};
 
 // Tiap transaksi divalidasi sendiri, supaya satu yang salah tidak membatalkan yang lain.
 const output = z.object({
@@ -53,6 +53,8 @@ const item = z.object({
   category: z.string().catch(""),
   note: z.string().catch("").transform((s) => s.trim().slice(0, 200)),
   date: z.string().catch(""),
+  source: z.string().catch("").transform((s) => s.trim().slice(0, 30)),
+  method: z.string().catch(""),
 });
 
 const jsonSchema = {
@@ -69,8 +71,10 @@ const jsonSchema = {
           category: { type: "string", description: "Harus persis salah satu nama kategori yang diberikan" },
           note: { type: "string", description: "Deskripsi singkat, tanpa angka jumlah dan tanpa tanggal" },
           date: { type: "string", description: "YYYY-MM-DD" },
+          source: { type: "string", description: "Sumber dana yang disebut user, 'Tunai', atau string kosong" },
+          method: { type: "string", enum: ["qris", "transfer", "tidak disebut"] },
         },
-        required: ["type", "amount", "bill", "category", "note", "date"],
+        required: ["type", "amount", "bill", "category", "note", "date", "source", "method"],
       },
     },
     bills: {
@@ -113,10 +117,10 @@ function monthForDay(today: string) {
 
 /**
  * Ubah teks bebas ("makan siang 25 ribu, bensin 30rb") menjadi transaksi terstruktur.
- * AI hanya mengekstrak; kategori dipetakan ke id milik user oleh kode ini,
+ * AI hanya mengekstrak; kategori dan sumber dana dipetakan ke milik user oleh kode ini,
  * dan hasilnya divalidasi Zod sebelum disimpan.
  */
-export async function parseTransactions(text: string, categories: CategoryRef[], today: string, registered: BillRef[] = []): Promise<ParseResult> {
+export async function parseTransactions(text: string, categories: CategoryRef[], today: string, registered: BillRef[] = [], sources: Source[] = []): Promise<ParseResult> {
   const names = (kind: CategoryRef["kind"]) => categories.filter((c) => c.kind === kind).map((c) => c.name).join("; ");
 
   const raw = await geminiJson({
@@ -149,7 +153,14 @@ export async function parseTransactions(text: string, categories: CategoryRef[],
       `- EXPENSE: ${names("EXPENSE")}`,
       `- INCOME: ${names("INCOME")}`,
       "",
-      "CATATAN (note): singkat dan jelas, bahasa yang sama dengan user, rapikan salah ketik, tanpa nominal dan tanggal. Contoh: 'Gaji masuk', 'Makan siang'.",
+      "CATATAN (note): singkat dan jelas, bahasa yang sama dengan user, rapikan salah ketik, tanpa nominal, tanggal, dan sumber dana. Contoh: 'Gaji masuk', 'Makan siang'.",
+      "",
+      `SUMBER DANA (source): uangnya dibayar dari mana, atau masuk ke mana. Milik user: ${sources.length > 0 ? JSON.stringify(sources.map((s) => s.name)) : "belum ada"}.`,
+      "- Tulis nama persis dari daftar bila maknanya cocok: 'pake gopay', 'via bca', 'masuk ke mandiri'. Uang tunai atau cash = 'Tunai'.",
+      "- Disebut tetapi tidak ada di daftar: tulis namanya saja, mis. 'OVO'.",
+      "- Tidak disebut = string kosong. Jangan menebak. Toko, aplikasi belanja, dan barang yang dibeli bukan sumber dana: 'belanja di shopee 50rb' dan 'top up gopay 100rb' tidak menyebut sumbernya.",
+      "- method: 'qris' bila menyebut QRIS atau scan QR, 'transfer' bila menyebut transfer atau tf, selain itu 'tidak disebut'.",
+      "- Satu sumber dana yang disebut berlaku untuk semua transaksi di kalimat itu, kecuali ada sumber lain.",
       "",
       "TAGIHAN (bills): kewajiban bayar yang berulang tiap bulan dan ingin didaftarkan user, BUKAN pembayaran yang sudah terjadi.",
       "- Masukkan ke bills bila ada tanda berulang: tenor atau jumlah bulan, 'per bulan', 'tiap bulan', 'setiap tanggal', 'jatuh tempo', atau permintaan seperti 'buatkan tagihan' dan 'tagihan masuk'. Jangan dicatat juga sebagai transaksi.",
@@ -191,7 +202,8 @@ export async function parseTransactions(text: string, categories: CategoryRef[],
     const name = category.trim().toLowerCase();
     // Kategori harus cocok jenisnya; bila tidak ada, pakai "Lainnya" / "Lainnya (masuk)".
     const cat = options.find((c) => c.name.toLowerCase() === name) ?? options.find((c) => c.name.toLowerCase().startsWith("lainnya"));
-    return [{ billId: paid?.id ?? null, type, amount, categoryId: cat?.id ?? null, note, date: isDate(date) ? date : today }];
+    const fund = readFund(sources, tx.data.source, tx.data.method);
+    return [{ billId: paid?.id ?? null, type, amount, categoryId: cat?.id ?? null, note, date: isDate(date) ? date : today, ...fund }];
   });
   const bills = parsed.data.bills.slice(0, MAX_ITEMS).flatMap((row) => {
     const b = bill.safeParse(row);

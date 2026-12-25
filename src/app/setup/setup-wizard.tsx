@@ -4,27 +4,20 @@ import { BackStep } from "@/components/back";
 import Link from "@/components/link";
 import { startTransition, useActionState, useState } from "react";
 import { Alert, CheckIcon, ChevronIcon } from "@/components/ui";
+import { COUNTRIES, COUNTRY_CODES, Flag } from "@/components/countries";
+import { DatePicker } from "@/components/date-picker";
+import { attempt } from "@/lib/attempt";
 import { saveProfile, type SetupState } from "./actions";
-import { COUNTRIES, COUNTRY_CODES, Flag, type CountryCode } from "./countries";
-import { DatePicker } from "./date-picker";
 import { useT } from "@/lib/i18n/provider";
 import { tr } from "@/lib/i18n/translate";
-
-export type ProfileValues = {
-  fullName: string;
-  username: string;
-  birthDate: string;
-  addressLine: string;
-  city: string;
-  postcode: string;
-  country: CountryCode;
-};
+import type { ProfileValues } from "@/lib/profile";
 
 const STEPS = [tr("Data diri"), tr("Alamat rumah"), tr("Negara tempat tinggal")];
 
+/** Pengaturan awal setelah mendaftar, tiga langkah. Mengubahnya nanti lewat Profil > Data diri. */
 export function SetupWizard({ initial }: { initial: ProfileValues }) {
   const t = useT();
-  const [state, action, pending] = useActionState<SetupState, FormData>(saveProfile, {});
+  const [state, action, pending] = useActionState<SetupState, FormData>((previous, data) => attempt(saveProfile(previous, data), t), {});
   const [values, setValues] = useState(initial);
   const [step, setStep] = useState(0);
   // Arah masuk langkah baru; kosong saat halaman baru dibuka, jadi tidak ada animasi.
@@ -73,7 +66,7 @@ export function SetupWizard({ initial }: { initial: ProfileValues }) {
         ) : (
           <span className="h-10" />
         )}
-        <Link href="/dashboard" className="text-sm font-medium text-muted hover:text-ink">
+        <Link href="/dashboard" className="-m-2 rounded-full p-2 text-sm font-medium text-muted hover:text-ink">
           {t("Lewati")}
         </Link>
       </div>

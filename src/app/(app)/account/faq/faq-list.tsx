@@ -2,6 +2,7 @@
 
 import Link from "@/components/link";
 import { useId, useState } from "react";
+import { Collapse } from "@/components/form";
 import { ChatIcon, PlusIcon, SearchIcon } from "@/components/ui";
 import type { FaqItem } from "@/lib/faq";
 import { useT } from "@/lib/i18n/provider";
@@ -20,7 +21,7 @@ export function FaqList({ items, topics }: { items: FaqItem[]; topics: readonly 
 
   const chip = (active: boolean) =>
     `shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition active:scale-95 ${
-      active ? "border-accent bg-accent text-accent-ink" : "border-(--border) bg-surface text-muted hover:border-accent hover:text-accent"
+      active ? "border-accent glass-accent" : "border-(--border) bg-surface text-muted hover:border-accent hover:text-accent"
     }`;
 
   return (
@@ -39,19 +40,21 @@ export function FaqList({ items, topics }: { items: FaqItem[]; topics: readonly 
         />
       </label>
 
-      <div role="group" aria-label={t("Topik")} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+      {/* HP: digeser ke samping. Lebih lebar dari itu: turun baris, karena mouse sulit menggeser. */}
+      <div role="group" aria-label={t("Topik")} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:flex-wrap">
         <button type="button" aria-pressed={topic === null} onClick={() => setTopic(null)} className={chip(topic === null)}>
           {t("Semua")}
         </button>
-        {topics.map((t) => (
-          <button key={t} type="button" aria-pressed={topic === t} onClick={() => setTopic(topic === t ? null : t)} className={chip(topic === t)}>
-            {t}
+        {topics.map((name) => (
+          <button key={name} type="button" aria-pressed={topic === name} onClick={() => setTopic(topic === name ? null : name)} className={chip(topic === name)}>
+            {name}
           </button>
         ))}
       </div>
 
       <p className="text-xs text-muted" role="status">
-        {t("{length} pertanyaan", { length: shown.length })}</p>
+        {t("{length} pertanyaan", { length: shown.length })}
+      </p>
 
       {shown.length === 0 ? (
         <div className="card faq-in flex flex-col items-center gap-2 p-6 text-center">
@@ -79,7 +82,7 @@ export function FaqList({ items, topics }: { items: FaqItem[]; topics: readonly 
                 key={f.q}
                 style={{ animationDelay: `${Math.min(i, 8) * 45}ms` }}
                 className={`faq-in overflow-hidden rounded-2xl border transition-colors duration-300 ${
-                  isOpen ? "border-accent bg-accent-soft" : "border-line bg-surface"
+                  isOpen ? "border-accent/50 bg-accent-soft" : "border-line bg-surface"
                 }`}
               >
                 <h2>
@@ -95,26 +98,16 @@ export function FaqList({ items, topics }: { items: FaqItem[]; topics: readonly 
                     <span
                       aria-hidden="true"
                       className={`grid h-8 w-8 shrink-0 place-items-center rounded-full transition-all duration-300 ${
-                        isOpen ? "rotate-[135deg] bg-accent text-accent-ink" : "rotate-0 bg-accent-soft text-accent"
+                        isOpen ? "rotate-[135deg] glass-accent" : "rotate-0 bg-accent-soft text-accent"
                       }`}
                     >
                       <PlusIcon width={18} height={18} />
                     </span>
                   </button>
                 </h2>
-                <div
-                  id={`${id}-a`}
-                  role="region"
-                  aria-labelledby={`${id}-q`}
-                  inert={!isOpen}
-                  className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
-                    isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
-                  }`}
-                >
-                  <div className="overflow-hidden">
-                    <p className="px-4 pb-4 text-sm leading-relaxed text-muted">{f.a}</p>
-                  </div>
-                </div>
+                <Collapse id={`${id}-a`} labelledBy={`${id}-q`} open={isOpen}>
+                  <p className="px-4 pb-4 text-sm leading-relaxed text-muted">{f.a}</p>
+                </Collapse>
               </li>
             );
           })}
@@ -122,7 +115,7 @@ export function FaqList({ items, topics }: { items: FaqItem[]; topics: readonly 
       )}
 
       <div className="card mt-2 flex items-center gap-3 p-4">
-        <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#fdd835] text-[#2a2a2a]">
+        <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#fdd835] text-[#2a2a2a] max-[359px]:hidden">
           <ChatIcon width={22} height={22} />
         </span>
         <div className="min-w-0 flex-1">

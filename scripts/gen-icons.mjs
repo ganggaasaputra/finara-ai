@@ -22,13 +22,10 @@ const ICONS = {
   lock: "lock",
   user: "person",
   search: "search",
-  wallet: "wallet2",
   pie: "pie-chart",
   info: "info-circle",
   send: "send",
   trash: "trash3",
-  cashCoin: "cash-coin",
-  robot: "robot",
   stars: "stars",
   bolt: "lightning-charge-fill",
   bell: "bell",
@@ -45,6 +42,12 @@ const ICONS = {
   fileText: "file-earmark-text",
   cloud: "cloud",
   database: "database",
+  bank: "bank",
+  phone: "phone",
+  cash: "cash-stack",
+  qr: "qr-code",
+  transfer: "arrow-left-right",
+  place: "geo-alt",
 };
 
 const out = {};

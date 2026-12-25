@@ -4,6 +4,7 @@ import { BackStep } from "@/components/back";
 import Link from "@/components/link";
 import { useRef, useState, useTransition } from "react";
 import { Alert } from "@/components/ui";
+import { attempt } from "@/lib/attempt";
 import { savePin } from "./actions";
 import { PIN_LENGTH, PinInput } from "./pin-input";
 import { useT } from "@/lib/i18n/provider";
@@ -32,12 +33,10 @@ export function PinPad({ changing = false }: { changing?: boolean }) {
     }
     setPin(next);
     startTransition(async () => {
-      const result = await savePin(next);
-      if (result?.error) {
-        setError(result.error);
-        setFirst("");
-        setPin("");
-      }
+      const { error } = await attempt(savePin(next), t);
+      setError(error);
+      setFirst("");
+      setPin("");
     });
   }
 
@@ -56,7 +55,7 @@ export function PinPad({ changing = false }: { changing?: boolean }) {
         ) : (
           <span className="h-10" />
         )}
-        <Link href={changing ? "/account" : "/welcome"} className="text-sm font-medium text-muted hover:text-ink">
+        <Link href={changing ? "/account" : "/welcome"} className="-m-2 rounded-full p-2 text-sm font-medium text-muted hover:text-ink">
           {changing ? t("Batal") : t("Lewati")}
         </Link>
       </div>

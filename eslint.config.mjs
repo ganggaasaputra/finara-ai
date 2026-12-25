@@ -12,10 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    // Kode hasil Prisma dan sisa build hosting lama:
+    // Kode hasil Prisma:
     "generated/**",
-    ".open-next/**",
-    ".wrangler/**",
   ]),
 ]);
 

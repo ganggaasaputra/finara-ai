@@ -10,7 +10,9 @@ export default async function ForgotPasswordPage({ searchParams }: { searchParam
     <AuthShell>
       <AuthTitle title={t("Lupa password")}>{t("Masukkan emailmu. Kami kirim link untuk membuat password baru.")}</AuthTitle>
 
-      <ForgotForm initialError={error} />
+      <ForgotForm
+        initialError={error === "link" ? t("Link tidak berlaku. Minta link baru, lalu buka di browser yang sama dengan saat memintanya.") : undefined}
+      />
 
       <p className="mt-8 text-center text-sm text-muted">
         {t("Sudah ingat?")}{" "}

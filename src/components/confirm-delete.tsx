@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { closeOnBackdrop } from "@/components/dialog";
 import { TrashIcon } from "@/components/ui";
 import { useT } from "@/lib/i18n/provider";
 
@@ -47,9 +48,9 @@ export function ConfirmDelete({ label, title, description, children, className, 
       <dialog
         ref={ref}
         onClose={() => setOpen(false)}
-        onClick={(e) => e.target === ref.current && setOpen(false)}
+        onClick={closeOnBackdrop}
         aria-labelledby={titleId}
-        className="confirm-dialog m-auto w-[min(92vw,22rem)] rounded-3xl border border-line bg-surface p-6 text-center text-ink shadow-2xl backdrop:bg-black/50"
+        className="confirm-dialog m-auto w-[min(92vw,22rem)] rounded-[28px] glass-sheet p-6 text-center"
       >
         <span aria-hidden="true" className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-over-soft text-over">
           <TrashIcon width={26} height={26} />

@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/auth";
 import { getDb, type Db } from "@/lib/db";
 import { buildBackupJson } from "@/lib/finance/export";
 import { decryptToken, downloadBackup, findLatestBackup, refreshAccessToken, revokeToken, uploadBackup } from "@/lib/google-drive";
+import { refreshFinance } from "@/lib/finance/refresh";
 import { parseBackup, restoreBackup, totalCount, type RestoreCounts } from "@/lib/finance/restore";
 import type { T } from "@/lib/i18n/translate";
 import { getLocale, getT } from "@/lib/i18n/server";
@@ -124,7 +125,7 @@ export async function disconnectDrive(): Promise<{ error?: string }> {
 }
 
 /** Hasil pratinjau atau pemulihan: berapa baris di backup yang belum ada di aplikasi (atau baru ditambahkan). */
-export type RestoreResult = { error?: string; counts?: RestoreCounts; backupAt?: string };
+type RestoreResult = { error?: string; counts?: RestoreCounts; backupAt?: string };
 
 /** Baca file backup dari Drive dan jalankan pemulihan. dryRun hanya menghitung, tanpa menulis. */
 async function runDriveRestore(db: Db, userId: string, t: T, dryRun: boolean): Promise<RestoreResult> {
@@ -172,9 +173,7 @@ export async function restoreFromDrive(): Promise<RestoreResult> {
   const db = getDb();
   try {
     const result = await runDriveRestore(db, user.id, t, false);
-    if (result.counts && totalCount(result.counts) > 0) {
-      for (const path of ["/dashboard", "/transactions", "/spending", "/pay", "/account/categories"]) revalidatePath(path);
-    }
+    if (result.counts && totalCount(result.counts) > 0) refreshFinance("/account/categories", "/sources");
     return result;
   } catch (e) {
     console.error("restoreFromDrive error", e);

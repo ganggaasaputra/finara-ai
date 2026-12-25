@@ -7,19 +7,19 @@ export const PRIVACY_SECTIONS = [
     items: [
       tr("Email akun dan data diri yang kamu isi"),
       tr("Transaksi, budget, dan riwayat chat"),
-      tr("Nama, jenis, dan 4 angka terakhir kartu"),
+      tr("Nama bank, dompet digital, dan kartu yang kamu tambahkan, serta 4 angka terakhir kartu"),
       tr("Foto profil berukuran kecil"),
       tr("PIN dalam bentuk hash, bukan angka aslinya"),
     ],
   },
   {
     title: tr("Yang tidak disimpan"),
-    items: [tr("Foto struk"), tr("Foto kartu identitas dan selfie"), tr("Nomor kartu lengkap, masa berlaku, dan CVC")],
+    items: [tr("Foto struk"), tr("Foto kartu identitas dan selfie"), tr("Nomor rekening, nomor kartu lengkap, masa berlaku, dan CVC")],
   },
   {
     title: tr("Yang dikirim ke Google Gemini"),
     items: [
-      tr("Kalimat yang kamu ketik untuk dicatat"),
+      tr("Kalimat yang kamu ketik untuk dicatat, beserta nama kategori, tagihan, dan sumber danamu"),
       tr("Foto struk yang kamu scan"),
       tr("Pesan chat dan angka keuangan yang dibutuhkan untuk menjawabnya"),
       tr("Pada paket gratis, Google dapat memakai data kiriman untuk meningkatkan layanannya"),

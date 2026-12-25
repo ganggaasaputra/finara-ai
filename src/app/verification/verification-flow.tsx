@@ -37,7 +37,7 @@ export function VerificationFlow() {
   const back = () => setStep(step === "selfie-intro" ? "scan-intro" : ORDER[index - 1]);
 
   return (
-    <div className={`flex min-h-dvh flex-1 flex-col ${dark ? "bg-[#121212] text-white" : ""}`}>
+    <div className={`flex min-h-dvh flex-1 flex-col ${dark ? "bg-[#0b0d17] text-white [--shadow:inset_0_1px_0_rgb(255_255_255/0.3)] [--surface:rgb(255_255_255/0.16)]" : ""}`}>
       <div className="mx-auto flex w-full max-w-sm flex-1 flex-col px-6 py-6">
         <div className="relative z-10 flex items-center justify-between">
           {index > 0 && step !== "setup" ? (
@@ -45,7 +45,7 @@ export function VerificationFlow() {
           ) : (
             <span className="h-10" />
           )}
-          <Link href="/dashboard" className="text-sm font-medium opacity-70 hover:opacity-100">
+          <Link href="/dashboard" className="-m-2 rounded-full p-2 text-sm font-medium opacity-70 hover:opacity-100">
             {t("Lewati")}
           </Link>
         </div>
@@ -54,7 +54,7 @@ export function VerificationFlow() {
             <div className="h-full rounded-full bg-accent" style={{ width: `${((index + 1) / ORDER.length) * 100}%` }} />
           </div>
         )}
-        <p className={`relative z-10 mt-2 rounded-lg px-3 py-1.5 text-center text-xs ${dark ? "bg-black/60" : "bg-accent-soft text-accent"}`}>
+        <p className={`relative z-10 mt-2 rounded-xl px-3 py-1.5 text-center text-xs ${dark ? "bg-black/60" : "bg-accent-soft text-accent"}`}>
           {t("Simulasi. Foto tidak dikirim atau disimpan, dan identitasmu tidak benar-benar diperiksa.")}
         </p>
 
@@ -74,7 +74,7 @@ export function VerificationFlow() {
               onClick={() => setStep(step === "scan-intro" ? "scan" : "selfie")}
               className="mt-auto flex flex-col items-center gap-2 text-sm font-medium"
             >
-              <span className="grid h-14 w-14 place-items-center rounded-full bg-accent text-accent-ink">
+              <span className="grid h-14 w-14 place-items-center rounded-full glass-accent">
                 <CameraIcon width={24} height={24} />
               </span>
               {step === "scan-intro" ? t("Scan") : t("Ambil selfie")}

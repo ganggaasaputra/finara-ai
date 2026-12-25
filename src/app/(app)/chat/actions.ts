@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { chatStart } from "@/lib/ai/chat";
+import { chatStart } from "@/lib/ai/chat-history";
 import { requireUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { getT } from "@/lib/i18n/server";

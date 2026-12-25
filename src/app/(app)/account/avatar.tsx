@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { CameraIcon } from "@/components/ui";
+import { attempt } from "@/lib/attempt";
 import { saveAvatar } from "./actions";
 import { useT } from "@/lib/i18n/provider";
 
@@ -21,7 +22,8 @@ async function shrink(file: File) {
   return canvas.toDataURL("image/jpeg", 0.8);
 }
 
-export function Avatar({ image, initial }: { image: string | null; initial: string }) {
+/** Foto profil yang bisa diganti. `onHero` = dipasang di atas kartu biru. */
+export function Avatar({ image, initial, onHero = false }: { image: string | null; initial: string; onHero?: boolean }) {
   const t = useT();
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
@@ -32,11 +34,9 @@ export function Avatar({ image, initial }: { image: string | null; initial: stri
     if (!file) return;
     setError("");
     startTransition(async () => {
-      try {
-        setError((await saveAvatar(await shrink(file))).error ?? "");
-      } catch {
-        setError(t("File itu bukan foto yang bisa dibaca."));
-      }
+      const photo = await shrink(file).catch(() => null);
+      if (!photo) return setError(t("File itu bukan foto yang bisa dibaca."));
+      setError((await attempt(saveAvatar(photo), t)).error ?? "");
     });
   }
 
@@ -48,17 +48,17 @@ export function Avatar({ image, initial }: { image: string | null; initial: stri
           // eslint-disable-next-line @next/next/no-img-element
           <img src={image} alt={t("Foto profil")} width={80} height={80} className="h-20 w-20 rounded-full object-cover" />
         ) : (
-          <span className="grid h-20 w-20 place-items-center rounded-full bg-accent-soft font-display text-2xl font-semibold text-accent">
+          <span className={`grid h-20 w-20 place-items-center rounded-full font-display text-2xl font-semibold ${onHero ? "glass-clear text-hero-ink" : "bg-accent-soft text-accent"}`}>
             {initial}
           </span>
         )}
-        <span className="absolute -bottom-1 -right-1 grid h-8 w-8 place-items-center rounded-full bg-accent text-accent-ink">
+        <span className={`absolute -bottom-1 -right-1 grid h-8 w-8 place-items-center rounded-full ${onHero ? "bg-white text-[#304ffe] shadow-sm" : "glass-accent"}`}>
           <CameraIcon width={16} height={16} />
         </span>
         <input type="file" accept="image/*" onChange={pick} disabled={pending} aria-label={t("Ganti foto profil")} className="sr-only" />
       </label>
       {error && (
-        <p role="alert" className="text-xs text-over">
+        <p role="alert" className={`text-xs ${onHero ? "text-hero-ink" : "text-over"}`}>
           {error}
         </p>
       )}

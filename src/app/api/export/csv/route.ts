@@ -8,17 +8,17 @@ import { getI18n } from "@/lib/i18n/server";
 //   GET /api/export/csv
 
 export async function GET() {
-  const user = await getUserOrNull();
-  if (!user) return Response.json({ error: "Tidak diizinkan" }, { status: 401 });
-
   const { t, locale } = await getI18n();
+  const user = await getUserOrNull();
+  if (!user) return Response.json({ error: t("Belum masuk") }, { status: 401 });
+
   const db = getDb();
   let rows;
   try {
-    rows = await loadExportRows(db, user.id);
+    rows = await loadExportRows(db, user.id, t);
   } catch (e) {
     console.error("export csv error", e);
-    return Response.json({ error: "Gagal mengambil data" }, { status: 500 });
+    return Response.json({ error: t("Gagal mengambil data. Coba lagi.") }, { status: 500 });
   }
 
   return new Response(buildTransactionsCsv(rows, t, locale === "en" ? "," : ";"), {

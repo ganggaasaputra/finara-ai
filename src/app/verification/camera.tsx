@@ -89,7 +89,7 @@ export function Camera({
           </button>
           <button
             type="button"
-            className="btn border-white/60 text-white"
+            className="btn glass-clear text-white"
             onClick={() => {
               setShot(false);
               video.current?.play();

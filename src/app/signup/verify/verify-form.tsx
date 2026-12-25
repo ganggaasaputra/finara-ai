@@ -3,6 +3,7 @@
 import { useActionState, useState, useTransition } from "react";
 import { TimedAlert } from "@/components/timed-alert";
 import { Alert } from "@/components/ui";
+import { attempt } from "@/lib/attempt";
 import { resendSignupCode, verifySignupCode, type VerifyState } from "../../login/actions";
 import { useT } from "@/lib/i18n/provider";
 
@@ -10,7 +11,7 @@ const LENGTH = 6;
 
 export function VerifyForm() {
   const t = useT();
-  const [state, action, pending] = useActionState<VerifyState, FormData>(verifySignupCode, {});
+  const [state, action, pending] = useActionState<VerifyState, FormData>((previous, data) => attempt(verifySignupCode(previous, data), t), {});
   const [code, setCode] = useState("");
   const [focused, setFocused] = useState(false);
   // False sejak tombol verifikasi ditekan sampai kode diubah lagi; dipakai supaya kotak bergetar sekali saat salah.
@@ -50,7 +51,7 @@ export function VerifyForm() {
             return (
               <span
                 key={i}
-                className={`relative grid h-14 place-items-center rounded-xl border text-2xl font-semibold tabular-nums transition duration-200 ${
+                className={`relative grid h-14 place-items-center rounded-2xl border text-2xl font-semibold tabular-nums transition duration-200 ${
                   wrong
                     ? "border-over bg-over-soft text-over"
                     : active
@@ -99,7 +100,7 @@ export function VerifyForm() {
         <button
           type="button"
           disabled={resending}
-          onClick={() => startResend(async () => setResent(await resendSignupCode()))}
+          onClick={() => startResend(async () => setResent(await attempt(resendSignupCode(), t)))}
           className="font-semibold text-accent transition active:opacity-60 disabled:opacity-50"
         >
           {resending ? t("Mengirim…") : t("Kirim ulang")}

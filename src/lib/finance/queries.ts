@@ -1,7 +1,8 @@
-import type { Db } from "@/lib/db";
+import { inTurn, type Db } from "@/lib/db";
 import { tr } from "@/lib/i18n/translate";
-import { currentMonth, monthRange, shiftMonth } from "@/lib/dates";
+import { currentMonth, dateRange, monthRange, shiftDate, shiftMonth, wibDate } from "@/lib/dates";
 import { installmentInfo, startsNextMonth } from "./installments";
+import { asMethod, fundLabel, methodsOf, type Method, type Source, type SourceKind } from "./sources";
 
 // SEMUA fungsi di sini menerima userId dan menyaring dengannya.
 // Angka selalu dihitung di sini (SQL), bukan oleh LLM.
@@ -10,20 +11,78 @@ import { installmentInfo, startsNextMonth } from "./installments";
 const DEFAULT_EXPENSE = [tr("Makan"), tr("Transport"), tr("Belanja"), tr("Tagihan"), tr("Hiburan"), tr("Kesehatan"), tr("Pendidikan"), tr("Lainnya")];
 const DEFAULT_INCOME = [tr("Gaji"), tr("Freelance"), tr("Lainnya (masuk)")];
 
-/** Kategori bawaan tidak bisa diubah atau dihapus; selain itu adalah kategori kustom buatan pengguna. */
-export const isDefaultCategory = (name: string) => ([...DEFAULT_EXPENSE, ...DEFAULT_INCOME] as string[]).includes(name);
+export const DEFAULT_CATEGORIES: string[] = [...DEFAULT_EXPENSE, ...DEFAULT_INCOME];
 
+/** Kategori bawaan tidak bisa diubah atau dihapus; selain itu adalah kategori kustom buatan pengguna. */
+export const isDefaultCategory = (name: string) => DEFAULT_CATEGORIES.includes(name);
+
+/** Dompet dan kategori bawaan untuk pengguna baru. Hampir selalu sudah ada, jadi biasanya hanya satu pemeriksaan ringan. */
 export async function ensureDefaults(db: Db, userId: string) {
-  const count = await db.account.count({ where: { userId } });
-  if (count > 0) return;
-  await db.account.create({ data: { userId, name: "Dompet" } });
-  await db.category.createMany({
-    data: [
-      ...DEFAULT_EXPENSE.map((name) => ({ userId, name, kind: "EXPENSE" as const })),
-      ...DEFAULT_INCOME.map((name) => ({ userId, name, kind: "INCOME" as const })),
-    ],
-    skipDuplicates: true,
+  if (await db.account.findFirst({ where: { userId }, select: { id: true } })) return;
+  // Beberapa halaman bisa dibuka bersamaan di kunjungan pertama: hanya yang pertama yang membuatnya.
+  await inTurn(db, userId, async (tx) => {
+    if (await tx.account.findFirst({ where: { userId }, select: { id: true } })) return;
+    await tx.account.create({ data: { userId, name: "Dompet" } });
+    await tx.category.createMany({
+      data: [
+        ...DEFAULT_EXPENSE.map((name) => ({ userId, name, kind: "EXPENSE" as const })),
+        ...DEFAULT_INCOME.map((name) => ({ userId, name, kind: "INCOME" as const })),
+      ],
+      skipDuplicates: true,
+    });
   });
+}
+
+/** Dompet tunai pengguna. Dipakai juga bila sumber dananya tidak disebut. */
+export const cashAccount = (db: Db, userId: string) =>
+  db.account.findFirst({ where: { userId, kind: "cash" }, orderBy: { createdAt: "asc" }, select: { id: true } });
+
+/** Bank, dompet digital, dan kartu milik pengguna yang belum dihapus. */
+export async function listSources(db: Db, userId: string): Promise<Source[]> {
+  const rows = await db.account.findMany({
+    where: { userId, kind: { not: "cash" }, archivedAt: null },
+    orderBy: { createdAt: "asc" },
+    select: { id: true, kind: true, name: true, brand: true, last4: true },
+  });
+  return rows.map((r) => ({ ...r, kind: r.kind as SourceKind }));
+}
+
+/**
+ * Catatan yang terakhir dipakai saat mencatat manual, paling banyak 5 per jenis dan tanpa nama ganda,
+ * supaya pembayaran ke orang atau tempat yang sama tidak perlu diketik ulang.
+ */
+export async function recentNotes(db: Db, userId: string) {
+  const rows = await db.transaction.findMany({
+    // "payment" adalah catatan dari menu Catat bayar yang dulu ada.
+    where: { userId, source: { in: ["manual", "payment"] }, note: { not: "" } },
+    orderBy: { occurredAt: "desc" },
+    take: 60,
+    select: { note: true, type: true, categoryId: true, method: true, source: true },
+  });
+  const seen = new Set<string>();
+  const count = { EXPENSE: 0, INCOME: 0 };
+  return rows.flatMap((row) => {
+    // Catat bayar versi lama menulis cara bayarnya di belakang nama: "Ibu Kos · Tunai".
+    const note = (row.source === "payment" && !row.method ? row.note.split(" · ")[0] : row.note).trim();
+    const key = `${row.type}:${note.toLowerCase()}`;
+    if (!note || seen.has(key) || count[row.type] >= 5) return [];
+    seen.add(key);
+    count[row.type]++;
+    return [{ note, kind: row.type, categoryId: row.categoryId }];
+  });
+}
+
+/**
+ * Ubah pilihan dari form menjadi isian transaksi. Sumbernya harus milik pengguna ini; kalau bukan, hasilnya null.
+ * Cara bayar yang tidak cocok dengan jenis sumbernya dianggap tidak diketahui.
+ */
+export async function resolveFund(db: Db, userId: string, sourceId: string, method: string): Promise<{ accountId: string; method: Method | null } | null> {
+  const account = sourceId
+    ? await db.account.findFirst({ where: { id: sourceId, userId, archivedAt: null }, select: { id: true, kind: true } })
+    : await cashAccount(db, userId).then((a) => a && { ...a, kind: "cash" });
+  if (!account) return null;
+  const known = asMethod(method);
+  return { accountId: account.id, method: known && methodsOf(account.kind).includes(known) ? known : null };
 }
 
 export async function monthTotals(db: Db, userId: string, month: string) {
@@ -38,8 +97,9 @@ export async function monthTotals(db: Db, userId: string, month: string) {
   return { month, income, expense, net: income - expense };
 }
 
-export async function spendingByCategory(db: Db, userId: string, month: string) {
-  const { start, end } = monthRange(month);
+export const spendingByCategory = (db: Db, userId: string, month: string) => expensesByCategory(db, userId, monthRange(month));
+
+async function expensesByCategory(db: Db, userId: string, { start, end }: { start: Date; end: Date }) {
   const [rows, cats] = await Promise.all([
     db.transaction.groupBy({
       by: ["categoryId"],
@@ -59,11 +119,68 @@ export async function spendingByCategory(db: Db, userId: string, month: string) 
     .sort((a, b) => b.total - a.total);
 }
 
-export async function budgetStatus(db: Db, userId: string, month: string) {
-  const [budgets, spent] = await Promise.all([
-    db.budget.findMany({ where: { userId, month }, include: { category: true } }),
-    spendingByCategory(db, userId, month),
+export type DayTotal = { date: string; total: number };
+
+/** Pengeluaran per hari (WIB) dari tanggal `from` sampai `to`. Hari tanpa pengeluaran tetap ada, dengan total 0. */
+export async function dailySpending(db: Db, userId: string, from: string, to: string): Promise<DayTotal[]> {
+  const { start, end } = dateRange(from, to);
+  const rows = await db.transaction.findMany({
+    where: { userId, type: "EXPENSE", occurredAt: { gte: start, lt: end } },
+    select: { occurredAt: true, amount: true },
+  });
+  const totals = new Map<string, number>();
+  for (let date = from; date <= to; date = shiftDate(date, 1)) totals.set(date, 0);
+  for (const r of rows) {
+    const date = wibDate(r.occurredAt);
+    totals.set(date, (totals.get(date) ?? 0) + r.amount);
+  }
+  return [...totals].map(([date, total]) => ({ date, total }));
+}
+
+const sumDays = (days: DayTotal[]) => days.reduce((sum, d) => sum + d.total, 0);
+
+/**
+ * Pengeluaran pada rentang tanggal bebas, misalnya hari ini, minggu lalu, atau akhir pekan. Untuk rentang sampai 7 hari,
+ * hari yang sama di minggu sebelumnya ikut dihitung, supaya minggu yang belum selesai tidak dibandingkan dengan seminggu penuh.
+ */
+export async function spendingBetween(db: Db, userId: string, from: string, to: string) {
+  const before = { from: shiftDate(from, -7), to: shiftDate(to, -7) };
+  const [days, byCategory, previous] = await Promise.all([
+    dailySpending(db, userId, from, to),
+    expensesByCategory(db, userId, dateRange(from, to)),
+    before.to < from ? dailySpending(db, userId, before.from, before.to).then(sumDays) : null,
   ]);
+  const total = sumDays(days);
+  return {
+    from,
+    to,
+    number_of_days: days.length,
+    total,
+    average_per_day: Math.round(total / days.length),
+    by_category: byCategory,
+    days_with_spending: days.filter((d) => d.total > 0),
+    ...(previous === null
+      ? {}
+      : { same_days_last_week: { ...before, total: previous, change: total === previous ? "sama" : total > previous ? "naik" : "turun", difference: Math.abs(total - previous) } }),
+  };
+}
+
+/**
+ * Budget yang berlaku pada bulan itu. Budget berlanjut tiap bulan: yang dipakai adalah batas terakhir yang dipasang
+ * sampai bulan itu, jadi mengubah atau menghapusnya tidak mengubah bulan-bulan sebelumnya.
+ * `spending` diisi bila pemanggil juga menampilkannya, supaya tidak dihitung dua kali.
+ */
+export async function budgetStatus(db: Db, userId: string, month: string, spending = spendingByCategory(db, userId, month)) {
+  const [rows, spent] = await Promise.all([
+    db.budget.findMany({
+      where: { userId, month: { lte: month } },
+      orderBy: { month: "desc" },
+      distinct: ["categoryId"],
+      select: { limit: true, category: { select: { name: true } } },
+    }),
+    spending,
+  ]);
+  const budgets = rows.filter((b) => b.limit > 0).sort((a, b) => a.category.name.localeCompare(b.category.name));
   const spentBy = new Map(spent.map((s) => [s.category, s.total]));
   return budgets.map((b) => {
     const used = spentBy.get(b.category.name) ?? 0;
@@ -72,7 +189,7 @@ export async function budgetStatus(db: Db, userId: string, month: string) {
       limit: b.limit,
       spent: used,
       remaining: b.limit - used,
-      percentUsed: b.limit > 0 ? Math.round((used / b.limit) * 100) : 0,
+      percentUsed: Math.round((used / b.limit) * 100),
     };
   });
 }
@@ -84,7 +201,7 @@ export type BudgetAlert = { category: string; limit: number; spent: number; perc
 
 export function budgetAlerts(status: Awaited<ReturnType<typeof budgetStatus>>): BudgetAlert[] {
   return status
-    .filter((b) => b.limit > 0 && b.percentUsed >= ALERT_AT_PERCENT)
+    .filter((b) => b.percentUsed >= ALERT_AT_PERCENT)
     .map((b) => ({ category: b.category, limit: b.limit, spent: b.spent, percent: b.percentUsed }))
     .sort((a, b) => b.percent - a.percent);
 }
@@ -129,7 +246,7 @@ export async function savingsSummary(db: Db, userId: string, month: string) {
     month,
     balance: total._sum.amount ?? 0,
     net_deposits_in_month: inMonth._sum.amount ?? 0,
-    recent: recent.map((s) => ({ date: s.createdAt.toISOString().slice(0, 10), amount: s.amount, note: s.note })),
+    recent: recent.map((s) => ({ date: wibDate(s.createdAt), amount: s.amount, note: s.note })),
   };
 }
 
@@ -183,11 +300,11 @@ export async function recentTransactions(
   });
   return rows.map((t) => ({
     id: t.id,
-    date: t.occurredAt.toISOString().slice(0, 10),
+    date: wibDate(t.occurredAt),
     type: t.type,
     amount: t.amount,
     note: t.note,
     category: t.category?.name ?? "Tanpa kategori",
-    account: t.account.name,
+    paid_with: fundLabel(t.account, t.method, (s) => s) ?? "tidak dicatat",
   }));
 }

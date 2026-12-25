@@ -41,8 +41,3 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-
-# hasil build hosting lama (Cloudflare), hanya ada di komputer lokal
-.dev.vars
-.open-next
-.wrangler

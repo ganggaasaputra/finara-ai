@@ -1,4 +1,5 @@
 import type { SVGProps } from "react";
+import { categoryEmoji } from "@/lib/finance/category-style";
 import { BOOTSTRAP_ICONS } from "./bootstrap-icons.generated";
 
 type P = SVGProps<SVGSVGElement>;
@@ -44,12 +45,9 @@ export const MailIcon = (p: P) => <Bi name="mail" {...p} />;
 export const LockIcon = (p: P) => <Bi name="lock" {...p} />;
 export const UserIcon = (p: P) => <Bi name="user" {...p} />;
 export const SearchIcon = (p: P) => <Bi name="search" {...p} />;
-export const WalletIcon = (p: P) => <Bi name="wallet" {...p} />;
 export const PieIcon = (p: P) => <Bi name="pie" {...p} />;
 const InfoIcon = (p: P) => <Bi name="info" {...p} />;
 export const TrashIcon = (p: P) => <Bi name="trash" {...p} />;
-export const CashCoinIcon = (p: P) => <Bi name="cashCoin" {...p} />;
-export const RobotIcon = (p: P) => <Bi name="robot" {...p} />;
 export const StarsIcon = (p: P) => <Bi name="stars" {...p} />;
 export const BoltIcon = (p: P) => <Bi name="bolt" {...p} />;
 export const BellIcon = (p: P) => <Bi name="bell" {...p} />;
@@ -67,6 +65,12 @@ export const FileTextIcon = (p: P) => <Bi name="fileText" {...p} />;
 export const CloudIcon = (p: P) => <Bi name="cloud" {...p} />;
 export const DatabaseIcon = (p: P) => <Bi name="database" {...p} />;
 export const SendIcon = (p: P) => <Bi name="send" {...p} />;
+export const BankIcon = (p: P) => <Bi name="bank" {...p} />;
+export const PhoneIcon = (p: P) => <Bi name="phone" {...p} />;
+export const CashIcon = (p: P) => <Bi name="cash" {...p} />;
+export const QrIcon = (p: P) => <Bi name="qr" {...p} />;
+export const TransferIcon = (p: P) => <Bi name="transfer" {...p} />;
+export const PlaceIcon = (p: P) => <Bi name="place" {...p} />;
 
 // Ikon jenis transaksi mengikuti template: kartu, tumpukan koin, tagihan, kantong uang.
 const Rp = ({ x, y, size }: { x: number; y: number; size: number }) => (
@@ -104,7 +108,7 @@ const SavingIcon = (p: P) => (
   </Svg>
 );
 
-/** Ikon dan warna lingkaran tiap jenis transaksi, dipakai di Beranda dan halaman statistik. */
+/** Ikon dan warna lingkaran tiap jenis transaksi, dipakai di Beranda, Transaksi, dan Statistik. */
 export const TX_KINDS = {
   keluar: { Icon: SpendIcon, tone: "bg-[#eaebff] text-[#304ffe] dark:bg-[#1e2969] dark:text-[#8c9eff]" },
   masuk: { Icon: IncomeIcon, tone: "bg-[#e8f5e9] text-[#388e3d] dark:bg-[#284a2a] dark:text-[#66bb6a]" },
@@ -125,32 +129,50 @@ export function Alert({ tone, children }: { tone: "error" | "success" | "warning
 
 /** Warna lingkaran kategori, dipilih stabil dari nama supaya kategori yang sama selalu sewarna. */
 const TONES = [
-  "bg-[#e8ecff] text-[#304ffe] dark:bg-[#1e2858] dark:text-[#a5b4ff]",
-  "bg-[#dcf5ec] text-[#0f7f56] dark:bg-[#123b34] dark:text-[#3fdca4]",
-  "bg-[#fdebd9] text-[#b4570b] dark:bg-[#40280f] dark:text-[#ffb36b]",
-  "bg-[#fde4ef] text-[#be2a6a] dark:bg-[#401a30] dark:text-[#ff8fbf]",
-  "bg-[#dff1fb] text-[#0b6a9c] dark:bg-[#0f3246] dark:text-[#6cc8f5]",
-  "bg-[#f4e6fd] text-[#8a30c4] dark:bg-[#33194a] dark:text-[#cf8dff]",
+  "bg-[#e8ecff] dark:bg-[#1e2858]",
+  "bg-[#dcf5ec] dark:bg-[#123b34]",
+  "bg-[#fdebd9] dark:bg-[#40280f]",
+  "bg-[#fde4ef] dark:bg-[#401a30]",
+  "bg-[#dff1fb] dark:bg-[#0f3246]",
+  "bg-[#f4e6fd] dark:bg-[#33194a]",
 ];
 
-/** Kategori kustom membawa emoji dan warna pilihan pengguna; kategori bawaan memakai huruf pertama dengan warna dari nama. */
+/**
+ * Nominal besar yang selalu satu baris: hurufnya mengecil mengikuti lebar kotak, jadi angka panjang tidak terpotong
+ * di layar kecil. `text` menentukan ukurannya; `children` boleh berbeda, misalnya angka yang sedang berhitung naik.
+ */
+export function FitLine({ text, children }: { text: string; children?: React.ReactNode }) {
+  return (
+    <span className="@container block w-full whitespace-nowrap">
+      {/* 0,64em = lebar rata-rata satu karakter nominal di huruf Poppins. */}
+      <span style={{ fontSize: `min(1em, ${(100 / (text.length * 0.64)).toFixed(2)}cqi)` }}>{children ?? text}</span>
+    </span>
+  );
+}
+
+/** Lingkaran emoji kategori. Warnanya pilihan pengguna untuk kategori kustom, atau ditentukan dari nama. */
 export function CategoryAvatar({ name, size = 40, emoji, color }: { name: string; size?: number; emoji?: string | null; color?: string | null }) {
-  if (emoji && color) {
-    return (
-      <span aria-hidden="true" style={{ width: size, height: size, background: color, fontSize: size * 0.5 }} className="grid shrink-0 place-items-center rounded-full leading-none">
-        {emoji}
-      </span>
-    );
-  }
   let h = 0;
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return (
     <span
       aria-hidden="true"
-      style={{ width: size, height: size }}
-      className={`grid shrink-0 place-items-center rounded-full font-display text-sm font-bold ${TONES[h % TONES.length]}`}
+      style={{ width: size, height: size, fontSize: size * 0.5, background: color ?? undefined }}
+      className={`grid shrink-0 place-items-center rounded-full leading-none ${color ? "" : TONES[h % TONES.length]}`}
     >
-      {name.trim().charAt(0).toUpperCase() || "?"}
+      {categoryEmoji(name, emoji)}
     </span>
+  );
+}
+
+/** Nama kategori dengan emojinya di depan. `children` adalah nama yang sudah diterjemahkan. */
+export function CategoryLabel({ name, emoji, children }: { name: string; emoji?: string | null; children: React.ReactNode }) {
+  return (
+    <>
+      <span aria-hidden="true" className="mr-1.5">
+        {categoryEmoji(name, emoji)}
+      </span>
+      {children}
+    </>
   );
 }

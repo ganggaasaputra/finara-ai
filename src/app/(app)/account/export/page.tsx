@@ -29,7 +29,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
   const tag = INTL_TAG[locale];
 
   const db = getDb();
-  const rows = await loadExportRows(db, user.id, month);
+  const rows = await loadExportRows(db, user.id, t, month);
 
   const income = rows.filter((r) => r.type === "INCOME").reduce((s, r) => s + r.amount, 0);
   const expense = rows.filter((r) => r.type === "EXPENSE").reduce((s, r) => s + r.amount, 0);
@@ -40,7 +40,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
   const next = shiftMonth(month, 1);
 
   return (
-    <div className="report mx-auto flex w-full max-w-2xl flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
       <PageHeader title={t("Laporan keuangan")} className="no-print" />
 
       <nav aria-label={t("Pilih bulan")} className="no-print flex items-center justify-between rounded-2xl bg-paper p-1.5">
@@ -64,18 +64,18 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
         </p>
         <p className="break-all text-xs text-muted">{user.email}</p>
 
-        <dl className="mt-4 grid grid-cols-3 gap-2 text-sm">
-          <div className="rounded-2xl bg-paper p-3">
+        <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-3">
+          <div className="flex items-baseline justify-between gap-3 rounded-2xl bg-paper p-3 sm:block">
             <dt className="text-xs text-muted">{t("Pemasukan")}</dt>
-            <dd className="mt-1 font-semibold tabular-nums text-gain">{formatRupiah(income)}</dd>
+            <dd className="font-semibold sm:mt-1 tabular-nums text-gain">{formatRupiah(income)}</dd>
           </div>
-          <div className="rounded-2xl bg-paper p-3">
+          <div className="flex items-baseline justify-between gap-3 rounded-2xl bg-paper p-3 sm:block">
             <dt className="text-xs text-muted">{t("Pengeluaran")}</dt>
-            <dd className="mt-1 font-semibold tabular-nums text-over">{formatRupiah(expense)}</dd>
+            <dd className="font-semibold sm:mt-1 tabular-nums text-over">{formatRupiah(expense)}</dd>
           </div>
-          <div className="rounded-2xl bg-paper p-3">
+          <div className="flex items-baseline justify-between gap-3 rounded-2xl bg-paper p-3 sm:block">
             <dt className="text-xs text-muted">{t("Selisih")}</dt>
-            <dd className="mt-1 font-semibold tabular-nums">{formatRupiah(income - expense)}</dd>
+            <dd className="font-semibold sm:mt-1 tabular-nums">{formatRupiah(income - expense)}</dd>
           </div>
         </dl>
       </section>
@@ -106,7 +106,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
                   <span className="w-14 shrink-0 text-xs text-muted">{dayMonth(r.date, tag)}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{r.note || t(r.category)}</span>
-                    <span className="block text-xs text-muted">{t(r.category)}</span>
+                    <span className="block text-xs text-muted">{[t(r.category), r.fund].filter(Boolean).join(", ")}</span>
                   </span>
                   <span className={`shrink-0 tabular-nums ${r.type === "INCOME" ? "text-gain" : "text-over"}`}>
                     {r.type === "INCOME" ? "+" : "−"}

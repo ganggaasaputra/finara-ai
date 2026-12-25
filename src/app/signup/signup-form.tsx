@@ -1,14 +1,16 @@
 "use client";
 
 import { startTransition, useActionState, useRef, useState } from "react";
+import { closeOnBackdrop } from "@/components/dialog";
 import { PasswordField } from "@/components/password-field";
 import { Alert, MailIcon, UserIcon } from "@/components/ui";
+import { attempt } from "@/lib/attempt";
 import { registerAccount, type SignUpState } from "../login/actions";
 import { useT } from "@/lib/i18n/provider";
 
 export function SignupForm() {
   const t = useT();
-  const [state, action, pending] = useActionState<SignUpState, FormData>(registerAccount, {});
+  const [state, action, pending] = useActionState<SignUpState, FormData>((previous, data) => attempt(registerAccount(previous, data), t), {});
   const [filled, setFilled] = useState(false);
   const [longEnough, setLongEnough] = useState(false);
   const [match, setMatch] = useState<"empty" | "yes" | "no">("empty");
@@ -82,8 +84,9 @@ export function SignupForm() {
 
       <dialog
         ref={dialog}
+        onClick={closeOnBackdrop}
         aria-labelledby="confirm-title"
-        className="confirm-dialog m-auto w-[min(22rem,calc(100%-2rem))] rounded-3xl bg-surface p-6 text-center text-ink backdrop:bg-black/60 dark:border-b-2 dark:border-accent"
+        className="confirm-dialog m-auto w-[min(22rem,calc(100%-2rem))] rounded-[28px] glass-sheet p-6 text-center"
       >
         <span className="mx-auto grid h-28 w-28 place-items-center rounded-full border-8 border-accent/20 bg-accent-soft text-accent">
           <MailIcon width={44} height={44} />

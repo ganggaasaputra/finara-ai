@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useEffectEvent, useId, useState, type ComponentProps, type ReactNode } from "react";
 import { Collapse } from "@/components/form";
 import { Alert } from "@/components/ui";
+import { FLASH_COOKIE, type Flash } from "@/lib/flash";
 
 // Pesan yang hilang sendiri. Kesalahan di dalam formulir tetap memakai <Alert> biasa, supaya terbaca sampai diperbaiki.
 
@@ -49,7 +50,26 @@ export function TimedAlert({ onHide, ...alert }: AlertProps & { onHide: () => vo
   );
 }
 
-/** Pesan hasil aksi yang dikirim lewat alamat, misalnya ?ok=... Parameternya dihapus supaya tidak muncul lagi saat dimuat ulang. */
+// Pesan terakhir yang sudah tampil. Tanpa ini pesannya muncul lagi saat pengguna menekan tombol kembali di browser.
+let lastSeen = 0;
+
+/** Pesan hasil aksi dari cookie sekali pakai. Cookie-nya langsung dihapus supaya tidak muncul lagi saat dimuat ulang. */
+export function FlashAlert({ flash }: { flash: Flash | null }) {
+  const [hidden, setHidden] = useState(() => lastSeen);
+  useEffect(() => {
+    if (!flash) return;
+    lastSeen = flash.at;
+    document.cookie = `${FLASH_COOKIE}=; path=/; max-age=0`;
+  }, [flash]);
+  if (!flash || flash.at === hidden) return null;
+  return (
+    <TimedAlert key={flash.at} tone={flash.tone} onHide={() => setHidden(flash.at)}>
+      {flash.text}
+    </TimedAlert>
+  );
+}
+
+/** Pesan dari kode di alamat, misalnya ?drive=connected. Parameternya dihapus supaya tidak muncul lagi saat dimuat ulang. */
 export function UrlAlert({ param, ...alert }: AlertProps & { param: string }) {
   const params = useSearchParams();
   if (!params.has(param)) return null;

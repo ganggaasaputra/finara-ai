@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { Alert } from "@/components/ui";
+import { attempt } from "@/lib/attempt";
 import { PIN_LENGTH, PinInput } from "../pin/pin-input";
 import { forgotPin, unlock } from "./actions";
 import { useT } from "@/lib/i18n/provider";
@@ -26,8 +27,8 @@ function Padlock({ open }: { open: boolean }) {
           strokeLinecap="round"
         />
         <rect x="6" y="13.500" width="20" height="14" rx="4.500" fill="currentColor" />
-        <circle cx="16" cy="19.500" r="2.200" fill="var(--surface)" />
-        <path d="M16 21v3" stroke="var(--surface)" strokeWidth="2.200" strokeLinecap="round" />
+        <circle cx="16" cy="19.500" r="2.200" fill="var(--surface-solid)" />
+        <path d="M16 21v3" stroke="var(--surface-solid)" strokeWidth="2.200" strokeLinecap="round" />
       </svg>
     </span>
   );
@@ -56,12 +57,12 @@ export function LockScreen({ name }: { name: string }) {
     setPin(next);
     if (next.length < PIN_LENGTH) return;
     startTransition(async () => {
-      const result = await unlock(next);
-      if (result?.error) {
+      const result = await attempt(unlock(next), t);
+      if (result.error) {
         setError(result.error);
         setPin("");
         setStatus("error");
-      } else if (result?.ok) {
+      } else if (result.ok) {
         setStatus("ok");
       }
     });

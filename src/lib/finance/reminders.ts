@@ -5,7 +5,7 @@ import { installmentInfo, startsNextMonth } from "./installments";
 // Tagihan dan cicilan yang mendekati jatuh tempo, untuk kartu pengingat di Beranda.
 // Murni fungsi tanpa database. Semua tanggal dihitung dalam WIB.
 
-export type ReminderBill = {
+type ReminderBill = {
   id: string;
   name: string;
   amount: number;

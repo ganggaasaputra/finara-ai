@@ -4,7 +4,7 @@ import { getT } from "@/lib/i18n/server";
 import { tr } from "@/lib/i18n/translate";
 
 const ROWS = [
-  { href: "/cards", label: tr("Kelola metode pembayaran"), Icon: CardIcon },
+  { href: "/sources", label: tr("Kelola sumber dana"), Icon: CardIcon },
   { href: "/reset-password", label: tr("Ubah password"), Icon: KeyIcon },
   { href: "/pin", label: tr("Ganti atau buat PIN"), Icon: LockIcon },
   { href: "/account/privacy", label: tr("Pengaturan privasi"), Icon: PersonLockIcon },

@@ -19,9 +19,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <>
       {/* Di HP, navigasi ada di bawah dan akun di halaman /account. */}
-      <header className="sticky top-0 z-10 hidden bg-surface/90 backdrop-blur md:block">
-        {/* Tiga kolom: logo kiri, menu tepat di tengah, akun kanan. Tema, bahasa, kartu, dan Keluar ada di halaman akun. */}
-        <div className="mx-auto grid h-18 w-full max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 px-4">
+      <header className="sticky top-3 z-10 mt-3 hidden w-full px-4 md:block">
+        {/* Tiga kolom: logo kiri, menu tepat di tengah, akun kanan. Tema, bahasa, kartu, dan Keluar ada di halaman akun.
+            viewTransitionName harus di elemen kacanya sendiri. Di pembungkusnya, halaman di belakang kaca tidak ikut diburamkan. */}
+        <div
+          style={{ viewTransitionName: "top-bar" }}
+          className="glass-bar mx-auto grid h-16 w-full max-w-248 grid-cols-[1fr_auto_1fr] items-center gap-3 rounded-full pl-5 pr-3"
+        >
           <Link href="/dashboard" className="justify-self-start whitespace-nowrap rounded-lg">
             <FinaraBrand />
           </Link>
@@ -52,7 +56,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </Link>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-28 pt-6 md:pb-12 md:pt-8">{children}</main>
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-28 pt-6 md:pb-12 md:pt-7">{children}</main>
       <BottomNav />
     </>
   );

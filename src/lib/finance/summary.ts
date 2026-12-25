@@ -19,9 +19,9 @@ export function weekBuckets(items: { at: Date; amount: number }[], month: string
   return buckets.map(({ label, total }) => ({ label, total }));
 }
 
-/** 1.250.000 -> "1,3 jt"; untuk label grafik yang sempit. */
-export const compactRupiah = (n: number) =>
-  new Intl.NumberFormat("id-ID", { notation: "compact", maximumFractionDigits: 1 }).format(n);
+/** 1.250.000 -> "1,3 jt" (Inggris: "1.3M"); untuk label grafik yang sempit. */
+export const compactRupiah = (n: number, tag: string) =>
+  new Intl.NumberFormat(tag, { notation: "compact", maximumFractionDigits: 1 }).format(n);
 
 /** "22 Des, 19.20" dalam WIB. */
 export const shortDateTime = (date: Date, tag = "id-ID") =>

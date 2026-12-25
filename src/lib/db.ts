@@ -1,7 +1,7 @@
 import { attachDatabasePool } from "@vercel/functions";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
-import { PrismaClient } from "../../generated/prisma/client";
+import { PrismaClient, type Prisma } from "../../generated/prisma/client";
 
 const MAX_CONNECTIONS = 5;
 const IDLE_MS = 5_000;
@@ -23,4 +23,15 @@ const store = globalThis as typeof globalThis & { finaraDb?: Db };
 /** Satu klien database untuk semua permintaan di server yang sama. Jangan ditutup; koneksinya diatur oleh pool. */
 export function getDb(): Db {
   return (store.finaraDb ??= createDb());
+}
+
+/**
+ * Jalankan `work` sebagai satu transaksi, bergiliran per pengguna. Untuk pola "periksa dulu, baru tulis": permintaan
+ * serentak dari pengguna yang sama menunggu gilirannya, jadi pemeriksaannya tidak memakai angka yang sudah basi.
+ */
+export function inTurn<R>(db: Db, userId: string, work: (tx: Prisma.TransactionClient) => Promise<R>): Promise<R> {
+  return db.$transaction(async (tx) => {
+    await tx.$executeRaw`select pg_advisory_xact_lock(hashtextextended(${userId}, 0))`;
+    return work(tx);
+  });
 }

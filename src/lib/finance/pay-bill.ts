@@ -1,9 +1,10 @@
+import { slashDate } from "@/lib/dates";
 import type { Db } from "@/lib/db";
 import type { T } from "@/lib/i18n/translate";
 
 // Aturan membayar tagihan, dipakai tombol Bayar dan "Catat dengan kalimat" supaya hasilnya selalu sama.
 
-export type PayableBill = {
+type PayableBill = {
   id: string;
   name: string;
   amount: number;
@@ -12,7 +13,7 @@ export type PayableBill = {
   paidCount: number;
 };
 
-export type PaymentPlan =
+type PaymentPlan =
   /** Tandai lunas untuk `month`, dan catat pengeluarannya. */
   | { kind: "pay"; month: string }
   /** Sudah lunas di bulan itu, atau semua cicilannya sudah selesai: jangan dicatat dua kali. */
@@ -42,16 +43,26 @@ const afterPayment = (bill: PayableBill, month: string): PayableBill => ({
   paidCount: bill.totalMonths ? bill.paidCount + 1 : bill.paidCount,
 });
 
-/** Dua langkah yang harus dijalankan bersama dalam satu $transaction: catat pengeluaran, lalu tandai lunas. */
+/**
+ * Dua langkah yang harus dijalankan bersama dalam satu $transaction: tandai lunas, lalu catat pengeluarannya.
+ * Penandaan hanya berhasil bila tagihannya masih persis seperti saat dibaca. Bila keburu dibayar (tombol ditekan
+ * dua kali), langkah ini gagal dan seluruhnya batal, jadi pengeluarannya tidak tercatat dua kali.
+ */
 export function paymentSteps(
   db: Db,
-  p: { userId: string; accountId: string; categoryId: string | null; bill: PayableBill; amount: number; at: Date; month: string },
+  p: { userId: string; accountId: string; method: string | null; categoryId: string | null; bill: PayableBill; amount: number; at: Date; month: string },
 ) {
   return [
+    db.bill.update({
+      where: { id: p.bill.id, userId: p.userId, paidMonth: p.bill.paidMonth, paidCount: p.bill.paidCount },
+      data: { paidMonth: p.month, ...(p.bill.totalMonths ? { paidCount: { increment: 1 } } : {}) },
+      select: { id: true },
+    }),
     db.transaction.create({
       data: {
         userId: p.userId,
         accountId: p.accountId,
+        method: p.method,
         categoryId: p.categoryId,
         type: "EXPENSE",
         amount: p.amount,
@@ -61,12 +72,11 @@ export function paymentSteps(
         source: "bill",
       },
     }),
-    db.bill.updateMany({
-      where: { id: p.bill.id, userId: p.userId },
-      data: { paidMonth: p.month, ...(p.bill.totalMonths ? { paidCount: { increment: 1 } } : {}) },
-    }),
   ];
 }
+
+/** Gagalnya paymentSteps karena tagihannya sudah dibayar lebih dulu (P2025 = baris yang cocok tidak ada). */
+export const alreadyPaid = (e: unknown) => e instanceof Error && "code" in e && e.code === "P2025";
 
 /** Pesan setelah pembayaran berhasil. `bill` adalah keadaan sebelum dibayar. */
 export function paidMessage(bill: PayableBill, t: T): string {
@@ -101,7 +111,7 @@ export function splitPayments<I extends PaidItem>(items: I[], bills: PayableBill
       payments.push({ bill, item, month: plan.month });
       current.set(bill.id, afterPayment(bill, plan.month));
     } else if (plan.kind === "paid") {
-      const month = item.date.slice(0, 7).split("-").reverse().join("/");
+      const month = slashDate(item.date.slice(0, 7));
       problems.push(t("{name} sudah lunas untuk {month}, jadi tidak dicatat lagi. Kalau ini pembayaran lain, pakai Isi manual.", { name, month }));
     } else if (plan.kind === "finished") {
       problems.push(t("Semua cicilan {name} sudah lunas, jadi tidak dicatat lagi. Kalau ini pembayaran lain, pakai Isi manual.", { name }));

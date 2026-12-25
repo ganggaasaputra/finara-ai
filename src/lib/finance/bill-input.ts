@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// Aturan tagihan, dipakai form di Statistik dan "Catat dengan kalimat" supaya batasnya selalu sama.
+// Aturan tagihan, dipakai form di Transaksi dan "Catat dengan kalimat" supaya batasnya selalu sama.
 
 export const MAX_BILLS = 30;
 

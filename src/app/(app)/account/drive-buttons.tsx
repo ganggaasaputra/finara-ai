@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Spinner } from "@/components/form";
 import { AutoHide } from "@/components/timed-alert";
 import { CheckIcon } from "@/components/ui";
+import { attempt } from "@/lib/attempt";
 import type { RestoreCounts } from "@/lib/finance/restore";
 import { INTL_TAG } from "@/lib/i18n/config";
 import { useLocale, useT } from "@/lib/i18n/provider";
@@ -53,22 +54,22 @@ export function DriveButtons({ available, connected, email, lastBackupAt }: Prop
     if (kind !== "restore") setPlan(null);
     start(async () => {
       if (kind === "backup") {
-        const res = await backupToDrive();
+        const res = await attempt(backupToDrive(), t);
         if (res.error) setMessage({ tone: "error", text: res.error });
         else if (res.at) {
           setLast(res.at);
           setMessage({ tone: "ok", text: t("Backup tersimpan di Google Drive.") });
         }
       } else if (kind === "disconnect") {
-        const res = await disconnectDrive();
+        const res = await attempt(disconnectDrive(), t);
         if (res.error) setMessage({ tone: "error", text: res.error });
       } else if (kind === "check") {
-        const res = await previewDriveRestore();
+        const res = await attempt(previewDriveRestore(), t);
         if (res.error || !res.counts) setMessage({ tone: "error", text: res.error ?? t("Belum bisa memeriksa backup. Coba lagi.") });
         else if (!describe(res.counts, t)) setMessage({ tone: "ok", text: t("Semua data di backup sudah ada di aplikasi. Tidak ada yang perlu dipulihkan.") });
         else setPlan({ counts: res.counts, backupAt: res.backupAt ?? "" });
       } else {
-        const res = await restoreFromDrive();
+        const res = await attempt(restoreFromDrive(), t);
         setPlan(null);
         if (res.error || !res.counts) setMessage({ tone: "error", text: res.error ?? t("Pemulihan belum berhasil. Coba lagi.") });
         else setMessage({ tone: "ok", text: t("Selesai. Ditambahkan: {items}.", { items: describe(res.counts, t) || "0" }) });

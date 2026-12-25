@@ -1,8 +1,8 @@
 import { shiftMonth, wibDate } from "@/lib/dates";
 
-// Hitungan cicilan bertenor. Murni fungsi tanpa database, dipakai halaman Statistik dan asisten AI.
+// Hitungan cicilan bertenor. Murni fungsi tanpa database, dipakai halaman Transaksi, Statistik, dan asisten AI.
 
-export type InstallmentInput = {
+type InstallmentInput = {
   amount: number;
   totalMonths: number | null;
   paidCount: number;
@@ -11,7 +11,7 @@ export type InstallmentInput = {
   createdAt: Date;
 };
 
-export type InstallmentInfo = {
+type InstallmentInfo = {
   total: number;
   paidCount: number;
   remainingMonths: number;
@@ -50,7 +50,7 @@ export function installmentInfo(bill: InstallmentInput, month: string): Installm
   };
 }
 
-export type BillState = {
+type BillState = {
   /** Tanggal jatuh tempo di bulan ini (tanggal 31 menjadi 28-30 di bulan pendek). */
   due: number;
   plan: InstallmentInfo | null;
@@ -60,8 +60,18 @@ export type BillState = {
   overdue: boolean;
 };
 
+/** Satu tagihan siap tampil: isinya ditambah keadaannya bulan ini. */
+export type BillItem = { id: string; name: string; amount: number } & BillState;
+
+export const billItem = (bill: InstallmentInput & { id: string; name: string }, month: string, today: number): BillItem => ({
+  id: bill.id,
+  name: bill.name,
+  amount: bill.amount,
+  ...billState(bill, month, today),
+});
+
 /** Keadaan tagihan di bulan berjalan. `today` = tanggal hari ini (1-31, WIB). */
-export function billState(bill: InstallmentInput, month: string, today: number): BillState {
+function billState(bill: InstallmentInput, month: string, today: number): BillState {
   const [y, m] = month.split("-").map(Number);
   const due = Math.min(bill.dueDay, new Date(Date.UTC(y, m, 0)).getUTCDate());
   const plan = installmentInfo(bill, month);

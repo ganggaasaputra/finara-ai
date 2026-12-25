@@ -1,12 +1,13 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { AiBusyError } from "@/lib/ai/gemini";
 import { parseReceipt } from "@/lib/ai/receipt";
-import { AI_DAILY_LIMIT, aiLimitReached } from "@/lib/ai/usage";
-import { currentDate, wibNoon } from "@/lib/dates";
+import { AI_DAILY_LIMIT, takeAiQuota } from "@/lib/ai/usage";
+import { currentDate, slashDate, wibNoon } from "@/lib/dates";
+import { cashAccount, listSources } from "@/lib/finance/queries";
+import { refreshFinance } from "@/lib/finance/refresh";
 import { getT } from "@/lib/i18n/server";
 
 const MAX_BYTES = 4 * 1024 * 1024;
@@ -28,23 +29,26 @@ export async function scanReceipt(formData: FormData): Promise<ScanResult> {
 
   const db = getDb();
   try {
-    if (await aiLimitReached(db, user.id, "quickadd")) {
+    const [cash, sources, categories] = await Promise.all([
+      cashAccount(db, user.id),
+      listSources(db, user.id),
+      db.category.findMany({ where: { userId: user.id } }),
+    ]);
+    if (!cash) return { ok: false, message: t("Sumber dana tidak ditemukan. Muat ulang halaman.") };
+
+    const quota = await takeAiQuota(db, user.id, "quickadd", "[foto struk]");
+    if (!quota) {
       return { ok: false, message: t("Batas {limit} input AI per hari tercapai.", { limit: AI_DAILY_LIMIT.quickadd }) };
     }
 
-    const [account, categories] = await Promise.all([
-      db.account.findFirst({ where: { userId: user.id } }),
-      db.category.findMany({ where: { userId: user.id } }),
-    ]);
-    if (!account) return { ok: false, message: t("Dompet belum tersedia, muat ulang halaman.") };
-
-    // Hitung sebagai pemakaian AI sebelum memanggil Gemini.
-    await db.chatMessage.create({
-      data: { userId: user.id, role: "quickadd", content: "[foto struk]" },
-    });
-
     const base64 = Buffer.from(await file.arrayBuffer()).toString("base64");
-    const receipt = await parseReceipt(base64, file.type, categories, currentDate());
+    let receipt;
+    try {
+      receipt = await parseReceipt(base64, file.type, categories, currentDate(), sources);
+    } catch (e) {
+      await quota.refund();
+      throw e;
+    }
     if (!receipt) {
       return { ok: false, message: t("Struk tidak terbaca. Coba foto yang lebih jelas dan terang.") };
     }
@@ -52,7 +56,8 @@ export async function scanReceipt(formData: FormData): Promise<ScanResult> {
     await db.transaction.create({
       data: {
         userId: user.id,
-        accountId: account.id,
+        accountId: receipt.source?.id ?? cash.id,
+        method: receipt.method,
         categoryId: receipt.categoryId,
         type: "EXPENSE",
         amount: receipt.total,
@@ -61,15 +66,14 @@ export async function scanReceipt(formData: FormData): Promise<ScanResult> {
         source: "ai-receipt",
       },
     });
-    revalidatePath("/transactions");
-    revalidatePath("/dashboard");
-    revalidatePath("/spending");
+    refreshFinance();
+    const category = categories.find((c) => c.id === receipt.categoryId)?.name ?? "Tanpa kategori";
     return {
       ok: true,
       message: t("Dicatat: {merchant}, Rp {total} ({date}). Cek dan hapus jika salah.", {
-        merchant: receipt.merchant,
+        merchant: receipt.merchant || t(category),
         total: receipt.total.toLocaleString("id-ID"),
-        date: receipt.date,
+        date: slashDate(receipt.date),
       }),
     };
   } catch (e) {

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useTransition, type ReactNode } from "reac
 import { CheckIcon, WarnIcon } from "@/components/ui";
 import { useT } from "@/lib/i18n/provider";
 import type { ScanResult } from "./receipt-actions";
-import { shrink, toJpeg } from "./shrink-image";
+import { sendReceipt, shrink, toJpeg, unreadable } from "./receipt-photo";
 
 type Step = { name: "camera" } | { name: "reading"; image: string } | { name: "result"; image: string; result: ScanResult };
 
@@ -147,22 +147,13 @@ export function ReceiptScanner({
   function read(photo: Blob) {
     setStep({ name: "reading", image: URL.createObjectURL(photo) });
     start(async () => {
-      let result: ScanResult;
-      try {
-        const data = new FormData();
-        data.append("receipt", new File([photo], "struk.jpg", { type: "image/jpeg" }));
-        result = await scan(data);
-      } catch {
-        result = { ok: false, message: t("Foto gagal dikirim. Periksa koneksimu, lalu coba lagi.") };
-      }
+      const result = await sendReceipt(photo, scan, t);
       navigator.vibrate?.(result.ok ? 30 : [40, 60, 40]);
       setStep((now) => (now.name === "reading" ? { name: "result", image: now.image, result } : now));
     });
   }
 
-  function unreadable() {
-    setStep({ name: "result", image: "", result: { ok: false, message: t("Foto tidak bisa dibaca. Coba ambil ulang dengan cahaya yang cukup.") } });
-  }
+  const fail = () => setStep({ name: "result", image: "", result: unreadable(t) });
 
   async function shoot() {
     const v = video.current;
@@ -173,7 +164,7 @@ export function ReceiptScanner({
     try {
       read(await toJpeg(v, v.videoWidth, v.videoHeight));
     } catch {
-      unreadable();
+      fail();
     }
   }
 
@@ -184,7 +175,7 @@ export function ReceiptScanner({
     try {
       read(await shrink(file));
     } catch {
-      unreadable();
+      fail();
     }
   }
 
@@ -243,7 +234,7 @@ export function ReceiptScanner({
             {busy && <span aria-hidden="true" className="scan-flash pointer-events-none absolute inset-0 z-20 bg-white opacity-0" />}
 
             <header className="relative z-10 grid w-full grid-cols-[2.75rem_1fr_2.75rem] items-center">
-              <button type="button" onClick={hide} aria-label={t("Tutup")} className="grid h-11 w-11 place-items-center rounded-full bg-black/40 transition active:scale-90">
+              <button type="button" onClick={hide} aria-label={t("Tutup")} className="grid h-11 w-11 place-items-center rounded-full bg-black/35 backdrop-blur-md [box-shadow:inset_0_1px_0_rgb(255_255_255/0.35),inset_0_0_0_1px_rgb(255_255_255/0.12)] transition active:scale-90">
                 <CloseX />
               </button>
               <p className="text-center font-display text-base font-semibold">{t("Scan struk")}</p>
@@ -261,7 +252,7 @@ export function ReceiptScanner({
                   <button type="button" className="btn btn-primary" onClick={result.ok ? hide : restart}>
                     {result.ok ? t("Selesai") : t("Coba lagi")}
                   </button>
-                  <button type="button" className="btn border-white/60! text-white" onClick={result.ok ? restart : hide}>
+                  <button type="button" className="btn glass-clear text-white" onClick={result.ok ? restart : hide}>
                     {result.ok ? t("Scan struk lain") : t("Tutup")}
                   </button>
                   {result.ok && (
@@ -280,7 +271,7 @@ export function ReceiptScanner({
                   {t("Buka kamera HP")}
                   <input type="file" accept="image/*" capture="environment" onChange={(e) => pick(e.target)} className="sr-only" />
                 </label>
-                <label className="btn w-full cursor-pointer border-white/60! text-white focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-white">
+                <label className="btn glass-clear w-full cursor-pointer text-white focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-white">
                   {t("Pilih dari galeri")}
                   <input type="file" accept="image/*" onChange={(e) => pick(e.target)} className="sr-only" />
                 </label>
@@ -306,7 +297,7 @@ export function ReceiptScanner({
                 </div>
 
                 <div className={`relative z-10 mt-5 grid w-full max-w-xs grid-cols-3 items-center justify-items-center transition-opacity duration-200 ${busy ? "pointer-events-none opacity-0" : ""}`}>
-                  <label title={t("Pilih dari galeri")} className="grid h-12 w-12 cursor-pointer place-items-center rounded-full bg-white/15 transition focus-within:outline-2 focus-within:outline-white active:scale-90">
+                  <label title={t("Pilih dari galeri")} className="grid h-12 w-12 cursor-pointer place-items-center rounded-full glass-clear backdrop-blur-md transition focus-within:outline-2 focus-within:outline-white active:scale-90">
                     <Gallery />
                     <input type="file" accept="image/*" disabled={busy} aria-label={t("Pilih dari galeri")} onChange={(e) => pick(e.target)} className="sr-only" />
                   </label>

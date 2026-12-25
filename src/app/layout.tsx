@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Poppins } from "next/font/google";
+import { headers } from "next/headers";
 import { Splash } from "@/components/splash";
+import { LinkRescue } from "@/components/link-rescue";
+import { TouchLight } from "@/components/touch-light";
 import { I18nProvider } from "@/lib/i18n/provider";
 import { dictionaryFor, getI18n, getT } from "@/lib/i18n/server";
 import "./globals.css";
@@ -20,11 +23,15 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const { locale } = await getI18n();
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html lang={locale} suppressHydrationWarning className={`${poppins.variable} h-full antialiased`}>
       <head>
         {/* Pasang tema sebelum halaman tampil supaya tidak berkedip. Bawaan Light: hanya Dark kalau pengguna memilihnya (tersimpan), setelan sistem tidak dipakai. */}
+        {/* Browser menyembunyikan isi nonce setelah halaman dimuat, jadi perbedaannya dengan server memang wajar. */}
         <script
+          nonce={nonce}
+          suppressHydrationWarning
           dangerouslySetInnerHTML={{
             __html: `try{var t=localStorage.getItem("theme");if(t!=="dark")t="light";document.documentElement.dataset.theme=t}catch(e){}try{if(sessionStorage.getItem("splash"))document.documentElement.dataset.splash="off";else sessionStorage.setItem("splash","1")}catch(e){}`,
           }}
@@ -33,6 +40,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-dvh flex-col">
         <I18nProvider locale={locale} dict={dictionaryFor(locale)}>
           <Splash />
+          <TouchLight />
+          <LinkRescue />
           {children}
         </I18nProvider>
       </body>

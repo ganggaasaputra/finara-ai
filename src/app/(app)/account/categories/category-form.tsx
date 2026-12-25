@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "@/components/link";
-import { useId, useState } from "react";
-import { fieldBox, fieldInput, fieldLabel, SubmitButton } from "@/components/form";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { Field, fieldLabel, Segmented, SubmitButton } from "@/components/form";
 import { CategoryAvatar } from "@/components/ui";
-import { CATEGORY_COLORS, CATEGORY_EMOJIS } from "@/lib/finance/category-style";
+import { CATEGORY_COLORS, CATEGORY_EMOJI_GROUPS, CATEGORY_EMOJIS } from "@/lib/finance/category-style";
 import { useT } from "@/lib/i18n/provider";
 
 type Kind = "EXPENSE" | "INCOME";
@@ -14,6 +14,65 @@ type Props = {
   /** Terisi saat mengubah kategori yang sudah ada. Jenisnya tidak bisa diganti. */
   editing?: { id: string; name: string; kind: Kind; emoji: string; color: string };
 };
+
+/** Pilihan emoji per tema dalam kotak yang bisa digulir. Satu perhentian Tab, lalu tombol panah untuk berpindah. */
+function EmojiPicker({ value, onChange, labelledBy }: { value: string; onChange: (emoji: string) => void; labelledBy: string }) {
+  const t = useT();
+  const box = useRef<HTMLDivElement>(null);
+  const index = Math.max(0, CATEGORY_EMOJIS.indexOf(value));
+
+  // Saat mengubah kategori, pilihan yang tersimpan bisa berada jauh di bawah.
+  useEffect(() => {
+    const el = box.current;
+    const selected = el?.querySelector<HTMLElement>("[aria-checked=true]");
+    if (el && selected) el.scrollTop = selected.offsetTop - (el.clientHeight - selected.offsetHeight) / 2;
+  }, []);
+
+  function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const next = (index + step + CATEGORY_EMOJIS.length) % CATEGORY_EMOJIS.length;
+    onChange(CATEGORY_EMOJIS[next]);
+    e.currentTarget.querySelectorAll<HTMLElement>("[role=radio]")[next].focus();
+  }
+
+  return (
+    <div
+      ref={box}
+      role="radiogroup"
+      aria-labelledby={labelledBy}
+      onKeyDown={onKeyDown}
+      className="relative mt-2 flex max-h-72 flex-col gap-4 overflow-y-auto rounded-2xl border border-line p-3"
+    >
+      {CATEGORY_EMOJI_GROUPS.map((g) => (
+        <div key={g.label} role="group" aria-label={t(g.label)}>
+          <p aria-hidden="true" className="text-xs font-medium text-muted">
+            {t(g.label)}
+          </p>
+          <div className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(2.5rem,1fr))] gap-1.5">
+            {g.emojis.map((e) => (
+              <button
+                key={e}
+                type="button"
+                role="radio"
+                aria-checked={value === e}
+                aria-label={e}
+                tabIndex={CATEGORY_EMOJIS[index] === e ? 0 : -1}
+                onClick={() => onChange(e)}
+                className={`grid aspect-square place-items-center rounded-xl text-xl transition active:scale-90 ${
+                  value === e ? "bg-accent-soft ring-2 ring-accent" : "bg-paper"
+                }`}
+              >
+                {e}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 /** Form tambah atau ubah kategori kustom: nama, jenis, emoji, dan warna, dengan pratinjau langsung. */
 export function CategoryForm({ action, editing }: Props) {
@@ -39,61 +98,34 @@ export function CategoryForm({ action, editing }: Props) {
       </div>
 
       <div>
-        <label htmlFor={`${id}-name`} className={fieldLabel}>
-          {t("Nama kategori")}
-        </label>
-        <div className={fieldBox}>
-          <input
-            id={`${id}-name`}
-            name="name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            maxLength={24}
-            autoComplete="off"
-            placeholder={t("Misalnya Kopi atau Hewan Peliharaan")}
-            className={fieldInput}
-          />
-        </div>
+        <Field
+          id={`${id}-name`}
+          label={t("Nama kategori")}
+          name="name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          maxLength={24}
+          placeholder={t("Misalnya Kopi atau Hewan Peliharaan")}
+        />
       </div>
 
       {!editing && (
-        <div role="radiogroup" aria-label={t("Jenis")} className="grid grid-cols-2 gap-1 rounded-2xl bg-paper p-1 text-sm font-semibold">
-          {(["EXPENSE", "INCOME"] as const).map((k) => (
-            <button
-              key={k}
-              type="button"
-              role="radio"
-              aria-checked={kind === k}
-              onClick={() => setKind(k)}
-              className={`rounded-xl py-2.5 transition active:scale-95 ${kind === k ? "bg-accent text-accent-ink shadow" : "text-muted"}`}
-            >
-              {k === "EXPENSE" ? t("Pengeluaran") : t("Pemasukan")}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label={t("Jenis")}
+          value={kind}
+          onChange={setKind}
+          options={[
+            { value: "EXPENSE", text: t("Pengeluaran") },
+            { value: "INCOME", text: t("Pemasukan") },
+          ]}
+        />
       )}
 
       <div>
         <p className={fieldLabel} id={`${id}-emoji`}>
           {t("Ikon")}
         </p>
-        <div role="radiogroup" aria-labelledby={`${id}-emoji`} className="mt-2 grid grid-cols-8 gap-1.5">
-          {CATEGORY_EMOJIS.map((e) => (
-            <button
-              key={e}
-              type="button"
-              role="radio"
-              aria-checked={emoji === e}
-              aria-label={e}
-              onClick={() => setEmoji(e)}
-              className={`grid aspect-square place-items-center rounded-xl text-xl transition active:scale-90 ${
-                emoji === e ? "bg-accent-soft ring-2 ring-accent" : "bg-paper"
-              }`}
-            >
-              {e}
-            </button>
-          ))}
-        </div>
+        <EmojiPicker value={emoji} onChange={setEmoji} labelledBy={`${id}-emoji`} />
       </div>
 
       <div>
@@ -117,11 +149,11 @@ export function CategoryForm({ action, editing }: Props) {
         </div>
       </div>
 
-      <div className="flex gap-2">
-        <Link href="/account/categories" className="btn btn-quiet">
+      <div className="flex flex-wrap gap-2">
+        <Link href="/account/categories" className="btn btn-quiet flex-auto">
           {t("Batal")}
         </Link>
-        <SubmitButton disabled={!ready} className="flex-1">
+        <SubmitButton disabled={!ready} className="flex-[3_1_auto]">
           {editing ? t("Simpan perubahan") : t("Tambah kategori")}
         </SubmitButton>
       </div>

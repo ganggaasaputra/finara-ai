@@ -1,12 +1,14 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { CATEGORY_COLORS, CATEGORY_EMOJIS, MAX_CUSTOM_CATEGORIES, RESERVED_CATEGORY_NAMES } from "@/lib/finance/category-style";
 import { isDefaultCategory } from "@/lib/finance/queries";
+import { refreshFinance } from "@/lib/finance/refresh";
+import { setFlash } from "@/lib/flash";
 import { getT } from "@/lib/i18n/server";
 import { tr } from "@/lib/i18n/translate";
 
@@ -16,12 +18,10 @@ import { tr } from "@/lib/i18n/translate";
 const BASE = "/account/categories";
 
 /** Muat ulang halaman yang menampilkan kategori, lalu kembali ke daftar dengan pesan. */
-function done(result: { ok?: string; error?: string }, keep = ""): never {
-  for (const path of [BASE, "/dashboard", "/transactions", "/spending", "/pay"]) revalidatePath(path);
-  const query = result.error
-    ? [keep, `error=${encodeURIComponent(result.error)}`]
-    : [`ok=${encodeURIComponent(result.ok ?? "")}`];
-  redirect(`${BASE}?${query.filter(Boolean).join("&")}`);
+async function done(result: { ok?: string; error?: string }, keep = ""): Promise<never> {
+  refreshFinance(BASE);
+  setFlash(await cookies(), result);
+  redirect(result.error && keep ? `${BASE}?${keep}` : BASE);
 }
 
 const input = z.object({
@@ -78,7 +78,7 @@ export async function saveCategory(formData: FormData) {
       if (!existing || isDefaultCategory(existing.name)) {
         result = { error: t("Kategori tidak ditemukan.") };
       } else {
-        await db.category.update({ where: { id }, data: { name, emoji, color } });
+        await db.category.update({ where: { id, userId: user.id }, data: { name, emoji, color } });
         result = { ok: t("Kategori diperbarui.") };
       }
     } else {
@@ -94,7 +94,7 @@ export async function saveCategory(formData: FormData) {
     console.error("saveCategory error", e);
     result = { error: t("Kategori belum bisa disimpan. Coba lagi.") };
   }
-  done(result, keep);
+  await done(result, keep);
 }
 
 export async function deleteCategory(formData: FormData) {
@@ -111,12 +111,12 @@ export async function deleteCategory(formData: FormData) {
       result = { error: t("Kategori tidak ditemukan.") };
     } else {
       // Transaksinya tetap ada dan menjadi "Tanpa kategori"; budget kategori ini ikut terhapus.
-      await db.category.delete({ where: { id: parsed.data } });
+      await db.category.delete({ where: { id: parsed.data, userId: user.id } });
       result = { ok: t("Kategori dihapus. Transaksinya tetap ada tanpa kategori.") };
     }
   } catch (e) {
     console.error("deleteCategory error", e);
     result = { error: t("Kategori belum bisa dihapus. Coba lagi.") };
   }
-  done(result);
+  await done(result);
 }
