@@ -21,6 +21,10 @@
 
 > **In English:** Finara AI is an AI-powered personal finance web app. Log transactions in plain language, scan receipts, set budgets, track bills, and ask questions about your own spending. Built with Next.js, Supabase, Prisma, and Google Gemini, with a responsive Liquid Glass interface in Indonesian and English.
 
+<p align="center">
+  <img src="docs/tampilan/desktop-dan-hp.webp" alt="Beranda Finara AI di desktop dan di HP" width="900">
+</p>
+
 ## Daftar isi
 
 - [Tentang proyek](#tentang-proyek)
@@ -125,6 +129,18 @@ Jika model utama penuh atau kuotanya habis, permintaan dialihkan ke model Gemini
 
 Temanya **Liquid Glass**: latar bercahaya lembut, kartu tembus pandang, serta menu dan dialog dari kaca buram. Warna, bahan kaca, dan kurva geraknya didefinisikan sebagai token di `src/app/globals.css`, jadi mode terang dan gelap memakai komponen yang sama.
 
+| Beranda | Catat transaksi | Riwayat |
+| :---: | :---: | :---: |
+| <img src="docs/tampilan/beranda.webp" alt="Beranda: sisa bulan ini, pengeluaran 7 hari, pengingat tagihan, dan sorotan" width="230"> | <img src="docs/tampilan/catat.webp" alt="Catat transaksi dengan kalimat atau scan struk" width="230"> | <img src="docs/tampilan/riwayat.webp" alt="Riwayat transaksi lengkap dengan cara bayar dan logo sumber dananya" width="230"> |
+| **Statistik** | **Sumber dana** | **Tanya AI** |
+| <img src="docs/tampilan/statistik.webp" alt="Statistik pengeluaran per minggu dan per kategori" width="230"> | <img src="docs/tampilan/sumber-dana.webp" alt="Daftar bank, dompet digital, dan kartu dengan pengeluaran bulan ini" width="230"> | <img src="docs/tampilan/tanya-ai.webp" alt="Tanya AI menjawab pertanyaan dari data transaksi sendiri" width="230"> |
+
+<p align="center">
+  <img src="docs/tampilan/mode-gelap.webp" alt="Mode gelap: Statistik di desktop dan Tanya AI di HP" width="900">
+</p>
+
+Semua gambar memakai data contoh. Jawaban di Tanya AI adalah jawaban asli dari Gemini.
+
 - **Responsif.** Diperiksa pada lebar 320, 360, 390, 768, dan 1280 piksel. HP memakai menu bawah, layar lebar memakai menu di atas.
 - **Halus tanpa membebani HP.** Halaman berganti dengan View Transitions, dan efek blur hanya dipakai pada lapisan yang benar-benar dilewati isi halaman.
 - **Bisa dipakai semua orang.** Kontras teks mengikuti batas WCAG AA dan fokus keyboard selalu terlihat. Animasi dan efek tembus pandang dikurangi bila perangkat memintanya.
@@ -222,6 +238,7 @@ Login dengan Google diatur terpisah di **Supabase > Authentication > Providers**
 ## Struktur folder
 
 ```text
+docs/tampilan/            Gambar aplikasi untuk README
 prisma/schema.prisma      Skema database
 public/                   Logo aplikasi, serta logo bank, dompet digital, dan kartu
 scripts/                  Pemeriksa terjemahan dan pembuat ikon
@@ -258,7 +275,7 @@ vercel.json               Lokasi server dan jadwal pengingat
 - **Data sumber dana dibatasi.** Hanya nama, jenis, dan 4 angka terakhir kartu yang disimpan. Nomor rekening, nomor kartu lengkap, dan CVC tidak pernah diminta.
 - **Akses Google Drive minimal.** Aplikasi hanya bisa membuka berkas yang dibuatnya sendiri, dan token disimpan terenkripsi (AES-GCM).
 - **Kunci rahasia hanya ada di server.**
-- **Pemakaian AI dibatasi per pengguna** supaya kuota tidak habis: 30 pesan chat, 50 pencatatan lewat kalimat dan scan struk, serta 20 terjemahan isi chat per hari.
+- **Pemakaian AI dibatasi per pengguna** supaya kuota tidak habis: 30 pesan chat, 50 pencatatan lewat kalimat dan scan struk, 60 saran kategori, serta 20 terjemahan isi chat per hari.
 
 Kalimat, foto struk, dan pertanyaan yang memakai fitur AI dikirim ke Google Gemini untuk diproses.
 
@@ -292,4 +309,4 @@ Pengingat tagihan dijadwalkan di `vercel.json` setiap 00.00 UTC (07.00 WIB). Di 
 
 Kode ini dibagikan sebagai portofolio dan belum memakai lisensi terbuka. Silakan membaca dan mempelajarinya. Untuk memakai ulang atau menyebarkannya, minta izin dulu kepada pemilik repo.
 
-Logo bank, dompet digital, dan jaringan kartu di `public/brands` adalah milik perusahaannya masing-masing. Logo itu hanya dipakai untuk menandai sumber dana, bukan tanda kerja sama.
+Logo bank, dompet digital, dan jaringan kartu di `public/brands` dan di gambar tampilan adalah milik perusahaannya masing-masing. Logo itu hanya dipakai untuk menandai sumber dana, bukan tanda kerja sama.
