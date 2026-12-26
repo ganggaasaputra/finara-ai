@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "id.finara.app",
+      "sha256_cert_fingerprints": [
+        "78:31:B5:06:2F:9B:1C:C8:9F:FE:F5:FF:57:C0:DE:09:C0:ED:7C:35:83:75:EB:97:23:0F:D0:67:BB:78:2D:0C"
+      ]
+    }
+  }
+]
