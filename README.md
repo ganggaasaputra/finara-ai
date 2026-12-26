@@ -82,6 +82,7 @@ Proyek ini dibuat untuk pemakaian pribadi dan portofolio.
 - Ekspor CSV serta cadangan dan pemulihan lewat Google Drive.
 - Bahasa Indonesia dan Inggris, termasuk jawaban AI dan isi chat sebelumnya.
 - Mode terang dan gelap.
+- Bisa dipasang di HP seperti aplikasi, dengan ikon sendiri dan layar penuh. Tetap butuh internet untuk dipakai.
 
 ## Teknologi
 
@@ -240,7 +241,7 @@ Login dengan Google diatur terpisah di **Supabase > Authentication > Providers**
 ```text
 docs/tampilan/            Gambar aplikasi untuk README
 prisma/schema.prisma      Skema database
-public/                   Logo aplikasi, serta logo bank, dompet digital, dan kartu
+public/                   Logo dan ikon aplikasi, logo sumber dana, dan halaman tanpa koneksi
 scripts/                  Pemeriksa terjemahan dan pembuat ikon
 src/
   app/
@@ -254,6 +255,7 @@ src/
     api/                  Chat dan terjemahannya, ekspor CSV, Google Drive, dan jadwal pengingat
     onboarding, signup,   Perkenalan, daftar, pengaturan awal, masuk,
     setup, login, pin…    dan kunci PIN
+    manifest.ts           Identitas aplikasi saat dipasang di HP
     globals.css           Tema: warna, bahan kaca, dan gerak
   components/             Komponen yang dipakai bersama
   lib/
@@ -270,6 +272,7 @@ vercel.json               Lokasi server dan jadwal pengingat
 - **Data terpisah per pengguna.** ID pengguna selalu diambil dari sesi login, tidak pernah dari input browser atau jawaban AI.
 - **Akses langsung ke tabel ditutup.** RLS aktif tanpa policy. Prisma melewati RLS, jadi setiap query wajib menyaring `userId`.
 - **Skrip asing ditolak browser.** Setiap halaman dikirim dengan Content-Security-Policy yang memakai kode acak baru (nonce), ditambah header pelindung lain di `next.config.ts`.
+- **Data keuangan tidak ditinggal di HP.** Service worker hanya menyimpan halaman "tidak ada koneksi", bukan isi halaman lain.
 - **Sesi tidak bisa dibaca JavaScript.** Cookie-nya `HttpOnly`, `Secure`, dan `SameSite=Lax`. Aksi yang dikirim dari situs lain ditolak.
 - **PIN tidak disimpan apa adanya.** Yang tersimpan hanya hash PBKDF2 beserta salt. Mengubah PIN atau password harus memasukkan PIN yang sekarang. Setelah 5 kali salah, percobaan ditolak selama 15 menit.
 - **Data sumber dana dibatasi.** Hanya nama, jenis, dan 4 angka terakhir kartu yang disimpan. Nomor rekening, nomor kartu lengkap, dan CVC tidak pernah diminta.

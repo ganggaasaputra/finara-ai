@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Poppins } from "next/font/google";
 import { headers } from "next/headers";
+import { InstalledApp } from "@/components/installed-app";
 import { Splash } from "@/components/splash";
 import { LinkRescue } from "@/components/link-rescue";
 import { TouchLight } from "@/components/touch-light";
@@ -42,6 +43,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <Splash />
           <TouchLight />
           <LinkRescue />
+          <InstalledApp />
           {children}
         </I18nProvider>
       </body>

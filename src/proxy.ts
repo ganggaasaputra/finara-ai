@@ -18,6 +18,8 @@ function contentSecurityPolicy(nonce: string) {
     "img-src 'self' blob: data:",
     "font-src 'self'",
     `connect-src 'self'${DEV ? " ws: wss:" : ""}`,
+    // public/sw.js, untuk halaman "tidak ada koneksi".
+    "worker-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
     // Tombol Google berpindah lewat Supabase ke halaman masuk Google.
@@ -85,6 +87,9 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
+// Yang dilewati hanya berkas statis. Empat yang ditulis lengkap dibaca browser dan Android tanpa sesi login.
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|manifest\\.webmanifest$|sw\\.js$|offline\\.html$|\\.well-known/assetlinks\\.json$|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+  ],
 };
