@@ -10,9 +10,5 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function VerificationPage() {
   await requireUser();
-  return (
-    <main className="flex flex-1 flex-col">
-      <VerificationFlow />
-    </main>
-  );
+  return <VerificationFlow />;
 }

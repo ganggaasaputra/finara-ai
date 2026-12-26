@@ -116,7 +116,6 @@ export default async function SpendingPage({
                 title: row.note || t(row.category?.name ?? tr("Tanpa kategori")),
                 category: row.category?.name ?? "Tanpa kategori",
                 emoji: row.category?.emoji ?? null,
-                color: row.category?.color ?? null,
                 at: row.occurredAt,
                 amount: row.amount,
                 income: row.type === "INCOME",

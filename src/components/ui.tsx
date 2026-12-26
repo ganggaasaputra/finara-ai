@@ -38,6 +38,7 @@ export const PlusIcon = (p: P) => <Bi name="plus" {...p} />;
 export const CameraIcon = (p: P) => <Bi name="camera" {...p} />;
 export const ChevronIcon = (p: P) => <Bi name="chevron" {...p} />;
 export const MoonIcon = (p: P) => <Bi name="moon" {...p} />;
+export const SunIcon = (p: P) => <Bi name="sun" {...p} />;
 export const EyeIcon = (p: P) => <Bi name="eye" {...p} />;
 export const EyeOffIcon = (p: P) => <Bi name="eyeOff" {...p} />;
 export const CheckIcon = (p: P) => <Bi name="check" {...p} />;
@@ -108,12 +109,12 @@ const SavingIcon = (p: P) => (
   </Svg>
 );
 
-/** Ikon dan warna lingkaran tiap jenis transaksi, dipakai di Beranda, Transaksi, dan Statistik. */
+/** Ikon tiap jenis transaksi dan warnanya, dipakai di Beranda, Transaksi, dan Statistik. */
 export const TX_KINDS = {
-  keluar: { Icon: SpendIcon, tone: "bg-[#eaebff] text-[#304ffe] dark:bg-[#1e2969] dark:text-[#8c9eff]" },
-  masuk: { Icon: IncomeIcon, tone: "bg-[#e8f5e9] text-[#388e3d] dark:bg-[#284a2a] dark:text-[#66bb6a]" },
-  tagihan: { Icon: BillIcon, tone: "bg-[#fff6d1] text-[#c77700] dark:bg-[#5c551c] dark:text-[#ff9800]" },
-  tabungan: { Icon: SavingIcon, tone: "bg-[#fdebd9] text-[#c75b00] dark:bg-[#66400c] dark:text-[#ff9100]" },
+  keluar: { Icon: SpendIcon, tone: "text-[#304ffe] dark:text-[#8c9eff]" },
+  masuk: { Icon: IncomeIcon, tone: "text-[#388e3d] dark:text-[#66bb6a]" },
+  tagihan: { Icon: BillIcon, tone: "text-[#c77700] dark:text-[#ff9800]" },
+  tabungan: { Icon: SavingIcon, tone: "text-[#c75b00] dark:text-[#ff9100]" },
 };
 
 /** Notifikasi sesuai design system: error, sukses, peringatan, atau info. */
@@ -126,16 +127,6 @@ export function Alert({ tone, children }: { tone: "error" | "success" | "warning
     </p>
   );
 }
-
-/** Warna lingkaran kategori, dipilih stabil dari nama supaya kategori yang sama selalu sewarna. */
-const TONES = [
-  "bg-[#e8ecff] dark:bg-[#1e2858]",
-  "bg-[#dcf5ec] dark:bg-[#123b34]",
-  "bg-[#fdebd9] dark:bg-[#40280f]",
-  "bg-[#fde4ef] dark:bg-[#401a30]",
-  "bg-[#dff1fb] dark:bg-[#0f3246]",
-  "bg-[#f4e6fd] dark:bg-[#33194a]",
-];
 
 /**
  * Nominal besar yang selalu satu baris: hurufnya mengecil mengikuti lebar kotak, jadi angka panjang tidak terpotong
@@ -150,16 +141,11 @@ export function FitLine({ text, children }: { text: string; children?: React.Rea
   );
 }
 
-/** Lingkaran emoji kategori. Warnanya pilihan pengguna untuk kategori kustom, atau ditentukan dari nama. */
-export function CategoryAvatar({ name, size = 40, emoji, color }: { name: string; size?: number; emoji?: string | null; color?: string | null }) {
-  let h = 0;
-  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+/** Emoji kategori di awal sebuah baris, tanpa latar. */
+export function CategoryIcon({ name, emoji }: { name: string; emoji?: string | null }) {
   return (
-    <span
-      aria-hidden="true"
-      style={{ width: size, height: size, fontSize: size * 0.5, background: color ?? undefined }}
-      className={`grid shrink-0 place-items-center rounded-full leading-none ${color ? "" : TONES[h % TONES.length]}`}
-    >
+    // Lebarnya tetap, karena lebar emoji berbeda di tiap perangkat dan judul barisnya harus sejajar.
+    <span aria-hidden="true" className="grid w-9 shrink-0 place-items-center text-[1.625rem] leading-none">
       {categoryEmoji(name, emoji)}
     </span>
   );

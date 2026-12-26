@@ -60,7 +60,7 @@ Proyek ini dibuat untuk pemakaian pribadi dan portofolio.
 - **Scan struk.** Di HP, kamera terbuka langsung dari tombol tengah. Di desktop, pilih berkas fotonya. Total, tanggal, dan kategorinya dibaca oleh Gemini.
 - **Form manual** dengan saran kategori dari AI.
 - **Sumber dana.** Pilih tunai, bank, dompet digital, atau kartu saat mencatat. Riwayat menunjukkan cara bayarnya, misalnya QRIS GoPay atau Transfer BCA, lengkap dengan logonya.
-- **Kategori** dengan emoji. Bisa menambah kategori sendiri, lengkap dengan emoji dan warna pilihan.
+- **Kategori** dengan emoji. Bisa menambah kategori sendiri, lengkap dengan emoji pilihan.
 
 ### Perencanaan
 
@@ -216,7 +216,7 @@ Buka [http://localhost:3000](http://localhost:3000), lalu daftar akun.
 | `EMAIL_FROM` | Tidak | Alamat pengirim email |
 | `APP_URL` | Tidak | Alamat aplikasi untuk tombol di dalam email |
 | `CRON_SECRET` | Tidak | Kunci untuk `/api/cron/reminders`. Wajib kalau pengingat email dipakai |
-| `GOOGLE_CLIENT_ID` | Tidak | Cadangan ke Google Drive |
+| `GOOGLE_CLIENT_ID` | Tidak | Cadangan ke Google Drive. Aktifkan juga Google Drive API di project Google Cloud yang sama |
 | `GOOGLE_CLIENT_SECRET` | Tidak | Cadangan ke Google Drive |
 
 Login dengan Google diatur terpisah di **Supabase > Authentication > Providers**.
@@ -271,7 +271,7 @@ vercel.json               Lokasi server dan jadwal pengingat
 - **Akses langsung ke tabel ditutup.** RLS aktif tanpa policy. Prisma melewati RLS, jadi setiap query wajib menyaring `userId`.
 - **Skrip asing ditolak browser.** Setiap halaman dikirim dengan Content-Security-Policy yang memakai kode acak baru (nonce), ditambah header pelindung lain di `next.config.ts`.
 - **Sesi tidak bisa dibaca JavaScript.** Cookie-nya `HttpOnly`, `Secure`, dan `SameSite=Lax`. Aksi yang dikirim dari situs lain ditolak.
-- **PIN tidak disimpan apa adanya.** Yang tersimpan hanya hash PBKDF2 beserta salt. Setelah 5 kali salah, percobaan ditolak selama 15 menit.
+- **PIN tidak disimpan apa adanya.** Yang tersimpan hanya hash PBKDF2 beserta salt. Mengubah PIN atau password harus memasukkan PIN yang sekarang. Setelah 5 kali salah, percobaan ditolak selama 15 menit.
 - **Data sumber dana dibatasi.** Hanya nama, jenis, dan 4 angka terakhir kartu yang disimpan. Nomor rekening, nomor kartu lengkap, dan CVC tidak pernah diminta.
 - **Akses Google Drive minimal.** Aplikasi hanya bisa membuka berkas yang dibuatnya sendiri, dan token disimpan terenkripsi (AES-GCM).
 - **Kunci rahasia hanya ada di server.**

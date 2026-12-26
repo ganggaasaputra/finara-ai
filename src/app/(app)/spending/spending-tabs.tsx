@@ -25,9 +25,7 @@ export function SpendingTabs({ tab: current, month }: { tab: Tab; month: string 
               active ? "font-semibold text-accent" : "text-muted hover:text-ink"
             }`}
           >
-            <span className={`grid h-10 w-10 place-items-center rounded-full transition-[scale] duration-300 ${tone} ${active ? "scale-110" : ""}`}>
-              <Icon width={22} height={22} />
-            </span>
+            <Icon width={28} height={28} className={`shrink-0 transition-[scale] duration-300 ${tone} ${active ? "scale-110" : ""}`} />
             {t(label)}
           </Link>
         );

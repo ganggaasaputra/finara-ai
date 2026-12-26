@@ -1,7 +1,11 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { getDb } from "@/lib/db";
-import { checkUnlock, signUnlock } from "@/lib/pin-crypto";
+import type { T } from "@/lib/i18n/translate";
+import { checkUnlock, hashPin, signUnlock } from "@/lib/pin-crypto";
 
+const MAX_ATTEMPTS = 5;
+const WAIT_MS = 15 * 60 * 1000;
 const COOKIE = "unlocked";
 const UNLOCK_MS = 60 * 60 * 1000;
 const RECOVERY_COOKIE = "recovery";
@@ -36,12 +40,53 @@ export async function clearUnlock() {
   (await cookies()).delete(COOKIE);
 }
 
+/** Nilainya datang dari browser, jadi jenisnya ikut diperiksa. */
+export const isPin = (pin: unknown): pin is string => typeof pin === "string" && /^\d{4}$/.test(pin);
+
+const waitMessage = (t: T, until: Date) =>
+  t("Terlalu banyak percobaan salah. Coba lagi dalam {minutes} menit.", { minutes: Math.max(1, Math.ceil((until.getTime() - Date.now()) / 60000)) });
+
+/**
+ * Cocokkan PIN yang diketik dengan yang tersimpan. Membuka kunci, mengubah PIN, dan mengubah password sama-sama lewat
+ * sini, jadi batas percobaannya dihitung bersama. `hash` berarti cocok; null berarti user belum punya PIN.
+ */
+export async function matchPin(userId: string, pin: unknown, t: T): Promise<{ hash: string } | { error: string } | null> {
+  if (!isPin(pin)) return { error: t("PIN harus 4 angka.") };
+
+  const db = getDb();
+  const where = { userId };
+  // Masa jeda sudah lewat: hitungan mulai lagi dari nol.
+  await db.pin.updateMany({ where: { ...where, lockedUntil: { lte: new Date() } }, data: { attempts: 0, lockedUntil: null } });
+  if (!(await db.pin.findUnique({ where }))) return null;
+
+  // Percobaan dihitung SEBELUM PIN diperiksa, supaya permintaan serentak tidak bisa melewati batas.
+  const record = await db.pin.update({ where, data: { attempts: { increment: 1 } } });
+  const lockedUntil = record.lockedUntil ?? new Date(Date.now() + WAIT_MS);
+  if (record.lockedUntil || record.attempts > MAX_ATTEMPTS) {
+    await db.pin.update({ where, data: { lockedUntil } });
+    return { error: waitMessage(t, lockedUntil) };
+  }
+
+  if ((await hashPin(pin, record.salt)) !== record.hash) {
+    const left = MAX_ATTEMPTS - record.attempts;
+    if (left > 0) return { error: t("PIN salah. Sisa {left} percobaan.", { left }) };
+    await db.pin.update({ where, data: { lockedUntil } });
+    return { error: waitMessage(t, lockedUntil) };
+  }
+
+  await db.pin.update({ where, data: { attempts: 0, resetFrom: null } });
+  return { hash: record.hash };
+}
+
 // Lupa password sekaligus belum memasukkan PIN: link di email sudah membuktikan pemiliknya, jadi password boleh
 // diganti tanpa PIN. Buktinya ditandatangani dengan hash PIN, supaya tidak bisa dikarang di browser.
 const recoveryOf = (userId: string) => `recovery:${userId}`;
 
 const pinHashOf = async (userId: string) =>
   (await getDb().pin.findUnique({ where: { userId }, select: { hash: true } }))?.hash;
+
+/** True bila user sudah membuat PIN. Judul dan isi halaman sama-sama menanyakannya; cache() membuat kuerinya cukup sekali. */
+export const hasPin = cache(async (userId: string) => (await pinHashOf(userId)) !== undefined);
 
 /** Dipanggil setelah link "lupa password" dari email terbukti sah. Berlaku 15 menit di browser ini. */
 export async function grantRecovery(userId: string) {

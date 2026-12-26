@@ -155,9 +155,7 @@ export function ProfileEditor({ email, image, filled, initial, save }: Props) {
       <form ref={form} onSubmit={submit} noValidate className="flex min-w-0 flex-col gap-4 md:gap-6">
         {!filled && !editing ? (
           <section className="card flex flex-col items-center px-6 py-8 text-center">
-            <span aria-hidden="true" className="grid h-14 w-14 place-items-center rounded-full bg-accent-soft text-accent">
-              <UserIcon width={26} height={26} />
-            </span>
+            <UserIcon width={40} height={40} className="text-accent" />
             <h2 className="mt-4 font-display text-lg font-semibold">{t("Data dirimu belum lengkap")}</h2>
             <p className="mt-1.5 max-w-xs text-balance text-sm text-muted">{t("Isi username, tanggal lahir, dan alamatmu. Semuanya bisa diubah kapan saja.")}</p>
             <button type="button" onClick={() => open("all")} className="btn btn-primary mt-6 w-full sm:w-auto sm:px-8">
@@ -257,15 +255,13 @@ export function ProfileEditor({ email, image, filled, initial, save }: Props) {
   );
 }
 
-type PartCardProps = { part: Part; title: string; Icon: ComponentType<{ width: number; height: number }>; action: ReactNode; note: ReactNode; children: ReactNode };
+type PartCardProps = { part: Part; title: string; Icon: ComponentType<{ width: number; height: number; className?: string }>; action: ReactNode; note: ReactNode; children: ReactNode };
 
 function PartCard({ part, title, Icon, action, note, children }: PartCardProps) {
   return (
     <section aria-labelledby={`judul-${part}`} className="card scroll-mb-28 scroll-mt-4 p-5 md:scroll-mb-6 md:scroll-mt-24 md:p-6">
       <header className="flex min-h-10 items-center gap-3">
-        <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
-          <Icon width={20} height={20} />
-        </span>
+        <Icon width={24} height={24} className="shrink-0 text-accent" />
         <h2 id={`judul-${part}`} tabIndex={-1} className="flex-1 font-display text-base font-semibold outline-none!">
           {title}
         </h2>

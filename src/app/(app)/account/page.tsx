@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { emailConfigured } from "@/lib/email";
 import { driveConfigured } from "@/lib/google-drive";
+import { hasPin } from "@/lib/pin-lock";
 import { version } from "../../../../package.json";
 import { signOut } from "../../login/actions";
 import { Avatar } from "./avatar";
@@ -21,10 +22,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("Profil") };
 }
 
-// Latar ikon tetap terang di kedua mode, seperti template.
 const LINKS = [
-  { href: "/account/profile", label: tr("Data diri"), Icon: UserIcon, tone: "bg-[#eaebff] text-[#304ffe] dark:bg-[#1e2969] dark:text-[#8c9eff]" },
-  { href: "/account/categories", label: tr("Kategori kustom"), Icon: TagIcon, tone: "bg-[#e8f5e9] text-[#2e7d32] dark:bg-[#284a2a] dark:text-[#66bb6a]" },
+  { href: "/account/profile", label: tr("Data diri"), Icon: UserIcon, tone: "text-[#304ffe] dark:text-[#8c9eff]" },
+  { href: "/account/categories", label: tr("Kategori kustom"), Icon: TagIcon, tone: "text-[#2e7d32] dark:text-[#66bb6a]" },
 ];
 
 const FOOTER_LINKS = [
@@ -33,12 +33,11 @@ const FOOTER_LINKS = [
   { href: "/account/faq", label: tr("Bantuan") },
 ];
 
-const badge = "grid h-10 w-10 place-items-center rounded-full";
-
 /** Hasil dari alur sambung Google Drive, dikirim lewat ?drive= oleh route callback. */
 const DRIVE_NOTICES = {
   connected: { tone: "success", text: tr("Google Drive tersambung. Tekan Backup sekarang untuk menyimpan data.") },
   denied: { tone: "warning", text: tr("Izin Google Drive tidak diberikan, jadi belum tersambung.") },
+  unticked: { tone: "warning", text: tr("Izin Google Drive belum dicentang. Sambungkan lagi, lalu centang izinnya di halaman Google.") },
   failed: { tone: "error", text: tr("Belum bisa menyambungkan Google Drive. Coba lagi.") },
   unavailable: { tone: "error", text: tr("Backup ke Google Drive belum diaktifkan di server ini.") },
 } as const;
@@ -49,11 +48,12 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const { drive } = await searchParams;
   const notice = drive && drive in DRIVE_NOTICES ? DRIVE_NOTICES[drive as keyof typeof DRIVE_NOTICES] : null;
   const db = getDb();
-  const [avatar, profile, reminder, driveLink] = await Promise.all([
+  const [avatar, profile, reminder, driveLink, pinCreated] = await Promise.all([
     db.avatar.findUnique({ where: { userId: user.id } }),
     db.profile.findUnique({ where: { userId: user.id }, select: { username: true } }),
     db.reminderPref.findUnique({ where: { userId: user.id }, select: { emailBills: true, budgetAlerts: true } }),
     db.driveLink.findUnique({ where: { userId: user.id }, select: { googleEmail: true, lastBackupAt: true } }),
+    hasPin(user.id),
   ]);
 
   return (
@@ -87,10 +87,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           <ul className="card divide-y divide-line px-4">
             {LINKS.map(({ href, label, Icon, tone }) => (
               <li key={href}>
-                <Link href={href} className="flex items-center gap-3 py-3">
-                  <span className={`${badge} ${tone}`}>
-                    <Icon width={20} height={20} />
-                  </span>
+                <Link href={href} className="flex items-center gap-2.5 px-1 py-4">
+                  <Icon width={20} height={20} className={`shrink-0 ${tone}`} />
                   <span className="text-sm font-medium">{t(label)}</span>
                   <ChevronIcon width={16} height={16} className="ml-auto shrink-0 text-muted" />
                 </Link>
@@ -108,7 +106,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         </div>
 
         <div className="flex flex-col gap-4 md:col-start-1 md:row-start-2 md:gap-5">
-          <SecuritySection />
+          <SecuritySection hasPin={pinCreated} />
 
           <footer className="card flex flex-col items-center gap-2 px-4 py-4">
             <p className="text-xs text-muted">{t("Finara AI v{version}", { version })}</p>

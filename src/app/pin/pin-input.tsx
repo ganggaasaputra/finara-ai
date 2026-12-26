@@ -20,7 +20,7 @@ type Props = {
 export function PinInput({ value, onChange, status = "idle", ref }: Props) {
   const t = useT();
   return (
-    <div className="group flex flex-col items-center gap-3">
+    <div className="group flex flex-col items-center gap-3 md:items-start">
       <div className="relative">
         <div className={`flex gap-3 ${status === "error" ? "pin-shake" : ""}`} aria-hidden="true">
           {Array.from({ length: PIN_LENGTH }, (_, i) => {
@@ -29,7 +29,7 @@ export function PinInput({ value, onChange, status = "idle", ref }: Props) {
               <span
                 key={i}
                 style={status === "ok" ? { animationDelay: `${i * 90}ms` } : undefined}
-                className={`grid h-14 w-14 place-items-center rounded-2xl border transition duration-200 ${
+                className={`grid h-14 w-14 place-items-center rounded-2xl border transition duration-200 lg:h-16 lg:w-16 ${
                   status === "ok"
                     ? "pin-hop border-gain bg-gain-soft text-gain"
                     : status === "error"

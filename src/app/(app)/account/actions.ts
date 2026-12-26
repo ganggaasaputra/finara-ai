@@ -5,7 +5,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { getDb, type Db } from "@/lib/db";
 import { buildBackupJson } from "@/lib/finance/export";
-import { decryptToken, downloadBackup, findLatestBackup, refreshAccessToken, revokeToken, uploadBackup } from "@/lib/google-drive";
+import { decryptToken, downloadBackup, findLatestBackup, refreshAccessToken, revokeToken, uploadBackup, type DriveProblem } from "@/lib/google-drive";
 import { refreshFinance } from "@/lib/finance/refresh";
 import { parseBackup, restoreBackup, totalCount, type RestoreCounts } from "@/lib/finance/restore";
 import type { T } from "@/lib/i18n/translate";
@@ -65,19 +65,37 @@ export async function saveAvatar(image: string): Promise<{ error?: string }> {
   return {};
 }
 
-/** Izin untuk membuka Drive pengguna. Sambungan yang izinnya sudah dicabut dihapus, karena tidak berguna lagi. */
+/** Pesan saat Google menolak. Sambungan tanpa izin yang berlaku dihapus, supaya pengguna bisa langsung menyambungkan lagi. */
+async function driveError(db: Db, userId: string, problem: DriveProblem, t: T, otherwise: string): Promise<{ error: string }> {
+  if (problem === "expired" || problem === "noPermission") {
+    await db.driveLink.deleteMany({ where: { userId } });
+    revalidatePath("/account");
+  }
+  switch (problem) {
+    case "expired":
+      return { error: t("Izin Google Drive sudah tidak berlaku. Sambungkan lagi.") };
+    case "noPermission":
+      return { error: t("Izin Google Drive belum dicentang. Sambungkan lagi, lalu centang izinnya di halaman Google.") };
+    case "apiDisabled":
+      return { error: t("Google Drive API belum aktif di Google Cloud. Aktifkan dulu, lalu coba lagi.") };
+    case "storageFull":
+      return { error: t("Penyimpanan Google Drive penuh. Kosongkan sedikit, lalu coba lagi.") };
+    case "notFound":
+      return { error: t("File backup tidak ditemukan di Google Drive. Buat backup baru.") };
+    case "unavailable":
+      return { error: otherwise };
+  }
+}
+
+/** Izin untuk membuka Drive pengguna. */
 async function openDrive(db: Db, userId: string, t: T): Promise<{ error: string } | { error?: undefined; accessToken: string; fileId: string | null }> {
   const link = await db.driveLink.findUnique({ where: { userId } });
   if (!link) return { error: t("Google Drive belum tersambung.") };
 
   const refreshToken = await decryptToken(link.refreshToken);
-  const access = refreshToken ? await refreshAccessToken(refreshToken) : ({ ok: false, revoked: true } as const);
+  const access = refreshToken ? await refreshAccessToken(refreshToken) : ({ ok: false, problem: "expired" } as const);
   if (access.ok) return { accessToken: access.accessToken, fileId: link.fileId };
-  if (!access.revoked) return { error: t("Tidak bisa menghubungi Google. Coba lagi.") };
-
-  await db.driveLink.delete({ where: { userId } });
-  revalidatePath("/account");
-  return { error: t("Izin Google Drive sudah tidak berlaku. Sambungkan lagi.") };
+  return driveError(db, userId, access.problem, t, t("Tidak bisa menghubungi Google. Coba lagi."));
 }
 
 /** Simpan backup data keuangan ke Google Drive pengguna. Memperbarui file yang sama setiap kali. */
@@ -90,10 +108,7 @@ export async function backupToDrive(): Promise<{ error?: string; at?: string }> 
     if (drive.error !== undefined) return { error: drive.error };
 
     const result = await uploadBackup(drive.accessToken, drive.fileId, await buildBackupJson(db, user.id));
-    if (!result.ok) {
-      console.error("backupToDrive upload error", result.error);
-      return { error: t("Backup belum berhasil. Coba lagi.") };
-    }
+    if (!result.ok) return await driveError(db, user.id, result.problem, t, t("Backup belum berhasil. Coba lagi."));
     const at = new Date();
     await db.driveLink.update({ where: { userId: user.id }, data: { fileId: result.fileId, lastBackupAt: at } });
     revalidatePath("/account");
@@ -132,20 +147,19 @@ async function runDriveRestore(db: Db, userId: string, t: T, dryRun: boolean): P
   const drive = await openDrive(db, userId, t);
   if (drive.error !== undefined) return { error: drive.error };
 
+  const unreadable = t("Tidak bisa membaca backup dari Google Drive. Coba lagi.");
   let fileId = drive.fileId;
   if (!fileId) {
     // Baru disambungkan ulang: pakai backup terbaru yang masih ada di Drive. fileId sengaja tidak disimpan, supaya
     // "Backup sekarang" membuat file baru dan tidak menimpa backup lama dengan data yang mungkin sudah berkurang.
     const found = await findLatestBackup(drive.accessToken);
-    if (!found.ok) return { error: t("Tidak bisa membaca backup dari Google Drive. Coba lagi.") };
+    if (!found.ok) return driveError(db, userId, found.problem, t, unreadable);
     if (!found.fileId) return { error: t("Belum ada backup di Google Drive. Tekan Backup sekarang dulu.") };
     fileId = found.fileId;
   }
 
   const file = await downloadBackup(drive.accessToken, fileId);
-  if (!file.ok) {
-    return { error: file.notFound ? t("File backup tidak ditemukan di Google Drive. Buat backup baru.") : t("Tidak bisa membaca backup dari Google Drive. Coba lagi.") };
-  }
+  if (!file.ok) return driveError(db, userId, file.problem, t, unreadable);
   const backup = parseBackup(file.text);
   if (!backup) return { error: t("File backup tidak valid atau bukan dari Finara AI.") };
 

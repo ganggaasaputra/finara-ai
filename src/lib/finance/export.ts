@@ -77,7 +77,7 @@ export function buildTransactionsCsv(rows: ExportRow[], t: T, sep: ";" | ","): s
 export async function buildBackupJson(db: Db, userId: string): Promise<string> {
   const [accounts, categories, transactions, budgets, savings, bills] = await Promise.all([
     db.account.findMany({ where: { userId }, select: { id: true, name: true, kind: true, brand: true, createdAt: true, archivedAt: true } }),
-    db.category.findMany({ where: { userId }, select: { id: true, name: true, kind: true, emoji: true, color: true } }),
+    db.category.findMany({ where: { userId }, select: { id: true, name: true, kind: true, emoji: true } }),
     db.transaction.findMany({
       where: { userId },
       orderBy: { occurredAt: "asc" },

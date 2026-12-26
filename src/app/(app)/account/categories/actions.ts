@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
-import { CATEGORY_COLORS, CATEGORY_EMOJIS, MAX_CUSTOM_CATEGORIES, RESERVED_CATEGORY_NAMES } from "@/lib/finance/category-style";
+import { CATEGORY_EMOJIS, MAX_CUSTOM_CATEGORIES, RESERVED_CATEGORY_NAMES } from "@/lib/finance/category-style";
 import { isDefaultCategory } from "@/lib/finance/queries";
 import { refreshFinance } from "@/lib/finance/refresh";
 import { setFlash } from "@/lib/flash";
@@ -38,7 +38,6 @@ const input = z.object({
     ),
   kind: z.enum(["EXPENSE", "INCOME"]),
   emoji: z.enum(CATEGORY_EMOJIS),
-  color: z.enum(CATEGORY_COLORS),
 });
 
 export async function saveCategory(formData: FormData) {
@@ -53,13 +52,12 @@ export async function saveCategory(formData: FormData) {
     name: formData.get("name") ?? "",
     kind: formData.get("kind"),
     emoji: formData.get("emoji"),
-    color: formData.get("color"),
   });
   if (!parsed.success) {
     const message = parsed.error.issues[0]?.message;
     return done({ error: message ? t(message) : t("Periksa lagi isian kategori.") }, keep);
   }
-  const { id, name, kind, emoji, color } = parsed.data;
+  const { id, name, kind, emoji } = parsed.data;
   if (RESERVED_CATEGORY_NAMES.includes(name.toLowerCase())) {
     return done({ error: t("Nama itu dipakai aplikasi. Pilih nama lain.") }, keep);
   }
@@ -78,7 +76,7 @@ export async function saveCategory(formData: FormData) {
       if (!existing || isDefaultCategory(existing.name)) {
         result = { error: t("Kategori tidak ditemukan.") };
       } else {
-        await db.category.update({ where: { id, userId: user.id }, data: { name, emoji, color } });
+        await db.category.update({ where: { id, userId: user.id }, data: { name, emoji } });
         result = { ok: t("Kategori diperbarui.") };
       }
     } else {
@@ -86,7 +84,7 @@ export async function saveCategory(formData: FormData) {
       if (names.filter((n) => !isDefaultCategory(n)).length >= MAX_CUSTOM_CATEGORIES) {
         result = { error: t("Maksimal {max} kategori kustom. Hapus salah satu dulu.", { max: MAX_CUSTOM_CATEGORIES }) };
       } else {
-        await db.category.create({ data: { userId: user.id, name, kind, emoji, color } });
+        await db.category.create({ data: { userId: user.id, name, kind, emoji } });
         result = { ok: t("Kategori ditambahkan.") };
       }
     }

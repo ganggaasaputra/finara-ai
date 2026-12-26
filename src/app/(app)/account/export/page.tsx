@@ -38,55 +38,71 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
   const categories = [...byCategory.entries()].sort((a, b) => b[1] - a[1]);
   const prev = shiftMonth(month, -1);
   const next = shiftMonth(month, 1);
+  const totals = [
+    { label: t("Pemasukan"), amount: income, tone: "text-gain" },
+    { label: t("Pengeluaran"), amount: expense, tone: "text-over" },
+    { label: t("Selisih"), amount: income - expense, tone: "" },
+  ];
+  const printHint = t("Di dialog cetak, pilih \"Simpan sebagai PDF\" sebagai printer.");
+  // Bulan yang isinya hanya pemasukan tidak punya kartu kategori, jadi ringkasannya memakai kedua kolom.
+  const wideSummary = rows.length > 0 && categories.length === 0;
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
-      <PageHeader title={t("Laporan keuangan")} className="no-print" />
+    // Layar lebar: pilihan bulan dan tombol PDF di kepala halaman, ringkasan dan kategori berdampingan, lalu daftarnya selebar halaman.
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 md:grid md:max-w-none md:grid-cols-2 md:gap-5">
+      <div className="no-print flex flex-col gap-4 md:col-span-2 md:grid md:grid-cols-[minmax(0,1fr)_13rem_auto] lg:grid-cols-[minmax(0,1fr)_16rem_auto] md:items-center md:gap-y-2">
+        <PageHeader title={t("Laporan keuangan")} />
 
-      <nav aria-label={t("Pilih bulan")} className="no-print flex items-center justify-between rounded-2xl bg-paper p-1.5">
-        <Link href={`/account/export?month=${prev}`} aria-label={monthLabel(prev, tag)} className="grid h-10 w-10 place-items-center rounded-xl transition active:scale-90">
-          <ChevronIcon width={18} height={18} className="rotate-180" />
-        </Link>
-        <p className="text-sm font-semibold">{monthLabel(month, tag)}</p>
-        {month < now ? (
-          <Link href={`/account/export?month=${next}`} aria-label={monthLabel(next, tag)} className="grid h-10 w-10 place-items-center rounded-xl transition active:scale-90">
-            <ChevronIcon width={18} height={18} />
+        <nav aria-label={t("Pilih bulan")} className="flex items-center justify-between rounded-2xl bg-paper p-1.5 md:rounded-full md:p-1">
+          <Link
+            href={`/account/export?month=${prev}`}
+            aria-label={monthLabel(prev, tag)}
+            className="grid h-10 w-10 place-items-center rounded-xl transition active:scale-90 md:rounded-full md:hover:bg-accent-soft"
+          >
+            <ChevronIcon width={18} height={18} className="rotate-180" />
           </Link>
-        ) : (
-          <span className="h-10 w-10" />
-        )}
-      </nav>
+          <p className="text-sm font-semibold">{monthLabel(month, tag)}</p>
+          {month < now ? (
+            <Link
+              href={`/account/export?month=${next}`}
+              aria-label={monthLabel(next, tag)}
+              className="grid h-10 w-10 place-items-center rounded-xl transition active:scale-90 md:rounded-full md:hover:bg-accent-soft"
+            >
+              <ChevronIcon width={18} height={18} />
+            </Link>
+          ) : (
+            <span className="h-10 w-10" />
+          )}
+        </nav>
 
-      <section className="card p-5">
+        <PrintButton className="max-md:hidden!" />
+        <p className="col-span-3 text-right text-xs text-muted max-md:hidden">{printHint}</p>
+      </div>
+
+      <section className={`card p-5 md:p-6 ${wideSummary ? "md:col-span-2" : ""}`}>
         <p className="font-display text-xl font-semibold">Finara AI</p>
         <p className="text-sm text-muted">
           {t("Laporan keuangan")} · {monthLabel(month, tag)}
         </p>
         <p className="break-all text-xs text-muted">{user.email}</p>
 
-        <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-3">
-          <div className="flex items-baseline justify-between gap-3 rounded-2xl bg-paper p-3 sm:block">
-            <dt className="text-xs text-muted">{t("Pemasukan")}</dt>
-            <dd className="font-semibold sm:mt-1 tabular-nums text-gain">{formatRupiah(income)}</dd>
-          </div>
-          <div className="flex items-baseline justify-between gap-3 rounded-2xl bg-paper p-3 sm:block">
-            <dt className="text-xs text-muted">{t("Pengeluaran")}</dt>
-            <dd className="font-semibold sm:mt-1 tabular-nums text-over">{formatRupiah(expense)}</dd>
-          </div>
-          <div className="flex items-baseline justify-between gap-3 rounded-2xl bg-paper p-3 sm:block">
-            <dt className="text-xs text-muted">{t("Selisih")}</dt>
-            <dd className="font-semibold sm:mt-1 tabular-nums">{formatRupiah(income - expense)}</dd>
-          </div>
+        <dl className={`mt-4 grid gap-2 text-sm sm:grid-cols-3 ${wideSummary ? "" : "md:grid-cols-1"}`}>
+          {totals.map(({ label, amount, tone }) => (
+            <div key={label} className={`flex items-baseline justify-between gap-3 rounded-2xl bg-paper p-3 sm:block ${wideSummary ? "" : "md:flex md:px-4"}`}>
+              <dt className="text-xs text-muted md:text-sm">{label}</dt>
+              <dd className={`font-semibold tabular-nums sm:mt-1 md:text-base ${wideSummary ? "" : "md:mt-0"} ${tone}`}>{formatRupiah(amount)}</dd>
+            </div>
+          ))}
         </dl>
       </section>
 
       {rows.length === 0 ? (
-        <p className="card p-6 text-center text-sm text-muted">{t("Belum ada transaksi di bulan ini.")}</p>
+        <p className="card p-6 text-center text-sm text-muted md:grid md:place-items-center">{t("Belum ada transaksi di bulan ini.")}</p>
       ) : (
         <>
           {categories.length > 0 && (
-            <section className="card p-5">
-              <h2 className="text-sm font-semibold">{t("Pengeluaran per kategori")}</h2>
+            <section className="card p-5 md:p-6">
+              <h2 className="text-sm font-semibold md:text-base">{t("Pengeluaran per kategori")}</h2>
               <ul className="mt-3 divide-y divide-line text-sm">
                 {categories.map(([name, total]) => (
                   <li key={name} className="flex justify-between gap-3 py-2">
@@ -98,17 +114,17 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
             </section>
           )}
 
-          <section className="card p-5">
-            <h2 className="text-sm font-semibold">{t("Daftar transaksi")}</h2>
+          <section className="card p-5 md:col-span-2 md:p-6">
+            <h2 className="text-sm font-semibold md:text-base">{t("Daftar transaksi")}</h2>
             <ul className="mt-3 divide-y divide-line text-sm">
               {rows.map((r) => (
-                <li key={r.id} className="report-row flex items-start gap-3 py-2">
-                  <span className="w-14 shrink-0 text-xs text-muted">{dayMonth(r.date, tag)}</span>
-                  <span className="min-w-0 flex-1">
+                <li key={r.id} className="report-row flex items-start gap-3 py-2 md:items-center md:py-2.5">
+                  <span className="w-14 shrink-0 text-xs text-muted md:w-20 md:text-sm">{dayMonth(r.date, tag)}</span>
+                  <span className="min-w-0 flex-1 md:grid md:grid-cols-2 md:items-center md:gap-4">
                     <span className="block truncate font-medium">{r.note || t(r.category)}</span>
-                    <span className="block text-xs text-muted">{[t(r.category), r.fund].filter(Boolean).join(", ")}</span>
+                    <span className="block text-xs text-muted md:truncate md:text-sm">{[t(r.category), r.fund].filter(Boolean).join(", ")}</span>
                   </span>
-                  <span className={`shrink-0 tabular-nums ${r.type === "INCOME" ? "text-gain" : "text-over"}`}>
+                  <span className={`shrink-0 tabular-nums md:w-36 md:text-right ${r.type === "INCOME" ? "text-gain" : "text-over"}`}>
                     {r.type === "INCOME" ? "+" : "−"}
                     {formatRupiah(r.amount)}
                   </span>
@@ -119,9 +135,9 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
         </>
       )}
 
-      <div className="no-print">
-        <PrintButton />
-        <p className="mt-2 text-center text-xs text-muted">{t("Di dialog cetak, pilih \"Simpan sebagai PDF\" sebagai printer.")}</p>
+      <div className="no-print md:hidden">
+        <PrintButton className="w-full" />
+        <p className="mt-2 text-center text-xs text-muted">{printHint}</p>
       </div>
     </div>
   );

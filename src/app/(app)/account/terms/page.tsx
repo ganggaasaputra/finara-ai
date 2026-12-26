@@ -49,7 +49,7 @@ export default async function TermsPage() {
   const t = await getT();
   await requireUser();
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-md flex-col gap-4 md:max-w-none md:gap-5">
       <PageHeader title={t("Syarat penggunaan")} />
       <InfoSections sections={SECTIONS} />
       <p className="text-center text-xs text-muted">

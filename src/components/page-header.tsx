@@ -13,12 +13,12 @@ export function MobileHeader({ title }: { title: string }) {
   );
 }
 
-/** Kepala halaman turunan Profil: panah kembali di kiri, judul di tengah. */
+/** Kepala halaman turunan Profil: panah kembali di kiri. Judulnya di tengah pada HP, dan di samping panah pada layar lebar. */
 export function PageHeader({ title, className = "" }: { title: string; className?: string }) {
   return (
-    <header className={`relative flex min-h-10 items-center justify-center ${className}`}>
-      <BackLink href="/account" className="absolute left-0" />
-      <h1 className="font-display text-lg font-semibold">{title}</h1>
+    <header className={`relative flex min-h-10 items-center justify-center md:justify-start md:gap-3 ${className}`}>
+      <BackLink href="/account" className="absolute left-0 md:static" />
+      <h1 className="font-display text-lg font-semibold md:text-2xl md:font-bold">{title}</h1>
     </header>
   );
 }

@@ -133,9 +133,7 @@ export async function HomeView({
         {data.reminders.length > 0 && (
           <section aria-labelledby="pengingat" className="rise card mt-4 p-4">
             <div className="flex items-center gap-3">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-warning-soft text-warning">
-                <BellIcon width={18} height={18} className="bell-ring" />
-              </span>
+              <BellIcon width={24} height={24} className="bell-ring shrink-0 text-warning" />
               <h2 id="pengingat" className="flex-1 font-display text-base font-semibold">
                 {t("Pengingat tagihan")}
               </h2>
@@ -175,9 +173,7 @@ export async function HomeView({
         {data.budgetAlerts.length > 0 && (
           <section aria-labelledby="peringatan-budget" className="rise card mt-4 p-4">
             <div className="flex items-center gap-3">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-over-soft text-over">
-                <WarnIcon width={18} height={18} />
-              </span>
+              <WarnIcon width={24} height={24} className="shrink-0 text-over" />
               <h2 id="peringatan-budget" className="flex-1 font-display text-base font-semibold">
                 {t("Peringatan budget")}
               </h2>
@@ -224,9 +220,7 @@ export async function HomeView({
             return (
               <li key={row.tab}>
                 <Link href={`/spending?tab=${row.tab}`} className="flex items-center gap-3 py-3.5 md:py-4 md:transition-colors md:hover:text-accent">
-                  <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${tone}`}>
-                    <Icon width={22} height={22} />
-                  </span>
+                  <Icon width={28} height={28} className={`shrink-0 ${tone}`} />
                   {/* Nominal turun ke bawah labelnya hanya bila keduanya tidak muat sebaris. */}
                   <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 whitespace-nowrap text-sm font-medium">
                     <span>{row.label}</span>

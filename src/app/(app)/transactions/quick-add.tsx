@@ -22,7 +22,7 @@ export function QuickAdd({ maxLength }: { maxLength: number }) {
       <label id="catat" htmlFor="text" className="font-display text-lg font-bold">
         {t("Catat dengan kalimat")}
       </label>
-      <div className="flex flex-col gap-2 sm:flex-row">
+      <div className="flex flex-col gap-2 sm:max-md:flex-row lg:flex-row">
         <input
           id="text"
           name="text"
@@ -36,7 +36,7 @@ export function QuickAdd({ maxLength }: { maxLength: number }) {
           placeholder={t("makan siang 25 ribu, bensin 30rb")}
           className="input"
         />
-        <button disabled={pending} className="btn btn-primary sm:w-32">
+        <button disabled={pending} className="btn btn-primary sm:max-md:w-32 lg:w-32">
           {pending ? t("Membaca…") : t("Catat")}
         </button>
       </div>

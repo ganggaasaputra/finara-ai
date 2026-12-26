@@ -44,9 +44,7 @@ export async function DriveSection({ available, link }: DriveProps) {
       </h2>
       <div className="rounded-2xl border border-line p-4">
         <div className="flex items-center gap-3">
-          <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
-            <DatabaseIcon width={22} height={22} />
-          </span>
+          <DatabaseIcon width={20} height={20} className="shrink-0 text-accent" />
           <div className="min-w-0">
             <p className="text-sm font-semibold">{t("Backup Google Drive")}</p>
             <p className="text-xs text-muted">{t("Data keuanganmu disimpan sebagai satu file JSON.")}</p>

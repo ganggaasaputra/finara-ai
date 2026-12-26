@@ -14,18 +14,16 @@ export default async function FaqPage() {
   const t = await getT();
   await requireUser();
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-md flex-col gap-4 md:max-w-none md:gap-6">
       <PageHeader title="FAQ" />
-
-      <div>
-        <h2 className="font-display text-2xl font-semibold">{t("Ada yang bisa dibantu?")}</h2>
-        <p className="mt-1 text-sm text-muted">{t("Jawaban singkat seputar memakai Finara AI.")}</p>
-      </div>
 
       <FaqList
         items={FAQ.map((f) => ({ topic: t(f.topic), q: t(f.q), a: t(f.a) }))}
         topics={FAQ_TOPICS.map((topic) => t(topic))}
-      />
+      >
+        <h2 className="font-display text-2xl font-semibold">{t("Ada yang bisa dibantu?")}</h2>
+        <p className="mt-1 text-sm text-muted">{t("Jawaban singkat seputar memakai Finara AI.")}</p>
+      </FaqList>
     </div>
   );
 }

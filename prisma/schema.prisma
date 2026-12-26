@@ -39,8 +39,9 @@ model Category {
   userId       String
   name         String
   kind         TxType        @default(EXPENSE)
-  // Hanya terisi untuk kategori kustom buatan pengguna (emoji dan warna dari daftar pilihan tetap).
+  // Hanya terisi untuk kategori kustom buatan pengguna, dari daftar pilihan tetap.
   emoji        String?
+  // Tidak dipakai lagi: ikon kategori tampil tanpa lingkaran warna.
   color        String?
   transactions Transaction[]
   budgets      Budget[]

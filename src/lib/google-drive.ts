@@ -3,13 +3,15 @@
 // Scope drive.file: aplikasi hanya bisa membuka file yang ia buat sendiri, bukan seluruh isi Drive pengguna.
 // Perlu GOOGLE_CLIENT_ID dan GOOGLE_CLIENT_SECRET (Google Cloud Console > Credentials > OAuth client ID, tipe Web).
 // Redirect URI yang harus didaftarkan: <alamat aplikasi>/api/drive/callback
+// Google Drive API juga harus diaktifkan di project yang sama (APIs & Services > Library).
 
 const AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const REVOKE_URL = "https://oauth2.googleapis.com/revoke";
 const USERINFO_URL = "https://www.googleapis.com/oauth2/v3/userinfo";
 const UPLOAD_URL = "https://www.googleapis.com/upload/drive/v3/files";
-const SCOPES = "https://www.googleapis.com/auth/drive.file openid email";
+const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
+const SCOPES = `${DRIVE_SCOPE} openid email`;
 
 const BACKUP_FILE_NAME = "finara-backup.json";
 
@@ -33,7 +35,44 @@ export function driveAuthUrl(origin: string, state: string) {
   return `${AUTH_URL}?${params}`;
 }
 
-type TokenResponse = { access_token?: string; refresh_token?: string; error?: string };
+/**
+ * Kenapa permintaan ke Google gagal.
+ * - expired: izinnya sudah dicabut di akun Google.
+ * - noPermission: akses Drive tidak dicentang saat menyambungkan.
+ * - apiDisabled: Google Drive API belum aktif di Google Cloud.
+ * - unavailable: gangguan lain, cukup dicoba lagi.
+ */
+export type DriveProblem = "expired" | "noPermission" | "apiDisabled" | "storageFull" | "notFound" | "unavailable";
+
+type Failed = { ok: false; problem: DriveProblem };
+
+const failed = (problem: DriveProblem): Failed => ({ ok: false, problem });
+
+/** Alasan penolakan dari Drive yang perlu ditangani pengguna. Google menulisnya di `errors`, `details`, atau keduanya. */
+const REFUSALS = new Map<string, DriveProblem>([
+  ["accessNotConfigured", "apiDisabled"],
+  ["SERVICE_DISABLED", "apiDisabled"],
+  ["insufficientPermissions", "noPermission"],
+  ["ACCESS_TOKEN_SCOPE_INSUFFICIENT", "noPermission"],
+  ["storageQuotaExceeded", "storageFull"],
+]);
+
+type RefusalBody = { error?: { errors?: { reason?: string }[]; details?: { reason?: string }[] } };
+
+/** Baca alasan Drive menolak. Alasannya ikut dicatat, karena kode seperti 403 saja bisa berarti banyak hal. */
+async function refused(res: Response): Promise<Failed> {
+  const body = (await res.json().catch(() => null)) as RefusalBody | null;
+  const reasons = [...(body?.error?.errors ?? []), ...(body?.error?.details ?? [])].flatMap((e) => e.reason ?? []);
+  console.error("Google Drive refused", res.status, reasons.join(", "));
+  return failed(reasons.map((reason) => REFUSALS.get(reason)).find(Boolean) ?? "unavailable");
+}
+
+function unreachable(e: unknown): Failed {
+  console.error("Google Drive unreachable", e);
+  return failed("unavailable");
+}
+
+type TokenResponse = { access_token?: string; refresh_token?: string; scope?: string; error?: string };
 
 async function tokenRequest(body: Record<string, string>): Promise<TokenResponse> {
   try {
@@ -52,20 +91,30 @@ async function tokenRequest(body: Record<string, string>): Promise<TokenResponse
   }
 }
 
-/** Tukar kode dari Google dengan token. Mengembalikan null bila gagal atau refresh token tidak diberikan. */
-export async function exchangeCode(code: string, origin: string) {
+/**
+ * Di halaman izin Google, akses Drive punya kotak centang sendiri. Tanpa dicentang pun pengguna bisa lanjut dan token
+ * tetap diberikan, tapi Drive akan menolak semua permintaan. Tanpa `scope` di jawaban, artinya semua izin diberikan.
+ */
+const grantsDrive = ({ scope }: TokenResponse) => !scope || scope.split(" ").includes(DRIVE_SCOPE);
+
+type TokensResult = { ok: true; accessToken: string; refreshToken: string } | Failed;
+
+/** Tukar kode dari Google dengan token. Gagal juga bila refresh token atau izin Drive tidak diberikan. */
+export async function exchangeCode(code: string, origin: string): Promise<TokensResult> {
   const res = await tokenRequest({ code, grant_type: "authorization_code", redirect_uri: driveRedirectUri(origin) });
-  if (!res.access_token || !res.refresh_token) return null;
-  return { accessToken: res.access_token, refreshToken: res.refresh_token };
+  if (!res.access_token || !res.refresh_token) return failed("unavailable");
+  if (!grantsDrive(res)) return failed("noPermission");
+  return { ok: true, accessToken: res.access_token, refreshToken: res.refresh_token };
 }
 
-type AccessResult = { ok: true; accessToken: string } | { ok: false; revoked: boolean };
+type AccessResult = { ok: true; accessToken: string } | Failed;
 
-/** Access token baru dari refresh token. `revoked` true bila izinnya sudah dicabut di akun Google. */
+/** Access token baru dari refresh token. */
 export async function refreshAccessToken(refreshToken: string): Promise<AccessResult> {
   const res = await tokenRequest({ refresh_token: refreshToken, grant_type: "refresh_token" });
-  if (res.access_token) return { ok: true, accessToken: res.access_token };
-  return { ok: false, revoked: res.error === "invalid_grant" };
+  if (!res.access_token) return failed(res.error === "invalid_grant" ? "expired" : "unavailable");
+  if (!grantsDrive(res)) return failed("noPermission");
+  return { ok: true, accessToken: res.access_token };
 }
 
 export async function googleEmail(accessToken: string): Promise<string | null> {
@@ -87,7 +136,7 @@ export async function revokeToken(token: string) {
   }
 }
 
-type UploadResult = { ok: true; fileId: string } | { ok: false; error: string };
+type UploadResult = { ok: true; fileId: string } | Failed;
 
 /**
  * Simpan backup ke Drive. Bila `fileId` ada, file itu diperbarui di tempat; bila sudah dihapus pengguna dari Drive
@@ -103,7 +152,7 @@ export async function uploadBackup(accessToken: string, fileId: string | null, j
         body: json,
       });
       if (res.ok) return { ok: true, fileId };
-      if (res.status !== 404) return { ok: false, error: `Drive ${res.status}` };
+      if (res.status !== 404) return await refused(res);
     }
     const boundary = `finara-${crypto.randomUUID()}`;
     const body =
@@ -115,15 +164,15 @@ export async function uploadBackup(accessToken: string, fileId: string | null, j
       headers: { ...auth, "Content-Type": `multipart/related; boundary=${boundary}` },
       body,
     });
-    const created = (await res.json().catch(() => null)) as { id?: string } | null;
-    if (res.ok && created?.id) return { ok: true, fileId: created.id };
-    return { ok: false, error: `Drive ${res.status}` };
-  } catch {
-    return { ok: false, error: "network" };
+    if (!res.ok) return await refused(res);
+    const created = (await res.json()) as { id?: string };
+    return created.id ? { ok: true, fileId: created.id } : failed("unavailable");
+  } catch (e) {
+    return unreachable(e);
   }
 }
 
-type FindResult = { ok: true; fileId: string | null } | { ok: false };
+type FindResult = { ok: true; fileId: string | null } | Failed;
 
 /**
  * Cari file backup terbaru buatan aplikasi ini di Drive pengguna. Dipakai saat memulihkan setelah Drive
@@ -141,31 +190,32 @@ export async function findLatestBackup(accessToken: string): Promise<FindResult>
     const res = await fetch(`https://www.googleapis.com/drive/v3/files?${query}`, {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
-    if (!res.ok) return { ok: false };
+    if (!res.ok) return await refused(res);
     const data = (await res.json()) as { files?: { id?: string }[] };
     return { ok: true, fileId: data.files?.[0]?.id ?? null };
-  } catch {
-    return { ok: false };
+  } catch (e) {
+    return unreachable(e);
   }
 }
 
-type DownloadResult = { ok: true; text: string } | { ok: false; notFound: boolean };
+type DownloadResult = { ok: true; text: string } | Failed;
 
 /** Batas ukuran file backup yang mau dibaca; file sebesar ini sudah jauh melebihi data pribadi biasa. */
 const MAX_BACKUP_BYTES = 15 * 1024 * 1024;
 
-/** Baca isi file backup yang tadi dibuat aplikasi. `notFound` true bila file sudah dihapus dari Drive. */
+/** Baca isi file backup yang tadi dibuat aplikasi. */
 export async function downloadBackup(accessToken: string, fileId: string): Promise<DownloadResult> {
   try {
     const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`, {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
-    if (res.status === 404) return { ok: false, notFound: true };
-    if (!res.ok || Number(res.headers.get("content-length") ?? 0) > MAX_BACKUP_BYTES) return { ok: false, notFound: false };
+    if (res.status === 404) return failed("notFound");
+    if (!res.ok) return await refused(res);
+    if (Number(res.headers.get("content-length") ?? 0) > MAX_BACKUP_BYTES) return failed("unavailable");
     const text = await res.text();
-    return text.length > MAX_BACKUP_BYTES ? { ok: false, notFound: false } : { ok: true, text };
-  } catch {
-    return { ok: false, notFound: false };
+    return text.length > MAX_BACKUP_BYTES ? failed("unavailable") : { ok: true, text };
+  } catch (e) {
+    return unreachable(e);
   }
 }
 

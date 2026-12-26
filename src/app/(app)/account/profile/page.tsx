@@ -23,7 +23,7 @@ export default async function PersonalInfoPage() {
   const country = COUNTRY_CODES.find((code) => code === profile?.country) ?? ("ID" satisfies CountryCode);
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-4 md:max-w-4xl md:gap-6">
+    <div className="mx-auto flex w-full max-w-md flex-col gap-4 md:max-w-none md:gap-6">
       <PageHeader title={t("Data diri")} />
       <ProfileEditor
         email={user.email}

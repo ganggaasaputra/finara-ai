@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useT } from "@/lib/i18n/provider";
 
+/** Ukuran bingkai di layar lebar: mengikuti tinggi jendela, supaya tombolnya tetap terlihat tanpa menggulir. */
+const wideFrame = "md:aspect-[8/5] md:h-[min(24rem,46dvh)] md:w-auto";
+
 /**
- * Kamera layar penuh untuk simulasi verifikasi. Gambarnya tidak pernah disalin, dikirim, atau disimpan:
+ * Kamera untuk simulasi verifikasi. Gambarnya tidak pernah disalin, dikirim, atau disimpan:
  * "memotret" hanya membekukan pratinjau di layar.
  */
 export function Camera({
@@ -15,7 +18,7 @@ export function Camera({
 }: {
   facing: "user" | "environment";
   frame: "card" | "face";
-  hint: string;
+  hint: ReactNode;
   onDone: () => void;
 }) {
   const t = useT();
@@ -61,15 +64,15 @@ export function Camera({
   );
 
   return (
-    <div className="flex flex-1 flex-col items-center gap-5">
-      {/* Wajah: video memenuhi layar, bagian di luar oval digelapkan. Kartu: video di dalam bingkai. */}
+    <div className="flex flex-1 flex-col items-center gap-5 md:flex-none">
+      {/* Kartu: video di dalam bingkai. Wajah: bagian di luar oval digelapkan; di HP videonya memenuhi layar, di layar lebar berbingkai juga. */}
       {frame === "face" ? (
-        <>
-          {preview("fixed inset-0 z-0 h-dvh w-screen")}
-          <div className="pointer-events-none z-[1] aspect-[3/4] w-full max-w-72 rounded-[50%] border-2 border-white/60 shadow-[0_0_0_100vmax_rgba(0,0,0,0.55)]" />
-        </>
+        <div className={`flex w-full flex-col items-center md:relative md:overflow-hidden md:rounded-2xl md:border-2 md:border-white/70 md:p-4 ${wideFrame}`}>
+          {preview("fixed inset-0 z-0 h-dvh w-screen md:absolute md:h-full md:w-full")}
+          <div className="pointer-events-none z-[1] aspect-[3/4] w-full max-w-72 rounded-[50%] border-2 border-white/60 shadow-[0_0_0_100vmax_rgba(0,0,0,0.55)] md:h-full md:w-auto" />
+        </div>
       ) : (
-        <div className="relative aspect-[8/5] w-full overflow-hidden rounded-2xl border-2 border-white/70 bg-black">
+        <div className={`relative aspect-[8/5] w-full overflow-hidden rounded-2xl border-2 border-white/70 bg-black ${wideFrame}`}>
           {preview("h-full w-full")}
         </div>
       )}
@@ -83,13 +86,13 @@ export function Camera({
       )}
 
       {shot ? (
-        <div className="relative z-10 mt-auto flex w-full flex-col gap-3">
-          <button type="button" className="btn btn-primary" onClick={onDone}>
+        <div className="relative z-10 mt-auto flex w-full flex-col gap-3 md:min-h-18 md:w-auto md:flex-row md:items-center">
+          <button type="button" className="btn btn-primary md:min-w-48" onClick={onDone}>
             {t("Pakai foto ini")}
           </button>
           <button
             type="button"
-            className="btn glass-clear text-white"
+            className="btn glass-clear text-white md:min-w-48"
             onClick={() => {
               setShot(false);
               video.current?.play();

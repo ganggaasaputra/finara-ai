@@ -82,12 +82,28 @@ export function DriveButtons({ available, connected, email, lastBackupAt }: Prop
     return <p className="text-xs text-muted">{t("Backup ke Google Drive belum diaktifkan di server ini.")}</p>;
   }
 
+  const notice =
+    message?.tone === "error" ? (
+      <p role="alert" className="rise mt-2 text-xs text-over">
+        {message.text}
+      </p>
+    ) : message ? (
+      <AutoHide onHide={() => setMessage(null)}>
+        <p role="status" className="rise flex items-center gap-1.5 pt-2 text-xs text-gain">
+          <CheckIcon width={14} height={14} />
+          {message.text}
+        </p>
+      </AutoHide>
+    ) : null;
+
   if (!connected) {
     return (
       <>
         <a href="/api/drive/connect" className="btn btn-primary w-full">
           {t("Sambungkan Google Drive")}
         </a>
+        {/* Sambungan yang izinnya tidak berlaku dihapus saat dipakai, jadi alasannya harus tampil di sini juga. */}
+        {notice}
         <p className="mt-3 text-xs text-muted">{t("Aplikasi hanya bisa membuka file backup yang ia buat sendiri, bukan isi Drive-mu yang lain.")}</p>
       </>
     );
@@ -157,19 +173,7 @@ export function DriveButtons({ available, connected, email, lastBackupAt }: Prop
         {busy === "disconnect" ? <Spinner /> : t("Putuskan Google Drive")}
       </button>
 
-      {message?.tone === "error" && (
-        <p role="alert" className="rise mt-2 text-xs text-over">
-          {message.text}
-        </p>
-      )}
-      {message?.tone === "ok" && (
-        <AutoHide onHide={() => setMessage(null)}>
-          <p role="status" className="rise flex items-center gap-1.5 pt-2 text-xs text-gain">
-            <CheckIcon width={14} height={14} />
-            {message.text}
-          </p>
-        </AutoHide>
-      )}
+      {notice}
     </>
   );
 }

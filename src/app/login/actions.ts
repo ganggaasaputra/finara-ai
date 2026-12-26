@@ -4,7 +4,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requirePasswordChange } from "@/lib/auth";
-import { clearRecovery, clearUnlock } from "@/lib/pin-lock";
+import { clearRecovery, clearUnlock, matchPin } from "@/lib/pin-lock";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { getT } from "@/lib/i18n/server";
 import { tr, type T } from "@/lib/i18n/translate";
@@ -191,9 +191,10 @@ const newPasswordSchema = z
   .object({ password: signUpSchema.shape.password, confirm: z.string() })
   .refine((d) => d.password === d.confirm, { path: ["confirm"], message: tr("Konfirmasi password tidak sama") });
 
-export type NewPasswordState = { error?: string };
+/** `wrongPin` berarti yang ditolak PIN-nya, bukan password barunya. */
+export type NewPasswordState = { error?: string; wrongPin?: boolean };
 
-/** Simpan password baru: dari link "lupa password" di email, atau dari halaman akun. */
+/** Simpan password baru: dari link "lupa password" di email, atau dari Profil. */
 export async function updatePassword(_prev: NewPasswordState, formData: FormData): Promise<NewPasswordState> {
   const t = await getT();
   const parsed = newPasswordSchema.safeParse({
@@ -201,8 +202,16 @@ export async function updatePassword(_prev: NewPasswordState, formData: FormData
     confirm: String(formData.get("confirm") ?? ""),
   });
   if (!parsed.success) return { error: invalidMessage(parsed.error, t) };
-  // Sesi yang terkunci PIN tidak boleh mengganti password, karena itu bisa dipakai untuk melewati PIN.
-  await requirePasswordChange();
+
+  // Password baru bisa dipakai untuk menghapus PIN lewat "Lupa PIN", karena itu PIN-nya diperiksa dulu.
+  const user = await requirePasswordChange();
+  if (user.needsPin) {
+    const pin = formData.get("pin");
+    // Formulirnya dibuka sebelum ada PIN, misalnya PIN-nya dibuat di tab lain: buka lagi supaya PIN diminta.
+    if (!pin) redirect("/reset-password?dari=profil");
+    const match = await matchPin(user.id, pin, t);
+    if (match && "error" in match) return { error: match.error, wrongPin: true };
+  }
 
   const supabase = await createSupabaseServer();
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });

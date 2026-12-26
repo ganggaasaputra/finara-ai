@@ -8,7 +8,7 @@ import { FundTag } from "@/components/source";
 import { FundDialog } from "@/components/source-picker";
 import { FlashAlert } from "@/components/timed-alert";
 import { TxLines } from "@/components/tx-lines";
-import { CategoryAvatar, PlusIcon, SearchIcon, TrashIcon } from "@/components/ui";
+import { CategoryIcon, PlusIcon, SearchIcon, TrashIcon } from "@/components/ui";
 import { QUICK_ADD_MAX } from "@/lib/ai/parse";
 import { requireUser } from "@/lib/auth";
 import { currentDate, currentMonth, formatRupiah, wibDate } from "@/lib/dates";
@@ -102,7 +102,6 @@ export default async function TransactionsPage({
     note: row.note,
     category: row.category?.name ?? tr("Tanpa kategori"),
     emoji: row.category?.emoji ?? null,
-    color: row.category?.color ?? null,
     kind: row.account.kind,
     brand: row.account.brand,
     fund: fundLabel(row.account, row.method, t),
@@ -131,10 +130,14 @@ export default async function TransactionsPage({
     <div className="flex flex-col gap-6">
       <MobileHeader title={t("Transaksi")} />
 
-      <section aria-labelledby="catat" className="card flex flex-col gap-5 p-5 sm:p-6">
+      {/* Layar lebar: scan struk di kolom kanan, yang diketik di kolom kiri. */}
+      <section
+        aria-labelledby="catat"
+        className="card flex flex-col gap-5 p-5 sm:p-6 md:grid md:grid-cols-[minmax(0,1fr)_18rem] md:grid-rows-[auto_1fr] md:gap-x-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-x-8"
+      >
         <QuickAdd maxLength={QUICK_ADD_MAX} />
 
-        <div id="struk" className="scroll-mt-24 border-t border-line pt-5">
+        <div id="struk" className="scroll-mt-24 border-t border-line pt-5 md:col-start-2 md:row-span-2 md:row-start-1 md:border-l md:border-t-0 md:pl-6 md:pt-0 lg:pl-8">
           <ReceiptUpload />
         </div>
 
@@ -185,7 +188,7 @@ export default async function TransactionsPage({
         <DayGroups items={savings} {...list}>
           {(s) => (
             <>
-              <CategoryAvatar name="Tabungan" />
+              <CategoryIcon name="Tabungan" />
               <TxLines title={s.title} amount={s.amount} income={s.income} detail={s.detail} />
               <ConfirmDelete
                 action={deleteSaving}
@@ -204,7 +207,7 @@ export default async function TransactionsPage({
         <DayGroups items={txs} {...list}>
           {(tx) => (
             <>
-              <CategoryAvatar name={tx.category} emoji={tx.emoji} color={tx.color} />
+              <CategoryIcon name={tx.category} emoji={tx.emoji} />
               <TxLines
                 title={tx.note || t(tx.category)}
                 amount={tx.amount}

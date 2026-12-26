@@ -14,7 +14,7 @@ export default async function PrivacyPage() {
   const t = await getT();
   await requireUser();
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-md flex-col gap-4 md:max-w-none md:gap-5">
       <PageHeader title={t("Privasi data")} />
       <InfoSections sections={PRIVACY_SECTIONS} />
     </div>

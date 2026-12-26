@@ -19,10 +19,10 @@ const BUILT_IN_EMOJI = new Map([
 /** `name` adalah nama aslinya di database, bukan terjemahannya. */
 export const categoryEmoji = (name: string, emoji?: string | null) => emoji || (BUILT_IN_EMOJI.get(name) ?? "🏷️");
 
-// Pilihan tampilan untuk kategori kustom. Daftarnya tetap supaya yang tersimpan di database bisa divalidasi
-// (hanya nilai dari sini yang diterima) dan tampilannya selalu konsisten di mode terang dan gelap.
-
-/** Boleh ditambah, tetapi jangan menghapus yang sudah ada: kategori yang memakainya jadi tidak bisa disimpan ulang. */
+/**
+ * Pilihan emoji untuk kategori kustom. Hanya emoji dari daftar ini yang diterima saat menyimpan.
+ * Boleh ditambah, tetapi jangan menghapus yang sudah ada: kategori yang memakainya jadi tidak bisa disimpan ulang.
+ */
 export const CATEGORY_EMOJI_GROUPS = [
   { label: tr("Makanan dan minuman"), emojis: ["☕", "🍵", "🥤", "🍜", "🍚", "🍔", "🍕", "🍗", "🍳", "🍢", "🥗", "🍞", "🥩", "🐟", "🥦", "🍎", "🍰", "🍦", "🍫", "🍿", "🍽️"] },
   { label: tr("Transportasi dan perjalanan"), emojis: ["🚗", "🛵", "🚲", "🚕", "🚌", "🚆", "🚢", "✈️", "🚚", "⛽", "🅿️", "🔧", "🧳", "🏨", "🏖️", "⛰️", "🏕️", "🗺️", "🎫"] },
@@ -36,8 +36,6 @@ export const CATEGORY_EMOJI_GROUPS = [
 ];
 
 export const CATEGORY_EMOJIS = CATEGORY_EMOJI_GROUPS.flatMap((g) => g.emojis);
-
-export const CATEGORY_COLORS = ["#fb8a00", "#00c853", "#2979ff", "#7c4dff", "#e91e63", "#00acc1", "#d32f2f", "#607d8b"] as const;
 
 /** Batas kategori kustom per pengguna. */
 export const MAX_CUSTOM_CATEGORIES = 20;

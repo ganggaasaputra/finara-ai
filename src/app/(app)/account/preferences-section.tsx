@@ -1,14 +1,25 @@
 import { LanguageToggle } from "@/components/language-toggle";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { BellIcon, GearIcon, GlobeIcon, MoonIcon, WarnIcon } from "@/components/ui";
+import { BellIcon, GearIcon, GlobeIcon, MoonIcon, SunIcon, WarnIcon } from "@/components/ui";
 import { getT } from "@/lib/i18n/server";
 import { setBillEmails, setBudgetAlerts } from "./actions";
 import { PrefSwitch } from "./pref-switch";
 
-function Row({ icon, title, hint, children }: { icon: React.ReactNode; title: string; hint: string; children: React.ReactNode }) {
+/** Isi yang berbeda di tiap mode. Dipilih lewat CSS, jadi berganti bersamaan dengan temanya dan sudah benar sejak halaman tampil. */
+function ByTheme({ light, dark }: { light: React.ReactNode; dark: React.ReactNode }) {
   return (
-    <li className="relative flex items-center gap-3">
-      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-paper text-muted">{icon}</span>
+    <>
+      <span className="dark:hidden">{light}</span>
+      <span className="hidden dark:inline">{dark}</span>
+    </>
+  );
+}
+
+function Row({ icon, title, hint, children }: { icon: React.ReactNode; title: React.ReactNode; hint: React.ReactNode; children: React.ReactNode }) {
+  return (
+    // Jarak dan ukuran ikonnya sama dengan judul kartu, jadi ikon dan tulisannya segaris dari atas ke bawah.
+    <li className="relative flex items-center gap-2.5 py-3.5 pl-1 last:pb-1">
+      <span className="grid w-5 shrink-0 place-items-center text-muted">{icon}</span>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold">{title}</p>
         <p className="text-xs text-muted">{hint}</p>
@@ -23,12 +34,17 @@ export async function PreferencesSection({ emailOn, emailAvailable, budgetAlerts
   const t = await getT();
   return (
     <section aria-labelledby="preferences-title" className="card p-4">
-      <h2 id="preferences-title" className="flex items-center gap-2.5 px-1 pb-4 pt-0.5 text-sm font-semibold">
+      <h2 id="preferences-title" className="flex items-center gap-2.5 px-1 pb-1.5 pt-0.5 text-sm font-semibold">
         <GearIcon width={20} height={20} className="text-accent" />
         {t("Preferensi")}
       </h2>
-      <ul className="flex flex-col gap-4">
-        <Row icon={<MoonIcon width={20} height={20} />} title={t("Mode gelap")} hint={t("Ganti ke tampilan gelap")}>
+      <ul className="divide-y divide-line">
+        {/* Tulisannya menyebut mode tujuan, yaitu kebalikan dari mode yang sedang dipakai. */}
+        <Row
+          icon={<ByTheme light={<MoonIcon width={20} height={20} />} dark={<SunIcon width={20} height={20} />} />}
+          title={<ByTheme light={t("Mode gelap")} dark={t("Mode terang")} />}
+          hint={<ByTheme light={t("Ganti ke tampilan gelap")} dark={t("Ganti ke tampilan terang")} />}
+        >
           <ThemeToggle />
         </Row>
         <Row icon={<GlobeIcon width={20} height={20} />} title={t("Bahasa")} hint={t("Pilih bahasa aplikasi")}>

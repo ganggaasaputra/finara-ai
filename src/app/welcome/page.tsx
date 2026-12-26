@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { BackLink } from "@/components/back";
+import { FocusArt, FocusShell } from "@/components/focus-shell";
 import Link from "@/components/link";
 import { requireUser } from "@/lib/auth";
 import { getT } from "@/lib/i18n/server";
@@ -14,7 +15,7 @@ function CelebrateArt() {
   return (
     <svg
       viewBox="0 0 280 240"
-      className="h-auto w-full max-w-72"
+      className="h-auto w-full max-w-72 md:max-w-80"
       fill="none"
       stroke="currentColor"
       strokeWidth="2"
@@ -46,22 +47,22 @@ export default async function WelcomePage() {
   const t = await getT();
   const user = await requireUser();
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-1 flex-col px-6 py-6">
+    <FocusShell>
       <BackLink href="/pin" />
-      <div className="mt-2 h-1 rounded-full bg-accent" />
+      <div className="mt-2 h-1 rounded-full bg-accent md:mt-4" />
 
-      <div className="flex flex-1 flex-col items-center text-center">
-        <div className="mt-8">
+      <div className="flex flex-1 flex-col items-center text-center md:items-start md:justify-center md:text-left">
+        <FocusArt className="mt-8">
           <CelebrateArt />
-        </div>
-        <h1 className="mt-6 text-balance font-display text-2xl font-semibold">
+        </FocusArt>
+        <h1 className="mt-6 text-balance font-display text-2xl font-semibold md:text-3xl">
           {t("Selamat, {name}! Selamat datang di Finara AI", { name: user.name })}
         </h1>
-        <p className="mt-2 text-sm text-muted">{t("Saatnya mencatat pengeluaran dan melihat ke mana uangmu pergi.")}</p>
-        <Link href="/dashboard" className="btn btn-primary mt-auto w-full">
+        <p className="mt-2 text-sm text-muted md:mt-3 md:text-base">{t("Saatnya mencatat pengeluaran dan melihat ke mana uangmu pergi.")}</p>
+        <Link href="/dashboard" className="btn btn-primary mt-auto w-full md:mt-8">
           {t("Lanjut")}
         </Link>
       </div>
-    </main>
+    </FocusShell>
   );
 }

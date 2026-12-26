@@ -34,9 +34,7 @@ export function EntryPanel({ id, title, hint, Icon, open, onToggle, message, chi
         onClick={onToggle}
         className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-2xl px-2 py-1 text-left transition hover:bg-accent-soft/40 active:bg-accent-soft/60"
       >
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
-          <Icon width={22} height={22} />
-        </span>
+        <Icon width={28} height={28} className="shrink-0 text-accent" />
         <span className="min-w-0 flex-1">
           <span className="block font-display text-sm font-semibold md:text-base">{title}</span>
           <span className="block text-pretty text-xs text-muted">{hint}</span>

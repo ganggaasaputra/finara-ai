@@ -14,7 +14,10 @@ function subscribe(onChange: () => void) {
 }
 const read = (): Theme => (document.documentElement.dataset.theme === "dark" ? "dark" : "light");
 
-/** Saklar mode gelap di halaman akun. */
+/**
+ * Saklar mode gelap di halaman akun. Nama untuk pembaca layar tetap "Mode gelap" walau tulisan di sampingnya berganti,
+ * supaya status nyala atau matinya selalu cocok.
+ */
 export function ThemeToggle() {
   const t = useT();
   const on = useSyncExternalStore(subscribe, read, () => "light" as Theme) === "dark";

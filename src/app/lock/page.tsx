@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { FocusShell } from "@/components/focus-shell";
 import { requireSession } from "@/lib/auth";
 import { isLocked } from "@/lib/pin-lock";
 import { LockScreen } from "./lock-screen";
@@ -14,8 +15,8 @@ export default async function LockPage() {
   const user = await requireSession();
   if (!(await isLocked(user.id, user.lastSignInAt))) redirect("/dashboard");
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-1 flex-col px-6 py-6">
+    <FocusShell>
       <LockScreen name={user.name} />
-    </main>
+    </FocusShell>
   );
 }

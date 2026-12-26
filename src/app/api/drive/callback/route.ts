@@ -26,7 +26,7 @@ export async function GET(request: Request) {
   if (!expected || !state || state !== expected || !code) return back("failed");
 
   const tokens = await exchangeCode(code, url.origin);
-  if (!tokens) return back("failed");
+  if (!tokens.ok) return back(tokens.problem === "noPermission" ? "unticked" : "failed");
   const email = await googleEmail(tokens.accessToken);
 
   const db = getDb();

@@ -107,9 +107,7 @@ export function BudgetForm({ categories, budgets, limit, spent, save, remove }: 
         onClick={() => setOpen((v) => !v)}
         className="flex w-full items-center gap-3 rounded-[inherit] p-4 text-left transition focus-visible:-outline-offset-2! active:bg-accent-soft/60"
       >
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
-          <PieIcon width={20} height={20} />
-        </span>
+        <PieIcon width={28} height={28} className="shrink-0 text-accent" />
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold">{hasBudget ? t("Ubah budget") : t("Atur budget")}</span>
           <span className="block text-xs text-muted">

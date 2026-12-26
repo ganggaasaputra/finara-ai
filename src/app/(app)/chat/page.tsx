@@ -20,19 +20,20 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
   if (hasChatted) redirect("/chat/room");
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-8.5rem)] w-full max-w-md flex-col items-center text-center md:min-h-[calc(100dvh-9.5rem)] md:justify-center">
-      <header className="relative flex w-full items-center justify-center">
+    // Layar lebar: panel yang sama dengan ruang chatnya, tulisan di kiri dan robotnya di kanan.
+    <div className="mx-auto flex min-h-[calc(100dvh-8.5rem)] w-full max-w-md flex-col items-center text-center md:grid md:min-h-[min(36rem,calc(100dvh-9.5rem))] md:max-w-none md:grid-cols-2 md:grid-rows-[1fr_auto_1fr] md:justify-items-start md:gap-x-8 md:rounded-[28px] md:bg-surface md:px-10 md:text-left md:[box-shadow:var(--shadow)] lg:px-16">
+      <header className="relative flex w-full items-center justify-center md:contents">
         <BackLink href="/dashboard" className="absolute left-0 md:hidden" />
         <h1 className="font-display text-lg font-semibold md:sr-only">Finara AI</h1>
       </header>
 
-      <FinaraBot size={200} priority className="mt-10" />
-      <h2 className="mt-6 font-display text-2xl font-semibold">{t("Asisten Finara AI")}</h2>
-      <p className="mt-2 max-w-xs text-sm text-muted">
+      <FinaraBot size={200} priority className="mt-10 md:col-start-2 md:row-span-3 md:row-start-1 md:mt-0 md:h-72 md:w-72 md:place-self-center lg:h-80 lg:w-80" />
+      <h2 className="mt-6 font-display text-2xl font-semibold md:self-end md:text-3xl md:font-bold lg:text-4xl">{t("Asisten Finara AI")}</h2>
+      <p className="mt-2 max-w-xs text-sm text-muted md:mt-4 md:max-w-sm md:text-pretty md:text-base">
         {t("Ngobrol santai soal pengeluaran, budget, dan tabunganmu. Finara tidak memberi saran investasi.")}
       </p>
 
-      <div className="mt-auto flex w-full flex-col gap-3 pt-8 md:mt-0 md:w-64">
+      <div className="mt-auto flex w-full flex-col gap-3 pt-8 md:mt-0 md:w-56 md:self-start">
         <Link href="/chat/room" className="btn btn-primary">
           <ChatIcon width={20} height={20} />
           {t("Mulai chat")}

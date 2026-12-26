@@ -15,6 +15,7 @@ const ICONS = {
   camera: "camera",
   chevron: "chevron-right",
   moon: "moon",
+  sun: "sun",
   eye: "eye",
   eyeOff: "eye-slash",
   check: "check-lg",

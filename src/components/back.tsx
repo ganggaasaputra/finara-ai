@@ -8,7 +8,7 @@ import { useT } from "@/lib/i18n/provider";
 
 // Tombol panah kembali di pojok kiri atas halaman. `className` hanya untuk posisi dan jarak.
 
-const shape = "grid h-10 w-10 place-items-center rounded-full bg-surface [box-shadow:var(--shadow)] transition active:scale-90";
+const shape = "grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface [box-shadow:var(--shadow)] transition active:scale-90";
 const arrow = <ChevronIcon width={20} height={20} className="-ml-0.5 rotate-180" />;
 
 /** Kembali ke halaman tertentu. */

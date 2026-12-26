@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Db } from "@/lib/db";
-import { CATEGORY_COLORS, CATEGORY_EMOJIS } from "./category-style";
+import { CATEGORY_EMOJIS } from "./category-style";
 import { brandOf, METHODS, SOURCE_KINDS } from "./sources";
 
 // Memulihkan data dari file backup (lihat buildBackupJson di export.ts).
@@ -33,7 +33,7 @@ const backupSchema = z.object({
     )
     .max(200),
   categories: z
-    .array(z.object({ id: uuid, name: text(60), kind: z.enum(["EXPENSE", "INCOME"]), emoji: z.string().max(8).nullish(), color: z.string().max(9).nullish() }))
+    .array(z.object({ id: uuid, name: text(60), kind: z.enum(["EXPENSE", "INCOME"]), emoji: z.string().max(8).nullish() }))
     .max(500),
   transactions: z
     .array(
@@ -141,16 +141,16 @@ export async function restoreBackup(db: Db, userId: string, backup: Backup, dryR
     }
   }
 
-  // Kategori. Emoji dan warna hanya dipakai bila keduanya dari daftar pilihan aplikasi.
+  // Kategori. Emojinya hanya dipakai bila ada di daftar pilihan aplikasi.
   const categoryMap = new Map<string, string>();
-  const newCategories: { id: string; userId: string; name: string; kind: "EXPENSE" | "INCOME"; emoji: string | null; color: string | null }[] = [];
+  const newCategories: { id: string; userId: string; name: string; kind: "EXPENSE" | "INCOME"; emoji: string | null }[] = [];
   for (const c of backup.categories) {
     const hit = categories.find((x) => x.id === c.id) ?? categories.find((x) => x.name === c.name) ?? newCategories.find((x) => x.name === c.name);
     if (hit) categoryMap.set(c.id, hit.id);
     else {
-      const styled = CATEGORY_EMOJIS.includes(c.emoji ?? "") && (CATEGORY_COLORS as readonly string[]).includes(c.color ?? "");
+      const emoji = CATEGORY_EMOJIS.find((e) => e === c.emoji) ?? null;
       const id = crypto.randomUUID();
-      newCategories.push({ id, userId, name: c.name, kind: c.kind, emoji: styled ? (c.emoji ?? null) : null, color: styled ? (c.color ?? null) : null });
+      newCategories.push({ id, userId, name: c.name, kind: c.kind, emoji });
       categoryMap.set(c.id, id);
     }
   }

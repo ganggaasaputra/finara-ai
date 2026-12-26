@@ -5,7 +5,7 @@ import { LinkSelect } from "@/components/link-select";
 import { MobileHeader } from "@/components/page-header";
 import { FundTag } from "@/components/source";
 import { TxLines } from "@/components/tx-lines";
-import { CategoryAvatar, CategoryLabel, ChevronIcon } from "@/components/ui";
+import { CategoryIcon, CategoryLabel, ChevronIcon } from "@/components/ui";
 import { formatRupiah, shiftMonth } from "@/lib/dates";
 import type { BillItem } from "@/lib/finance/installments";
 import { monthLabel } from "@/lib/finance/pace";
@@ -26,7 +26,7 @@ type SpendingData = {
   second: { label: string; value: number };
   bars: { label: string; total: number }[];
   categories: { name: string; emoji?: string | null; spent: number; limit?: number }[];
-  items: { id: string; title: string; category: string; emoji?: string | null; color?: string | null; at: Date; amount: number; income: boolean; fund?: { label: string | null; method: string | null; kind: string; brand: string | null } }[];
+  items: { id: string; title: string; category: string; emoji?: string | null; at: Date; amount: number; income: boolean; fund?: { label: string | null; method: string | null; kind: string; brand: string | null } }[];
   /** Hanya di tab Tagihan bulan berjalan. */
   bills?: BillItem[];
 };
@@ -152,9 +152,7 @@ export async function SpendingView({ data }: { data: SpendingData }) {
           </div>
           {data.items.length === 0 ? (
             <div className="card mt-3 flex flex-col items-center gap-2 p-6 text-center">
-              <span className={`grid h-12 w-12 place-items-center rounded-full ${current.tone}`}>
-                <current.Icon width={24} height={24} />
-              </span>
+              <current.Icon width={36} height={36} className={current.tone} />
               <p className="text-sm font-semibold">{t("Belum ada data")}</p>
               {savings ? (
                 <ManageLink href="/transactions?jenis=tabungan&catat=tabungan#tabungan">{t("Setor lewat Transaksi")}</ManageLink>
@@ -169,7 +167,7 @@ export async function SpendingView({ data }: { data: SpendingData }) {
             <ul className="card mt-3 divide-y divide-line px-4">
               {data.items.map((tx, i) => (
                 <li key={tx.id} className="rise flex items-center gap-3 py-3" style={{ animationDelay: `${450 + Math.min(i, 9) * 45}ms` }}>
-                  <CategoryAvatar name={tx.category} emoji={tx.emoji} color={tx.color} />
+                  <CategoryIcon name={tx.category} emoji={tx.emoji} />
                   <TxLines title={tx.title} amount={tx.amount} income={tx.income} detail={shortDateTime(tx.at, tag)} fund={tx.fund?.label && <FundTag label={tx.fund.label} method={tx.fund.method} kind={tx.fund.kind} brand={tx.fund.brand} />} />
                 </li>
               ))}

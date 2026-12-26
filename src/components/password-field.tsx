@@ -13,6 +13,7 @@ export function PasswordField({
   hint,
   hintTone = "muted",
   required,
+  autoFocus,
 }: {
   id: string;
   name: string;
@@ -22,6 +23,7 @@ export function PasswordField({
   /** ok = syarat sudah terpenuhi (centang hijau), error = perlu diperbaiki. */
   hintTone?: "muted" | "ok" | "error";
   required?: boolean;
+  autoFocus?: boolean;
 }) {
   const t = useT();
   const [shown, setShown] = useState(false);
@@ -38,6 +40,7 @@ export function PasswordField({
           type={shown ? "text" : "password"}
           autoComplete={autoComplete}
           required={required}
+          autoFocus={autoFocus}
           className="input pr-12"
         />
         <button

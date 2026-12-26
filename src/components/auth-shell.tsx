@@ -1,5 +1,5 @@
 import { PageTransition, PanelTransition } from "@/components/auth-transition";
-import { CategoryAvatar } from "@/components/ui";
+import { CategoryIcon } from "@/components/ui";
 import { FinaraBrand } from "@/components/finara-logo";
 import { getT } from "@/lib/i18n/server";
 import { tr } from "@/lib/i18n/translate";
@@ -28,7 +28,7 @@ async function SummaryPreview() {
       <ul className="mt-5 flex flex-col gap-4 border-t border-line pt-5">
         {SAMPLE.map(({ title, category, amount, income }) => (
           <li key={title} className="flex items-center gap-3">
-            <CategoryAvatar name={category} />
+            <CategoryIcon name={category} />
             <div>
               <p className="text-sm font-semibold">{t(title)}</p>
               <p className="text-xs text-muted">{t(category)}</p>

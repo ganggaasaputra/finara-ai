@@ -1,6 +1,6 @@
 "use client";
 
-import { CategoryAvatar, CategoryLabel, CheckIcon } from "@/components/ui";
+import { CategoryIcon, CategoryLabel, CheckIcon } from "@/components/ui";
 import { useT } from "@/lib/i18n/provider";
 import { tr } from "@/lib/i18n/translate";
 
@@ -34,7 +34,7 @@ export function TypeScene() {
       <Bubble>{t("makan siang 25 ribu")}</Bubble>
       <div className={panel}>
         <div className="flex items-center gap-3">
-          <CategoryAvatar name="Makan" />
+          <CategoryIcon name="Makan" />
           <p className="text-sm font-semibold">{t("Makan siang")}</p>
           <p className="ml-auto font-display text-base font-bold">-Rp25.000</p>
         </div>

@@ -1,22 +1,25 @@
 import type { Metadata } from "next";
+import { FocusShell } from "@/components/focus-shell";
 import { requireUser } from "@/lib/auth";
-import { getDb } from "@/lib/db";
+import { hasPin } from "@/lib/pin-lock";
 import { PinPad } from "./pin-pad";
 import { getT } from "@/lib/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
-  return { title: t("Buat PIN") };
+  const user = await requireUser();
+  return { title: (await hasPin(user.id)) ? t("Ubah PIN") : t("Buat PIN") };
 }
 
-export default async function PinPage() {
+/** Langkah PIN saat mendaftar, dan tempat membuat atau mengubah PIN dari Profil (`?dari=profil`). */
+export default async function PinPage({ searchParams }: { searchParams: Promise<{ dari?: string }> }) {
   const user = await requireUser();
-  const db = getDb();
-  const existing = await db.pin
-    .findUnique({ where: { userId: user.id }, select: { userId: true } });
+  const { dari } = await searchParams;
+  const changing = await hasPin(user.id);
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-1 flex-col px-6 py-6">
-      <PinPad changing={!!existing} />
-    </main>
+    <FocusShell>
+      {/* key: kalau PIN ternyata sudah ada, langkahnya diulang dari PIN lama. */}
+      <PinPad key={String(changing)} changing={changing} fromProfile={dari === "profil"} />
+    </FocusShell>
   );
 }
