@@ -252,7 +252,7 @@ src/
       chat/               Tanya AI
       sources/            Bank, dompet digital, dan kartu
       account/            Profil, kategori, preferensi, ekspor, dan cadangan
-    api/                  Chat dan terjemahannya, ekspor CSV, Google Drive, dan jadwal pengingat
+    api/                  Chat dan terjemahannya, ekspor CSV, Google Drive, jadwal pengingat, dan data untuk aplikasi HP
     onboarding, signup,   Perkenalan, daftar, pengaturan awal, masuk,
     setup, login, pin…    dan kunci PIN
     manifest.ts           Identitas aplikasi saat dipasang di HP

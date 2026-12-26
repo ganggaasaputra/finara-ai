@@ -18,8 +18,21 @@ const SECURE = {
   path: "/",
 } as const;
 
+// Aplikasi HP tidak memakai cookie, jadi tokennya disimpan aplikasi. Tanda tangannya dibedakan supaya token HP tidak
+// bisa dipakai sebagai cookie web, dan sebaliknya.
+const mobileOf = (userId: string) => `mobile:${userId}`;
+
 /** True bila user punya PIN dan browser ini belum membukanya. */
 export async function isLocked(userId: string, lastSignInAt: string) {
+  return lockedFor(userId, lastSignInAt, (await cookies()).get(COOKIE)?.value, userId);
+}
+
+/** Seperti isLocked, untuk aplikasi HP. `token` berasal dari mobileUnlock. */
+export async function isMobileLocked(userId: string, lastSignInAt: string, token: string | null) {
+  return lockedFor(userId, lastSignInAt, token ?? undefined, mobileOf(userId));
+}
+
+async function lockedFor(userId: string, lastSignInAt: string, token: string | undefined, signedFor: string) {
   const db = getDb();
   const pin = await db.pin.findUnique({ where: { userId } });
   if (!pin) return false;
@@ -28,12 +41,23 @@ export async function isLocked(userId: string, lastSignInAt: string) {
     await db.pin.deleteMany({ where: { userId } });
     return false;
   }
-  return !(await checkUnlock((await cookies()).get(COOKIE)?.value, pin.hash, userId));
+  return !(await checkUnlock(token, pin.hash, signedFor));
 }
 
 /** Hanya untuk Server Action: menandai browser ini sudah membuka kunci selama satu jam. */
 export async function grantUnlock(userId: string, pinHash: string) {
   (await cookies()).set(COOKIE, await signUnlock(pinHash, userId, Date.now() + UNLOCK_MS), SECURE);
+}
+
+/** Tanda bahwa aplikasi HP sudah membuka kunci. Berlaku satu jam, sama seperti di web. */
+export async function mobileUnlock(userId: string, pinHash: string) {
+  const expiresAt = Date.now() + UNLOCK_MS;
+  return { token: await signUnlock(pinHash, mobileOf(userId), expiresAt), expiresAt };
+}
+
+/** Lupa PIN: PIN lama dihapus setelah user berhasil masuk lagi dengan password atau Google. */
+export async function forgetPin(userId: string, lastSignInAt: string) {
+  await getDb().pin.updateMany({ where: { userId }, data: { resetFrom: lastSignInAt } });
 }
 
 export async function clearUnlock() {

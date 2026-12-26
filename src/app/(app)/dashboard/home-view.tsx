@@ -4,36 +4,17 @@ import { FinaraBot } from "@/components/finara-bot";
 import { PayBillButton } from "@/components/pay-bill-button";
 import { BellIcon, CameraIcon, CardIcon, CategoryLabel, ChevronIcon, FitLine, PlusIcon, TX_KINDS, WarnIcon } from "@/components/ui";
 import { formatRupiah } from "@/lib/dates";
-import { monthInsight, type MonthFacts } from "@/lib/finance/insight";
+import type { HomeData } from "@/lib/finance/home";
+import { monthInsight } from "@/lib/finance/insight";
 import { monthLabel } from "@/lib/finance/pace";
-import type { BudgetAlert, DayTotal } from "@/lib/finance/queries";
-import { dueLabel, type Reminder } from "@/lib/finance/reminders";
-import type { Source } from "@/lib/finance/sources";
+import { dueLabel } from "@/lib/finance/reminders";
 import { scanReceipt } from "../transactions/receipt-actions";
 import { ReceiptScanner } from "../transactions/receipt-scanner";
-import { BudgetForm, type ActiveBudget } from "./budget-form";
+import { BudgetForm } from "./budget-form";
 import { InsightCard } from "./insight-card";
 import { WeekCard } from "./week-card";
 import { INTL_TAG } from "@/lib/i18n/config";
 import { getI18n } from "@/lib/i18n/server";
-
-type HomeData = {
-  month: string;
-  // Pengeluaran 7 hari terakhir, hari ini di urutan akhir.
-  days: DayTotal[];
-  // Tagihan yang sudah dibayar bulan ini.
-  bills: number;
-  facts: MonthFacts;
-  budgets: ActiveBudget[];
-  budgetLimit: number;
-  budgetSpent: number;
-  categories: { id: string; name: string; emoji: string | null }[];
-  // Tagihan dan cicilan yang sudah terlambat atau jatuh tempo dalam 7 hari.
-  reminders: Reminder[];
-  sources: Source[];
-  // Kategori yang hampir atau sudah melewati budgetnya. Kosong bila peringatan dimatikan.
-  budgetAlerts: (BudgetAlert & { emoji: string | null })[];
-};
 
 const MAX_REMINDERS = 3;
 const MAX_ALERTS = 3;

@@ -2,8 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/auth";
-import { getDb } from "@/lib/db";
-import { clearUnlock, grantUnlock, matchPin } from "@/lib/pin-lock";
+import { clearUnlock, forgetPin, grantUnlock, matchPin } from "@/lib/pin-lock";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { getT } from "@/lib/i18n/server";
 
@@ -21,8 +20,7 @@ export async function unlock(pin: string): Promise<{ error?: string; ok?: boolea
 /** Lupa PIN: keluar, dan PIN lama dihapus setelah berhasil masuk lagi dengan password atau Google. */
 export async function forgotPin() {
   const user = await requireSession();
-  const db = getDb();
-  await db.pin.updateMany({ where: { userId: user.id }, data: { resetFrom: user.lastSignInAt } });
+  await forgetPin(user.id, user.lastSignInAt);
   await clearUnlock();
   await (await createSupabaseServer()).auth.signOut();
   redirect("/login");

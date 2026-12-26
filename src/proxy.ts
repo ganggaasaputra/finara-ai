@@ -68,7 +68,9 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith("/auth") ||
     pathname === "/privacy" ||
     // Dipanggil penjadwal tanpa sesi login; dijaga sendiri oleh CRON_SECRET di route-nya.
-    pathname.startsWith("/api/cron");
+    pathname.startsWith("/api/cron") ||
+    // Dipanggil aplikasi HP tanpa cookie; token login dan PIN-nya diperiksa sendiri di src/lib/mobile-api.ts.
+    pathname.startsWith("/api/mobile/");
 
   const redirectTo = (path: string) => {
     const redirect = NextResponse.redirect(new URL(path, request.url));
