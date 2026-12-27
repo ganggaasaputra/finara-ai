@@ -8,7 +8,7 @@ import { attempt } from "@/lib/attempt";
 import { shiftDate } from "@/lib/dates";
 import { CASH, type Fund, type Source } from "@/lib/finance/sources";
 import { suggestByKeyword, type Kind } from "@/lib/finance/suggest";
-import type { Suggestion } from "./actions";
+import type { Suggestion } from "@/lib/finance/record";
 import { EntryPanel } from "./entry-panel";
 import { useT } from "@/lib/i18n/provider";
 import { tr } from "@/lib/i18n/translate";

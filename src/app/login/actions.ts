@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requirePasswordChange } from "@/lib/auth";
+import { newPassword, passwordField } from "@/lib/password";
 import { clearRecovery, clearUnlock, matchPin } from "@/lib/pin-lock";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { getT } from "@/lib/i18n/server";
@@ -100,7 +101,7 @@ const signUpSchema = z
   .object({
     name: z.string().trim().min(2, tr("Nama minimal 2 karakter")).max(60, tr("Nama maksimal 60 karakter")),
     email: z.string().trim().toLowerCase().email(tr("Format email tidak valid")),
-    password: z.string().min(8, tr("Password minimal 8 karakter")).max(72, tr("Password maksimal 72 karakter")),
+    password: passwordField,
     confirm: z.string(),
   })
   .refine((d) => d.password === d.confirm, { path: ["confirm"], message: tr("Konfirmasi password tidak sama") });
@@ -187,17 +188,13 @@ export async function requestPasswordReset(_prev: ResetRequestState, formData: F
   return { email, sent: true };
 }
 
-const newPasswordSchema = z
-  .object({ password: signUpSchema.shape.password, confirm: z.string() })
-  .refine((d) => d.password === d.confirm, { path: ["confirm"], message: tr("Konfirmasi password tidak sama") });
-
 /** `wrongPin` berarti yang ditolak PIN-nya, bukan password barunya. */
 export type NewPasswordState = { error?: string; wrongPin?: boolean };
 
 /** Simpan password baru: dari link "lupa password" di email, atau dari Profil. */
 export async function updatePassword(_prev: NewPasswordState, formData: FormData): Promise<NewPasswordState> {
   const t = await getT();
-  const parsed = newPasswordSchema.safeParse({
+  const parsed = newPassword.safeParse({
     password: String(formData.get("password") ?? ""),
     confirm: String(formData.get("confirm") ?? ""),
   });

@@ -5,7 +5,7 @@ import { AmountField, Field, SaveButton, Segmented } from "@/components/form";
 import { Alert, TX_KINDS } from "@/components/ui";
 import { formatRupiah } from "@/lib/dates";
 import { useT } from "@/lib/i18n/provider";
-import type { EntryResult } from "./bill-saving-actions";
+import type { EntryResult } from "@/lib/finance/entry";
 import { EntryPanel, useEntry } from "./entry-panel";
 
 /** Catat setoran atau penarikan tabungan. */

@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { COUNTRY_CODES, type CountryCode } from "@/components/countries";
 import { getDb } from "@/lib/db";
-import { createSupabaseServer } from "@/lib/supabase/server";
 import { tr, type T } from "@/lib/i18n/translate";
 
 // Data diri: dipakai pengaturan awal (/setup) dan halaman Profil > Data diri.
@@ -15,6 +14,20 @@ export type ProfileValues = {
   postcode: string;
   country: CountryCode;
 };
+/** Data diri dari database, siap diisikan ke formulir. */
+export function profileValues(row: Omit<ProfileValues, "birthDate" | "country"> & { birthDate: Date; country: string }): ProfileValues {
+  const { fullName, username, addressLine, city, postcode } = row;
+  return {
+    fullName,
+    username,
+    birthDate: row.birthDate.toISOString().slice(0, 10),
+    addressLine,
+    city,
+    postcode,
+    country: COUNTRY_CODES.find((code) => code === row.country) ?? "ID",
+  };
+}
+
 export type ProfileErrors = Partial<Record<keyof ProfileValues, string>>;
 
 const profileSchema = z.object({
@@ -38,8 +51,16 @@ const profileSchema = z.object({
   country: z.enum(COUNTRY_CODES, { message: tr("Pilih negara") }),
 });
 
-/** Periksa lalu simpan data diri. `errors` = pesan per kolom, `error` = gagal menyimpan. `created` = baru pertama kali diisi. */
-export async function storeProfile(userId: string, input: unknown, t: T): Promise<{ created?: boolean; errors?: ProfileErrors; error?: string }> {
+/**
+ * Periksa lalu simpan data diri. `errors` = pesan per kolom, `error` = gagal menyimpan. `created` = baru pertama kali diisi.
+ * `rename` mengganti nama di akun Supabase, yang dipakai sapaan di Beranda dan nama di menu.
+ */
+export async function storeProfile(
+  userId: string,
+  input: unknown,
+  t: T,
+  rename: (fullName: string) => Promise<unknown>,
+): Promise<{ created?: boolean; errors?: ProfileErrors; error?: string }> {
   const parsed = profileSchema.safeParse(input);
   if (!parsed.success) {
     const errors: ProfileErrors = {};
@@ -59,8 +80,6 @@ export async function storeProfile(userId: string, input: unknown, t: T): Promis
     return { error: t("Data belum bisa disimpan. Coba lagi.") };
   }
 
-  // Sapaan di Beranda dan nama di menu memakai nama ini.
-  const supabase = await createSupabaseServer();
-  await supabase.auth.updateUser({ data: { full_name: data.fullName } });
+  await rename(data.fullName);
   return { created };
 }

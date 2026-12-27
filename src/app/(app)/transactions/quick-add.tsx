@@ -5,7 +5,8 @@ import { useActionState, useState } from "react";
 import { Alert } from "@/components/ui";
 import { attempt } from "@/lib/attempt";
 import { useT } from "@/lib/i18n/provider";
-import { quickAdd, type QuickAddState } from "./actions";
+import type { QuickAddState } from "@/lib/finance/quick-add";
+import { quickAdd } from "./actions";
 
 /** "Catat dengan kalimat". Kalimat tetap ada di kolom bila gagal, dan dikosongkan bila berhasil. */
 export function QuickAdd({ maxLength }: { maxLength: number }) {

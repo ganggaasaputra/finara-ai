@@ -4,7 +4,7 @@ import Link from "@/components/link";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { CheckIcon, WarnIcon } from "@/components/ui";
 import { useT } from "@/lib/i18n/provider";
-import type { ScanResult } from "./receipt-actions";
+import type { ScanResult } from "@/lib/finance/receipt";
 import { sendReceipt, shrink, toJpeg, unreadable } from "./receipt-photo";
 
 type Step = { name: "camera" } | { name: "reading"; image: string } | { name: "result"; image: string; result: ScanResult };

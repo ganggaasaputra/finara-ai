@@ -37,6 +37,7 @@
 - [Perintah](#perintah)
 - [Struktur folder](#struktur-folder)
 - [Keamanan dan privasi](#keamanan-dan-privasi)
+- [API untuk aplikasi HP](#api-untuk-aplikasi-hp)
 - [Deploy](#deploy)
 - [Pemeliharaan](#pemeliharaan)
 - [Rencana berikutnya](#rencana-berikutnya)
@@ -193,7 +194,7 @@ Tidak perlu membuat policy, karena aplikasi mengakses data hanya lewat server.
 
 **5. Atur email verifikasi**
 
-Di **Supabase > Authentication > Email Templates > Confirm signup**, tampilkan kode dengan `{{ .Token }}`, karena aplikasi meminta kode 6 angka.
+Di **Supabase > Authentication > Email Templates > Confirm signup**, tampilkan kode dengan `{{ .Token }}`, karena aplikasi meminta kode 6 angka. Lakukan hal yang sama di template **Reset password** kalau aplikasi HP dipakai.
 
 **6. Jalankan**
 
@@ -281,6 +282,22 @@ vercel.json               Lokasi server dan jadwal pengingat
 - **Pemakaian AI dibatasi per pengguna** supaya kuota tidak habis: 30 pesan chat, 50 pencatatan lewat kalimat dan scan struk, 60 saran kategori, serta 20 terjemahan isi chat per hari.
 
 Kalimat, foto struk, dan pertanyaan yang memakai fitur AI dikirim ke Google Gemini untuk diproses.
+
+## API untuk aplikasi HP
+
+Versi React Native-nya, di repo terpisah, memakai data yang sama lewat `/api/mobile`. Setiap permintaan membawa token login Supabase di `Authorization`. Kalau PIN dipasang, permintaan juga membawa token PIN di `X-Unlock`. Bahasa jawabannya mengikuti `X-Locale`.
+
+| Alamat | Kegunaan |
+| --- | --- |
+| `home`, `stats` | Isi Beranda dan Statistik |
+| `transactions`, `quick-add`, `receipt` | Riwayat, catat manual, catat lewat kalimat, dan scan struk |
+| `bills`, `savings`, `budgets`, `sources` | Tagihan, tabungan, budget, dan sumber dana |
+| `chat` | Tanya AI, chat baru, dan terjemahan chat lama |
+| `account`, `categories`, `pin`, `password` | Data diri, preferensi, kategori, PIN, dan password |
+| `options`, `faq` | Pilihan formulir dan isi Bantuan |
+| `unlock`, `forgot-pin` | Membuka kunci PIN dan lupa PIN |
+
+Aturan pencatatannya satu untuk web dan HP, di `src/lib/finance`. Penjelasan isian setiap alamat ada di awal berkas `route.ts` masing-masing.
 
 ## Deploy
 

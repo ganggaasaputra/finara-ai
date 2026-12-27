@@ -51,7 +51,7 @@ export const part2: Dict = {
   "Catat setoran pertamamu lewat “Setor atau tarik tabungan” di atas.": "Log your first deposit with “Deposit or withdraw savings” above.",
   "Setelah disimpan, tagihannya ada di Riwayat, bagian Tagihan. Tandai lunas dari sana setiap bulan.": "Once saved, the bill is in History under Bills. Mark it paid there each month.",
   "Catatan": "Note",
-  "Misalnya dana darurat": "For example emergency fund",
+  "Misalnya dana darurat": "For example, emergency fund",
   "Setor": "Deposit",
   "Tarik": "Withdraw",
   "Hanya catatan. Setoran dan penarikan tidak mengubah sisa bulan ini.": "Records only. Deposits and withdrawals don't change what's left this month.",

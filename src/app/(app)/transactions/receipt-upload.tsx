@@ -2,7 +2,8 @@
 
 import { useRef, useState, useTransition } from "react";
 import { Alert, CameraIcon } from "@/components/ui";
-import { scanReceipt, type ScanResult } from "./receipt-actions";
+import type { ScanResult } from "@/lib/finance/receipt";
+import { scanReceipt } from "./receipt-actions";
 import { ReceiptScanner } from "./receipt-scanner";
 import { sendReceipt, shrink, unreadable } from "./receipt-photo";
 import { useT } from "@/lib/i18n/provider";

@@ -4,7 +4,7 @@ import { hasPin, inRecovery, isLocked } from "@/lib/pin-lock";
 import { createSupabaseServer } from "@/lib/supabase/server";
 
 /** Nama tampilan: nama yang diisi saat daftar (atau nama akun Google), kalau tidak ada pakai bagian depan email. */
-function displayName(user: { email?: string; user_metadata?: Record<string, unknown> }) {
+export function displayName(user: { email?: string; user_metadata?: Record<string, unknown> }) {
   const meta = user.user_metadata ?? {};
   const name = [meta.full_name, meta.name].find((v): v is string => typeof v === "string" && v.trim() !== "");
   return name?.trim() || (user.email ?? "").split("@")[0];

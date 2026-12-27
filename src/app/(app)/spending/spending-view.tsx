@@ -7,29 +7,15 @@ import { FundTag } from "@/components/source";
 import { TxLines } from "@/components/tx-lines";
 import { CategoryIcon, CategoryLabel, ChevronIcon } from "@/components/ui";
 import { formatRupiah, shiftMonth } from "@/lib/dates";
-import type { BillItem } from "@/lib/finance/installments";
 import { monthLabel } from "@/lib/finance/pace";
+import type { statisticsData } from "@/lib/finance/statistics";
 import { shortDateTime } from "@/lib/finance/summary";
 import { CountUp } from "./count-up";
 import { SpendingChart } from "./spending-chart";
 import { SpendingTabs } from "./spending-tabs";
-import { TABS, type Tab } from "./tabs";
+import { TABS } from "./tabs";
 import { INTL_TAG } from "@/lib/i18n/config";
 import { getI18n } from "@/lib/i18n/server";
-
-type SpendingData = {
-  tab: Tab;
-  month: string;
-  currentMonth: string;
-  total: number;
-  // Kartu kuning: isinya berbeda tiap tab (sisa bulan ini, belum dibayar, ditabung bulan ini).
-  second: { label: string; value: number };
-  bars: { label: string; total: number }[];
-  categories: { name: string; emoji?: string | null; spent: number; limit?: number }[];
-  items: { id: string; title: string; category: string; emoji?: string | null; at: Date; amount: number; income: boolean; fund?: { label: string | null; method: string | null; kind: string; brand: string | null } }[];
-  /** Hanya di tab Tagihan bulan berjalan. */
-  bills?: BillItem[];
-};
 
 /** Tunda animasi masuk tiap bagian, supaya halaman terisi berurutan dari atas. */
 const delay = (n: number) => ({ animationDelay: `${n * 70}ms` });
@@ -44,7 +30,7 @@ function ManageLink({ href, children }: { href: string; children: ReactNode }) {
   );
 }
 
-export async function SpendingView({ data }: { data: SpendingData }) {
+export async function SpendingView({ data }: { data: Awaited<ReturnType<typeof statisticsData>> }) {
   const { t, locale } = await getI18n();
   const tag = INTL_TAG[locale];
   const current = TABS.find((tab) => tab.id === data.tab)!;

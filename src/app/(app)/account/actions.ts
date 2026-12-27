@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { z } from "zod";
+import { storeAvatar, storePreference } from "@/lib/account";
 import { requireUser } from "@/lib/auth";
 import { getDb, type Db } from "@/lib/db";
 import { buildBackupJson } from "@/lib/finance/export";
@@ -9,60 +9,34 @@ import { decryptToken, downloadBackup, findLatestBackup, refreshAccessToken, rev
 import { refreshFinance } from "@/lib/finance/refresh";
 import { parseBackup, restoreBackup, totalCount, type RestoreCounts } from "@/lib/finance/restore";
 import type { T } from "@/lib/i18n/translate";
-import { getLocale, getT } from "@/lib/i18n/server";
-
-// Hanya JPEG kecil hasil olahan browser; tidak menerima URL atau SVG.
-const imageSchema = z
-  .string()
-  .max(60_000)
-  .regex(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/);
-
-type Preference = { emailBills: boolean; locale: string } | { budgetAlerts: boolean };
-
-/** Simpan sebagian pengaturan pengingat, lalu muat ulang halaman yang memakainya. */
-async function savePreference(on: boolean, data: Preference, path: string): Promise<{ error?: string }> {
-  const t = await getT();
-  const user = await requireUser();
-  // Dipanggil dari browser, jadi tipe TypeScript saja tidak menjamin isinya.
-  if (typeof on !== "boolean") return { error: t("Pengaturan tidak valid.") };
-  try {
-    await getDb().reminderPref.upsert({ where: { userId: user.id }, create: { userId: user.id, ...data }, update: data });
-  } catch {
-    return { error: t("Belum bisa menyimpan. Coba lagi.") };
-  }
-  revalidatePath(path);
-  return {};
-}
+import { getI18n, getT } from "@/lib/i18n/server";
 
 /** Saklar email pengingat tagihan. Bahasanya ikut disimpan, karena penjadwal email tidak punya cookie. */
 export async function setBillEmails(on: boolean) {
-  return savePreference(on, { emailBills: on, locale: await getLocale() }, "/account");
+  return savePreference({ emailBills: on }, "/account");
 }
 
 /** Saklar peringatan budget di Beranda. Tersimpan per pengguna; tanpa baris pengaturan, bawaannya menyala. */
 export async function setBudgetAlerts(on: boolean) {
-  return savePreference(on, { budgetAlerts: on }, "/dashboard");
+  return savePreference({ budgetAlerts: on }, "/dashboard");
+}
+
+/** Simpan satu saklar, lalu muat ulang halaman yang memakainya. */
+async function savePreference(change: object, path: string): Promise<{ error?: string }> {
+  const { t, locale } = await getI18n();
+  const user = await requireUser();
+  const result = await storePreference(user.id, change, locale, t);
+  if (!result.error) revalidatePath(path);
+  return result;
 }
 
 export async function saveAvatar(image: string): Promise<{ error?: string }> {
   const t = await getT();
   const user = await requireUser();
-  const parsed = imageSchema.safeParse(image);
-  if (!parsed.success) return { error: t("Foto tidak bisa dipakai. Coba foto lain.") };
-
-  const db = getDb();
-  try {
-    await db.avatar.upsert({
-      where: { userId: user.id },
-      create: { userId: user.id, image: parsed.data },
-      update: { image: parsed.data },
-    });
-  } catch {
-    return { error: t("Foto belum bisa disimpan. Coba lagi.") };
-  }
+  const result = await storeAvatar(user.id, image, t);
   // Seluruh layout, karena foto juga tampil di navbar.
-  revalidatePath("/", "layout");
-  return {};
+  if (!result.error) revalidatePath("/", "layout");
+  return result;
 }
 
 /** Pesan saat Google menolak. Sambungan tanpa izin yang berlaku dihapus, supaya pengguna bisa langsung menyambungkan lagi. */

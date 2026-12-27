@@ -7,7 +7,7 @@ import { formatRupiah, shiftMonth } from "@/lib/dates";
 import { monthLabel } from "@/lib/finance/pace";
 import { INTL_TAG } from "@/lib/i18n/config";
 import { useLocale, useT } from "@/lib/i18n/provider";
-import type { EntryResult } from "./bill-saving-actions";
+import type { EntryResult } from "@/lib/finance/entry";
 import { EntryPanel, useEntry } from "./entry-panel";
 
 type Props = {

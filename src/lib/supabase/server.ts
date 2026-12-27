@@ -18,3 +18,9 @@ export async function createSupabaseServer() {
     },
   });
 }
+
+/** Ganti nama di akun Supabase milik sesi di browser ini. */
+export async function renameSessionUser(fullName: string) {
+  const supabase = await createSupabaseServer();
+  await supabase.auth.updateUser({ data: { full_name: fullName } });
+}

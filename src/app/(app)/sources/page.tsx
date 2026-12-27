@@ -4,10 +4,9 @@ import { ConfirmDelete } from "@/components/confirm-delete";
 import { SourceAvatar } from "@/components/source";
 import { TrashIcon } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
-import { currentMonth, formatRupiah, monthRange } from "@/lib/dates";
-import { getDb } from "@/lib/db";
-import { listSources } from "@/lib/finance/queries";
-import { KIND_LABEL, MAX_SOURCES, METHOD_LABEL, SOURCE_KINDS } from "@/lib/finance/sources";
+import { formatRupiah } from "@/lib/dates";
+import { sourceUsage } from "@/lib/finance/source-store";
+import { MAX_SOURCES } from "@/lib/finance/sources";
 import { getT } from "@/lib/i18n/server";
 import { deleteSource } from "./actions";
 import { AddSourceButton } from "./add-source-button";
@@ -30,26 +29,9 @@ const EXAMPLES = [
 export default async function SourcesPage() {
   const t = await getT();
   const user = await requireUser();
-  const db = getDb();
-  const { start, end } = monthRange(currentMonth());
-  const [sources, spent] = await Promise.all([
-    listSources(db, user.id),
-    db.transaction.groupBy({
-      by: ["accountId", "method"],
-      where: { userId: user.id, type: "EXPENSE", occurredAt: { gte: start, lt: end } },
-      _sum: { amount: true },
-    }),
-  ]);
-  const total = (match: (row: (typeof spent)[number]) => boolean) => spent.filter(match).reduce((s, r) => s + (r._sum.amount ?? 0), 0);
-
-  const rows = [
-    { id: "", kind: "cash" as const, brand: null, name: t(METHOD_LABEL.cash), detail: t("Selalu tersedia"), spent: total((r) => r.method === "cash") },
-    ...SOURCE_KINDS.flatMap((kind) =>
-      sources
-        .filter((s) => s.kind === kind)
-        .map((s) => ({ ...s, detail: s.last4 ? `${t(KIND_LABEL[kind])} •••• ${s.last4}` : t(KIND_LABEL[kind]), spent: total((r) => r.accountId === s.id) })),
-    ),
-  ];
+  const rows = await sourceUsage(user.id, t);
+  // Baris pertama dompet tunai, yang selalu ada.
+  const count = rows.length - 1;
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-4 md:max-w-none md:gap-6">
@@ -59,10 +41,10 @@ export default async function SourcesPage() {
           <h1 className="font-display text-lg font-semibold md:text-2xl">{t("Sumber dana")}</h1>
           <p className="hidden text-sm text-muted md:mt-1 md:block">{t("Bank, dompet digital, dan kartu yang bisa kamu pilih saat mencatat.")}</p>
         </div>
-        {sources.length > 0 && sources.length < MAX_SOURCES && <AddSourceButton className="hidden! shrink-0 md:inline-flex!" />}
+        {count > 0 && count < MAX_SOURCES && <AddSourceButton className="hidden! shrink-0 md:inline-flex!" />}
       </header>
 
-      {sources.length === 0 ? (
+      {count === 0 ? (
         <section className="card flex flex-col items-center gap-4 px-5 py-10 text-center md:py-16">
           <div aria-hidden="true" className="flex flex-wrap justify-center gap-2.5">
             {EXAMPLES.map((e) => (
@@ -103,7 +85,7 @@ export default async function SourcesPage() {
               </li>
             ))}
           </ul>
-          {sources.length < MAX_SOURCES && <AddSourceButton className="md:hidden!" />}
+          {count < MAX_SOURCES && <AddSourceButton className="md:hidden!" />}
         </>
       )}
     </div>

@@ -11,15 +11,14 @@ import { TxLines } from "@/components/tx-lines";
 import { CategoryIcon, PlusIcon, SearchIcon, TrashIcon } from "@/components/ui";
 import { QUICK_ADD_MAX } from "@/lib/ai/parse";
 import { requireUser } from "@/lib/auth";
-import { currentDate, currentMonth, formatRupiah, wibDate } from "@/lib/dates";
+import { currentDate, currentMonth, formatRupiah } from "@/lib/dates";
 import { getDb } from "@/lib/db";
-import { billItem } from "@/lib/finance/installments";
+import { HISTORY_FILTERS, HISTORY_LIMIT, historyData, historyQuery, savingBalance } from "@/lib/finance/history";
 import { listSources, recentNotes } from "@/lib/finance/queries";
-import { asMethod, fundLabel, METHOD_LABEL, METHODS } from "@/lib/finance/sources";
 import { readFlash } from "@/lib/flash";
 import { INTL_TAG } from "@/lib/i18n/config";
 import { getI18n } from "@/lib/i18n/server";
-import { tr, type T } from "@/lib/i18n/translate";
+import type { T } from "@/lib/i18n/translate";
 import { addTransaction, deleteTransaction, setTransactionFund, suggestCategory } from "./actions";
 import { AddBillForm } from "./add-bill-form";
 import { BillList } from "./bill-list";
@@ -30,14 +29,6 @@ import { QuickAdd } from "./quick-add";
 import { ReceiptUpload } from "./receipt-upload";
 import { SavingForm } from "./saving-form";
 
-const FILTERS = [
-  { id: "semua", label: tr("Semua") },
-  { id: "keluar", label: tr("Pengeluaran") },
-  { id: "masuk", label: tr("Pemasukan") },
-  { id: "tagihan", label: tr("Tagihan") },
-  { id: "tabungan", label: tr("Tabungan") },
-] as const;
-const LIMIT = 100;
 const trashButton = "-ml-1 -mr-2 grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted transition hover:bg-over-soft hover:text-over active:scale-90";
 
 export default async function TransactionsPage({
@@ -48,81 +39,20 @@ export default async function TransactionsPage({
 }) {
   const { t, locale } = await getI18n();
   const { jenis, q, catat } = await searchParams;
-  const filter = FILTERS.find((f) => f.id === jenis)?.id ?? "semua";
-  const term = (q ?? "").trim().slice(0, 60);
+  const query = historyQuery(jenis, q);
+  const { filter, term } = query;
   const user = await requireUser();
   const db = getDb();
-  const contains = { contains: term, mode: "insensitive" as const };
-  // "qris" atau "tunai" di kolom cari berarti cara bayarnya.
-  const methods = METHODS.filter((m) => m === term.toLowerCase() || METHOD_LABEL[m].toLowerCase() === term.toLowerCase() || t(METHOD_LABEL[m]).toLowerCase() === term.toLowerCase());
-  const [categories, sources, recents, rows, bills, savingRows, savingBalance] = await Promise.all([
+  const [categories, sources, recents, balance, { transactions: txs, savings, bills: billItems }] = await Promise.all([
     db.category.findMany({ where: { userId: user.id }, orderBy: { name: "asc" } }),
     listSources(db, user.id),
     recentNotes(db, user.id),
-    db.transaction.findMany({
-      where: {
-        userId: user.id,
-        ...(filter === "keluar" ? { type: "EXPENSE" as const } : {}),
-        ...(filter === "masuk" ? { type: "INCOME" as const } : {}),
-        ...(filter === "tagihan" ? { category: { name: "Tagihan" } } : {}),
-        ...(term
-          ? {
-              OR: [
-                { note: contains },
-                { category: { name: contains } },
-                { account: { name: contains, kind: { not: "cash" } } },
-                ...(methods.length > 0 ? [{ method: { in: methods } }] : []),
-              ],
-            }
-          : {}),
-      },
-      orderBy: { occurredAt: "desc" },
-      // Tabungan bukan transaksi: take 0 menghindari query yang sia-sia.
-      take: filter === "tabungan" ? 0 : LIMIT,
-      include: { category: true, account: { select: { id: true, name: true, kind: true, brand: true } } },
-    }),
-    // Riwayat hanya berisi pembayaran, jadi daftar tagihannya sendiri diambil terpisah.
-    filter === "tagihan"
-      ? db.bill.findMany({
-          where: { userId: user.id, ...(term ? { name: contains } : {}) },
-          orderBy: [{ dueDay: "asc" }, { name: "asc" }],
-        })
-      : [],
-    filter === "tabungan"
-      ? db.saving.findMany({ where: { userId: user.id, ...(term ? { note: contains } : {}) }, orderBy: { createdAt: "desc" }, take: LIMIT })
-      : [],
-    db.saving.aggregate({ where: { userId: user.id }, _sum: { amount: true } }),
+    savingBalance(db, user.id),
+    historyData(db, user.id, query, t),
   ]);
-  // Tanggal dikelompokkan menurut WIB, sama dengan label "Hari ini".
-  const txs = rows.map((row) => ({
-    id: row.id,
-    date: wibDate(row.occurredAt),
-    type: row.type,
-    amount: row.amount,
-    note: row.note,
-    category: row.category?.name ?? tr("Tanpa kategori"),
-    emoji: row.category?.emoji ?? null,
-    kind: row.account.kind,
-    brand: row.account.brand,
-    fund: fundLabel(row.account, row.method, t),
-    sourceId: row.account.kind === "cash" ? "" : row.account.id,
-    method: asMethod(row.method),
-  }));
-  const savings = savingRows.map((s) => {
-    const kind = s.amount > 0 ? t("Setoran") : t("Penarikan");
-    return {
-      id: s.id,
-      date: wibDate(s.createdAt),
-      title: s.note || kind,
-      detail: s.note ? kind : t("Tabungan"),
-      amount: Math.abs(s.amount),
-      income: s.amount > 0,
-    };
-  });
   const today = currentDate();
   const month = currentMonth();
   const day = Number(today.slice(8));
-  const billItems = bills.map((b) => billItem(b, month, day)).sort((a, b) => Number(a.paid) - Number(b.paid));
   const list = { today, t, tag: INTL_TAG[locale] };
   const count = filter === "tabungan" ? savings.length : txs.length;
 
@@ -151,7 +81,7 @@ export default async function TransactionsPage({
             suggest={suggestCategory}
           />
           <AddBillForm month={month} today={day} startOpen={catat === "tagihan"} action={addBill} />
-          <SavingForm balance={savingBalance._sum.amount ?? 0} startOpen={catat === "tabungan"} action={changeSaving} />
+          <SavingForm balance={balance} startOpen={catat === "tabungan"} action={changeSaving} />
         </div>
       </section>
 
@@ -163,7 +93,7 @@ export default async function TransactionsPage({
           <LinkSelect
             label={t("Jenis transaksi")}
             value={filter}
-            options={FILTERS.map((f) => ({ value: f.id, label: t(f.label), href: `/transactions?jenis=${f.id}${term ? `&q=${encodeURIComponent(term)}` : ""}#riwayat` }))}
+            options={HISTORY_FILTERS.map((f) => ({ value: f.id, label: t(f.label), href: `/transactions?jenis=${f.id}${term ? `&q=${encodeURIComponent(term)}` : ""}#riwayat` }))}
           />
         </div>
         <FlashAlert flash={readFlash(await cookies())} />
@@ -176,7 +106,7 @@ export default async function TransactionsPage({
         {billItems.length > 0 && <BillList bills={billItems} sources={sources} t={t} tag={list.tag} />}
         {(filter !== "semua" || term !== "") && txs.length > 0 && (
           <p className="text-sm text-muted">
-            {txs.length === LIMIT ? t("{count} transaksi terbaru yang cocok", { count: LIMIT }) : t("{count} transaksi cocok", { count: txs.length })}
+            {txs.length === HISTORY_LIMIT ? t("{count} transaksi terbaru yang cocok", { count: HISTORY_LIMIT }) : t("{count} transaksi cocok", { count: txs.length })}
           </p>
         )}
 
@@ -262,7 +192,7 @@ export default async function TransactionsPage({
 }
 
 /** Keterangan saat daftarnya kosong, sesuai pilihan jenisnya. */
-function Empty({ filter, term, t }: { filter: (typeof FILTERS)[number]["id"]; term: string; t: T }) {
+function Empty({ filter, term, t }: { filter: (typeof HISTORY_FILTERS)[number]["id"]; term: string; t: T }) {
   const [title, hint] = term
     ? [t("Tidak ada catatan yang cocok"), null]
     : filter === "tagihan"

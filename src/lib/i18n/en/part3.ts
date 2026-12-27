@@ -354,14 +354,14 @@ export const part3: Dict = {
     "You can no longer pick {name}. Transactions already recorded with it stay in your history.",
   "Hanya nama untuk catatanmu. Tidak tersambung ke rekening, jadi tidak perlu PIN atau kode verifikasi.":
     "Just a name for your records. It is not connected to your account, so no PIN or verification code is needed.",
-  "Misalnya BCA Gaji": "For example BCA Salary",
-  "Misalnya GoPay": "For example GoPay",
-  "Misalnya Kartu belanja": "For example Shopping card",
+  "Misalnya BCA Gaji": "For example, BCA Salary",
+  "Misalnya GoPay": "For example, GoPay",
+  "Misalnya Kartu belanja": "For example, Shopping card",
   "4 angka terakhir kartu": "Last 4 digits of the card",
   "Jangan isi nomor lengkap, masa berlaku, atau CVC.": "Do not enter the full number, expiry date, or CVC.",
   "{name} sudah ada di sumber danamu. Pakai nama lain.": "{name} is already in your payment sources. Use another name.",
   "Maksimal {max} sumber dana. Hapus salah satu dulu.": "Up to {max} payment sources. Delete one first.",
-  "Sumber dana tidak ditemukan. Muat ulang halaman.": "Payment source not found. Reload the page.",
+  "Sumber dana tidak ditemukan. Tutup halaman ini, lalu buka lagi.": "Payment source not found. Close this page, then open it again.",
   "Jumlah, kategori, dan sumber dana": "Amount, category, and payment source",
   "Cari catatan, kategori, atau GoPay": "Search notes, categories, or GoPay",
   "Ganti sumber dana {title}, sekarang {fund}": "Change payment source of {title}, currently {fund}",
@@ -383,4 +383,13 @@ export const part3: Dict = {
   "Data bank, dompet digital, dan kartu apa yang disimpan?": "What bank, e-wallet, and card data is stored?",
   "Hanya nama dan jenisnya, ditambah 4 angka terakhir untuk kartu. Nomor rekening, nomor kartu lengkap, PIN bank, dan CVC tidak pernah diminta.":
     "Only the name and type, plus the last 4 digits for cards. Account numbers, full card numbers, bank PINs, and CVC are never asked for.",
+
+  // API aplikasi HP
+  "Datanya tidak ditemukan. Muat ulang, lalu coba lagi.": "That item wasn't found. Refresh, then try again.",
+  "Sesi berakhir. Masuk lagi.": "Your session has ended. Sign in again.",
+  "Server sedang bermasalah. Coba lagi sebentar.": "The server is having trouble. Try again in a moment.",
+  "Password diperbarui.": "Password updated.",
+  "Password belum bisa disimpan. Coba lagi.": "Your password couldn't be saved. Try again.",
+  "Di layar masuk tekan Lupa password, lalu masukkan kode 6 angka yang dikirim ke emailmu dan buat password baru.":
+    "On the sign-in screen tap Forgot password, then enter the 6-digit code we email you and create a new password.",
 };

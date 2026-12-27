@@ -1,6 +1,6 @@
 import { attempt } from "@/lib/attempt";
 import type { T } from "@/lib/i18n/translate";
-import type { ScanResult } from "./receipt-actions";
+import type { ScanResult } from "@/lib/finance/receipt";
 
 const MAX_SIDE = 1600;
 

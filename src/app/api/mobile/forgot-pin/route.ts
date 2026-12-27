@@ -5,7 +5,7 @@ import { forgetPin } from "@/lib/pin-lock";
 //   POST /api/mobile/forgot-pin
 
 export const POST = mobileRoute(
-  async (user) => {
+  async ({ user }) => {
     await forgetPin(user.id, user.lastSignInAt);
     return reply({ ok: true });
   },

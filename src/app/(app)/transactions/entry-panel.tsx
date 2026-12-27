@@ -7,7 +7,7 @@ import { AutoHide } from "@/components/timed-alert";
 import { Alert, ChevronIcon } from "@/components/ui";
 import { attempt } from "@/lib/attempt";
 import { useT } from "@/lib/i18n/provider";
-import type { EntryResult } from "./bill-saving-actions";
+import type { EntryResult } from "@/lib/finance/entry";
 
 type PanelProps = {
   /** Tujuan tautan, misalnya /transactions#manual. */

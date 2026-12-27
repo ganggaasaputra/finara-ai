@@ -220,7 +220,7 @@ export const part1: Dict = {
   // Tabungan dan tagihan (pesan)
   "Isi nominal antara Rp1 dan Rp1.000.000.000.": "Enter an amount between Rp1 and Rp1.000.000.000.",
   "Jumlah harus antara Rp1 dan {max}.": "The amount must be between Rp1 and {max}.",
-  "Kategori tidak ditemukan. Muat ulang halaman.": "Category not found. Reload the page.",
+  "Kategori tidak ditemukan. Tutup halaman ini, lalu buka lagi.": "Category not found. Close this page, then open it again.",
   "Gagal menghapus. Coba lagi.": "Could not delete. Please try again.",
   "Tanggalnya tidak valid. Pilih tanggal lain.": "That date isn't valid. Pick another date.",
   "Periksa lagi isiannya.": "Check the form again.",

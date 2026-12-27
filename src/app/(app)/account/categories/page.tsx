@@ -7,9 +7,8 @@ import { CategoryIcon, CategoryLabel, PencilIcon, PlusIcon, TagIcon, TrashIcon }
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { PageHeader } from "@/components/page-header";
 import { requireUser } from "@/lib/auth";
-import { getDb } from "@/lib/db";
+import { categoryLists } from "@/lib/finance/categories";
 import { MAX_CUSTOM_CATEGORIES } from "@/lib/finance/category-style";
-import { isDefaultCategory } from "@/lib/finance/queries";
 import { getT } from "@/lib/i18n/server";
 import { deleteCategory, saveCategory } from "./actions";
 import { CategoryForm } from "./category-form";
@@ -26,14 +25,7 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
   const user = await requireUser();
   const sp = await searchParams;
 
-  const db = getDb();
-  const [categories, counts] = await Promise.all([
-    db.category.findMany({ where: { userId: user.id }, orderBy: { name: "asc" } }),
-    db.transaction.groupBy({ by: ["categoryId"], where: { userId: user.id, categoryId: { not: null } }, _count: { _all: true } }),
-  ]);
-  const countOf = new Map(counts.map((c) => [c.categoryId, c._count._all]));
-  const custom = categories.filter((c) => !isDefaultCategory(c.name));
-  const builtIn = categories.filter((c) => isDefaultCategory(c.name));
+  const { custom, builtIn } = await categoryLists(user.id);
 
   const editing = sp.edit ? custom.find((c) => c.id === sp.edit && c.emoji) : undefined;
   const showForm = Boolean(editing) || (sp.new === "1" && custom.length < MAX_CUSTOM_CATEGORIES);
@@ -89,7 +81,7 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
                   <div className="min-w-0 flex-1">
                     <p className="wrap-anywhere text-sm font-semibold">{c.name}</p>
                     <p className="text-xs text-muted">
-                      {c.kind === "INCOME" ? t("Pemasukan") : t("Pengeluaran")} · {txLabel(countOf.get(c.id) ?? 0)}
+                      {c.kind === "INCOME" ? t("Pemasukan") : t("Pengeluaran")} · {txLabel(c.count)}
                     </p>
                   </div>
                   <Link href={`/account/categories?edit=${c.id}`} aria-label={t("Ubah {name}", { name: c.name })} className={`${iconButton} text-muted`}>

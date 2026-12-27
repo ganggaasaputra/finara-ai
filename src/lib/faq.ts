@@ -2,7 +2,8 @@ import { tr } from "@/lib/i18n/translate";
 
 // Tanya jawab tentang aplikasi. Dipakai halaman FAQ (Profil > FAQ) dan jadi bahan jawaban asisten.
 
-export type FaqItem = { topic: string; q: string; a: string };
+/** `onPhone` = jawaban untuk aplikasi HP, bila caranya berbeda dari web. */
+export type FaqItem = { topic: string; q: string; a: string; onPhone?: string };
 
 export const FAQ_TOPICS = [tr("Mencatat"), tr("Tabungan dan budget"), tr("Keamanan dan akun")] as const;
 
@@ -61,5 +62,6 @@ export const FAQ: FaqItem[] = [
     topic: tr("Keamanan dan akun"),
     q: tr("Lupa password, bagaimana?"),
     a: tr("Di halaman masuk tekan Lupa password dan ikuti tautan yang dikirim ke emailmu."),
+    onPhone: tr("Di layar masuk tekan Lupa password, lalu masukkan kode 6 angka yang dikirim ke emailmu dan buat password baru."),
   },
 ];

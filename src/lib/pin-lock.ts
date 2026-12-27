@@ -2,7 +2,7 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { getDb } from "@/lib/db";
 import type { T } from "@/lib/i18n/translate";
-import { checkUnlock, hashPin, signUnlock } from "@/lib/pin-crypto";
+import { checkUnlock, hashPin, signUnlock, toHex } from "@/lib/pin-crypto";
 
 const MAX_ATTEMPTS = 5;
 const WAIT_MS = 15 * 60 * 1000;
@@ -100,6 +100,19 @@ export async function matchPin(userId: string, pin: unknown, t: T): Promise<{ ha
 
   await db.pin.update({ where, data: { attempts: 0, resetFrom: null } });
   return { hash: record.hash };
+}
+
+/** Simpan PIN baru dengan garam baru. Hasilnya hash-nya, atau null bila gagal. PIN lamanya harus sudah diperiksa pemanggil. */
+export async function storePin(userId: string, pin: string): Promise<string | null> {
+  const salt = toHex(crypto.getRandomValues(new Uint8Array(16)));
+  const data = { hash: await hashPin(pin, salt), salt, attempts: 0, lockedUntil: null, resetFrom: null };
+  try {
+    await getDb().pin.upsert({ where: { userId }, create: { userId, ...data }, update: data });
+    return data.hash;
+  } catch (e) {
+    console.error("storePin error", e);
+    return null;
+  }
 }
 
 // Lupa password sekaligus belum memasukkan PIN: link di email sudah membuktikan pemiliknya, jadi password boleh

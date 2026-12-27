@@ -2,9 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import { getDb } from "@/lib/db";
-import { hashPin, toHex } from "@/lib/pin-crypto";
-import { grantUnlock, hasPin, isPin, matchPin } from "@/lib/pin-lock";
+import { grantUnlock, hasPin, isPin, matchPin, storePin } from "@/lib/pin-lock";
 import { getT } from "@/lib/i18n/server";
 
 /**
@@ -35,15 +33,10 @@ export async function savePin(pin: string, fromProfile: boolean, oldPin?: string
     if (match && "error" in match) return { error: match.error };
   }
 
-  const salt = toHex(crypto.getRandomValues(new Uint8Array(16)));
-  const data = { hash: await hashPin(pin, salt), salt, attempts: 0, lockedUntil: null, resetFrom: null };
-  try {
-    await getDb().pin.upsert({ where: { userId: user.id }, create: { userId: user.id, ...data }, update: data });
-  } catch {
-    return { error: t("PIN belum bisa disimpan. Coba lagi.") };
-  }
+  const hash = await storePin(user.id, pin);
+  if (!hash) return { error: t("PIN belum bisa disimpan. Coba lagi.") };
   // Yang baru membuat PIN tidak perlu langsung memasukkannya lagi.
-  await grantUnlock(user.id, data.hash);
+  await grantUnlock(user.id, hash);
   // PIN pertama menutup pendaftaran dengan layar selamat datang. Yang membuatnya belakangan dari Profil tidak perlu melihatnya.
   redirect(firstTime && !fromProfile ? "/welcome" : "/dashboard");
 }
