@@ -1,5 +1,5 @@
-import { currentMonth } from "@/lib/dates";
-import { getDb } from "@/lib/db";
+import { currentMonth, monthRange } from "@/lib/dates";
+import { getDb, inTurn } from "@/lib/db";
 import type { T } from "@/lib/i18n/translate";
 import { billInput, MAX_BILLS } from "./bill-input";
 import { isUuid, type EntryResult } from "./entry";
@@ -29,6 +29,34 @@ export async function createBill(userId: string, input: unknown, t: T): Promise<
     };
   } catch (e) {
     console.error("createBill error", e);
+    return { error: t("Gagal menyimpan. Coba lagi.") };
+  }
+}
+
+/** Ubah tagihan. Pembayaran bulan ini ikut berganti nama, karena dari nama itulah pelunasannya bisa dibatalkan. */
+export async function updateBill(userId: string, id: unknown, input: unknown, t: T): Promise<EntryResult> {
+  const parsed = billInput.safeParse(input);
+  if (!parsed.success) return { error: t("Periksa lagi isiannya. Tenor 2-120 bulan, dan cicilan yang sudah dibayar harus kurang dari tenor.") };
+  const missing = { error: t("Tagihan tidak ditemukan. Muat ulang halaman ini.") };
+  if (!isUuid(id)) return missing;
+  const { name, amount, dueDay, totalMonths, paidCount } = parsed.data;
+  try {
+    return await inTurn(getDb(), userId, async (tx): Promise<EntryResult> => {
+      const bill = await tx.bill.findFirst({ where: { id, userId } });
+      if (!bill) return missing;
+      // Tagihan rutin tetap rutin dan cicilan tetap cicilan; yang berubah hanya isinya.
+      const plan = bill.totalMonths && totalMonths ? { totalMonths, paidCount } : {};
+      await tx.bill.update({ where: { id: bill.id, userId }, data: { name, amount, dueDay, ...plan } });
+      if (bill.paidMonth && name !== bill.name) {
+        const { start, end } = monthRange(bill.paidMonth);
+        const paid = await tx.transaction.findMany({ where: { userId, source: "bill", note: bill.name, occurredAt: { gte: start, lt: end } }, select: { id: true, amount: true } });
+        const row = paid.find((p) => p.amount === bill.amount) ?? paid[0];
+        if (row) await tx.transaction.updateMany({ where: { id: row.id, userId }, data: { note: name } });
+      }
+      return { ok: t("{name} diperbarui.", { name }) };
+    });
+  } catch (e) {
+    console.error("updateBill error", e);
     return { error: t("Gagal menyimpan. Coba lagi.") };
   }
 }

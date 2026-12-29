@@ -16,6 +16,6 @@ export const GET = mobileRoute(async ({ user, db, t, locale }) => {
 });
 
 export const POST = mobileRoute(async ({ user, request, t, locale }) => {
-  const answer = await answerChat(user.id, await readBody(request), locale, t);
+  const answer = await answerChat(user.id, await readBody(request), locale, t, true);
   return answer.error === undefined ? reply(answer) : reply({ error: answer.error }, answer.status);
 });

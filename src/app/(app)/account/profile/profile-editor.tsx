@@ -259,7 +259,7 @@ type PartCardProps = { part: Part; title: string; Icon: ComponentType<{ width: n
 
 function PartCard({ part, title, Icon, action, note, children }: PartCardProps) {
   return (
-    <section aria-labelledby={`judul-${part}`} className="card scroll-mb-28 scroll-mt-4 p-5 md:scroll-mb-6 md:scroll-mt-24 md:p-6">
+    <section aria-labelledby={`judul-${part}`} className="card scroll-mb-34 scroll-mt-4 p-5 md:scroll-mb-6 md:scroll-mt-24 md:p-6">
       <header className="flex min-h-10 items-center gap-3">
         <Icon width={24} height={24} className="shrink-0 text-accent" />
         <h2 id={`judul-${part}`} tabIndex={-1} className="flex-1 font-display text-base font-semibold outline-none!">

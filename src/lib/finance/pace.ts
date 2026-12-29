@@ -1,5 +1,14 @@
 import { monthRange, toWib, wibMonth } from "@/lib/dates";
 
+/** Budget yang terpakai sebanyak ini (persen) mulai ditandai, baik di halamannya maupun di Beranda. */
+export const NEARLY_USED = 80;
+
+/** Bagian dalam persen, siap tampil. Bagian yang sangat kecil ditulis "<1", supaya tidak terlihat seperti nol. */
+export function percentText(part: number, whole: number) {
+  const pct = Math.round((part / Math.max(whole, 1)) * 100);
+  return part > 0 && pct === 0 ? "<1" : String(pct);
+}
+
 /** Bulan berjalan (WIB) dan sisa harinya. Hari ini dihitung masih bisa dipakai. */
 export function monthProgress(now = new Date()) {
   const month = wibMonth(now);

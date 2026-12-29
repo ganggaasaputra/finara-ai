@@ -18,6 +18,8 @@ export type MonthFacts = {
   unpaid: number;
   budgets: { category: string; limit: number; spent: number }[];
   savings: { balance: number; addedThisMonth: number };
+  /** Target yang bagiannya bulan ini belum disetor penuh, tenggat terdekat dulu. */
+  goals: { id: string; name: string; dueNow: number }[];
   daily: CategoryTotal[];
   /** Pengeluaran harian yang biasa: nilai tengah dua minggu terakhir, jadi satu belanja besar tidak mengubahnya. */
   usualPerDay: number;
@@ -39,11 +41,46 @@ const percent = (part: number, whole: number) => Math.round((part / whole) * 100
 
 const ask = (text: string): Chip => ({ text });
 const logNow = (t: T): Chip => ({ text: t("Catat transaksi"), href: "/transactions#catat" });
-const openBudget = (t: T): Chip => ({ text: t("Atur budget"), href: "#budget" });
+const openBudget = (t: T): Chip => ({ text: t("Atur budget"), href: "/budget" });
 
-/** Uang yang benar-benar bebas dipakai: sisa bulan ini setelah tagihan dan yang sudah ditabung. */
-const freeMoney = (f: MonthFacts) => f.income - f.expense - f.unpaid - Math.max(0, f.savings.addedThisMonth);
-const freePerDay = (f: MonthFacts) => Math.floor(freeMoney(f) / f.daysLeft);
+/** Bagian semua target bulan ini yang belum disetor. */
+export const goalNeed = (f: MonthFacts) => f.goals.reduce((n, g) => n + g.dueNow, 0);
+/** Sisa bulan ini setelah tagihan dan yang sudah ditabung. Dari sinilah setoran target diambil. */
+export const afterBills = (f: MonthFacts) => f.income - f.expense - f.unpaid - Math.max(0, f.savings.addedThisMonth);
+/** Uang yang benar-benar bebas dipakai: setelah tagihan, yang sudah ditabung, dan jatah target yang belum disetor. */
+export const freeMoney = (f: MonthFacts) => afterBills(f) - goalNeed(f);
+/** Belanja harian yang biasa, dihitung sampai akhir bulan. */
+const usualLeft = (f: MonthFacts) => f.usualPerDay * f.daysLeft;
+/** Uang untuk belanja harian. Setoran target yang terlalu besar tidak menghabiskan jatah makan: belanja yang biasa didahulukan selama uangnya ada. */
+const dailyMoney = (f: MonthFacts) => Math.max(freeMoney(f), Math.min(afterBills(f), usualLeft(f)));
+
+/** "tight" = cukup, asalkan belanja hariannya dikurangi dari biasanya. */
+export type GoalRoom = "enough" | "tight" | "short";
+/** Cukupkah uang bulan ini untuk sisa setoran target? null bila tidak ada yang perlu disetor, atau pemasukannya belum dicatat. */
+export function goalRoom(f: MonthFacts): GoalRoom | null {
+  if (f.income === 0 || goalNeed(f) === 0) return null;
+  if (freeMoney(f) < 0) return "short";
+  return f.daysLeft > 1 && usualLeft(f) > freeMoney(f) * 1.2 ? "tight" : "enough";
+}
+
+/** Sisa budget belanja harian; minus bila sudah lewat, null bila tidak ada budgetnya. */
+export function budgetLeft(f: MonthFacts): number | null {
+  const budgets = f.budgets.filter((b) => b.category !== BILLS);
+  return budgets.length > 0 ? budgets.reduce((n, b) => n + b.limit - b.spent, 0) : null;
+}
+
+/**
+ * Jatah belanja per hari sampai akhir bulan. Budget dan uang yang benar-benar ada sama-sama dihormati, jadi yang lebih kecil
+ * yang dipakai. Budget tagihan tidak ikut, karena uangnya bukan untuk belanja harian. null bila keduanya belum diisi.
+ */
+export function dailyAllowance(f: MonthFacts): number | null {
+  const budget = budgetLeft(f);
+  const limits = [...(budget !== null ? [budget] : []), ...(f.income > 0 ? [dailyMoney(f)] : [])];
+  return limits.length > 0 ? Math.max(0, Math.floor(Math.min(...limits) / f.daysLeft)) : null;
+}
+
+/** Seperti `dailyAllowance`, tetapi tanpa budget: berapa per hari yang sanggup dibayar uangnya. */
+const moneyPerDay = (f: MonthFacts) => Math.floor(dailyMoney(f) / f.daysLeft);
 
 /** Beda belanja harian dengan bulan lalu sampai tanggal yang sama. 0 bila datanya sedikit atau bedanya masih wajar. */
 function dailyChange(f: MonthFacts): number {
@@ -94,18 +131,30 @@ const shortOfMoney: Rule = (f, t) => {
       chips: [ask(t("Tagihan mana yang harus kubayar dulu?")), cutBack],
     };
   }
-  if (freeMoney(f) <= 0) {
+  if (afterBills(f) <= 0) {
     return {
       tone: "warn",
       text: t("Pemasukan bulan ini sudah habis untuk pengeluaran, tagihan, dan tabungan."),
       chips: [lastLonger, cutBack],
     };
   }
-  if (f.daysLeft > 1 && f.usualPerDay > freePerDay(f) * 1.2) {
+  const room = goalRoom(f);
+  if (room === "short" || room === "tight") {
+    const need = rp(goalNeed(f));
+    return {
+      tone: "warn",
+      text:
+        room === "short"
+          ? t("Setelah tagihan, uangmu tinggal {left}, belum cukup untuk setoran target bulan ini, {need}.", { left: rp(afterBills(f)), need })
+          : t("Uangmu cukup untuk setoran target {need} bulan ini, asal belanja harianmu dikurangi.", { need }),
+      chips: [ask(t("Gimana biar targetku tetap jalan?")), { text: t("Lihat target"), href: "/goals" }],
+    };
+  }
+  if (f.daysLeft > 1 && f.usualPerDay > moneyPerDay(f) * 1.2) {
     return {
       tone: "warn",
       text: t("Setelah tagihan dan tabungan, uangmu cukup untuk {limit} per hari, padahal biasanya kamu habis {usual}.", {
-        limit: rp(freePerDay(f)),
+        limit: rp(moneyPerDay(f)),
         usual: rp(f.usualPerDay),
       }),
       chips: [lastLonger, cutBack],
@@ -175,9 +224,17 @@ const spendingUp: Rule = (f, t) => {
   };
 };
 
-/** Sepuluh hari terakhir dan uangnya masih ada: waktu yang pas untuk menabung. */
+/** Sepuluh hari terakhir dan uangnya masih ada: waktu yang pas untuk menabung, target dulu. */
 const monthEnd: Rule = (f, t) => {
   const free = freeMoney(f);
+  const [goal] = f.goals;
+  if (goal && f.daysLeft <= 10 && goalRoom(f) === "enough") {
+    return {
+      tone: "info",
+      text: t("Target {name} tinggal {amount} lagi untuk bulan ini, dan uangmu cukup.", { name: goal.name, amount: rp(goal.dueNow) }),
+      chips: [{ text: t("Setor sekarang"), href: `/goals?setor=${goal.id}` }, ask(t("Berapa yang pas untuk ditabung bulan ini?"))],
+    };
+  }
   if (f.daysLeft > 10 || free < 50_000) return null;
   const amount = rp(free);
   if (f.savings.addedThisMonth > 0) {
@@ -193,7 +250,7 @@ const monthEnd: Rule = (f, t) => {
       f.unpaid > 0
         ? t("Setelah semua tagihan dibayar, masih ada sisa {amount}. Sebagian bisa kamu simpan di Tabungan.", { amount })
         : t("Menjelang akhir bulan masih ada sisa {amount}. Sebagian bisa kamu simpan di Tabungan.", { amount }),
-    chips: [ask(t("Berapa yang pas untuk ditabung bulan ini?")), { text: t("Isi tabungan"), href: "/transactions?catat=tabungan" }],
+    chips: [ask(t("Berapa yang pas untuk ditabung bulan ini?")), { text: t("Buat target"), href: "/goals" }],
   };
 };
 
@@ -218,7 +275,7 @@ const billsAhead: Rule = (f, t) => {
   }
   return {
     tone: "info",
-    text: t("Setelah tagihan dan tabungan, sisamu {amount}, sekitar {limit} per hari sampai akhir bulan.", { amount: rp(freeMoney(f)), limit: rp(freePerDay(f)) }),
+    text: t("Setelah tagihan dan tabungan, uangmu masih {amount} sampai akhir bulan.", { amount: rp(freeMoney(f)) }),
     chips: [ask(t("Hari ini masih aman buat jajan?")), which],
   };
 };
@@ -243,7 +300,7 @@ const allGood = (f: MonthFacts, t: T): Insight => {
     return { tone: "good", text: t("Budgetmu masih aman: {pct}% terpakai sampai hari ini.", { pct: percent(spent, limit) }), chips: [safeToday, biggest] };
   }
   if (f.income > 0) {
-    return { tone: "good", text: t("Uangmu cukup untuk {limit} per hari sampai akhir bulan.", { limit: rp(freePerDay(f)) }), chips: [safeToday, openBudget(t)] };
+    return { tone: "good", text: t("Uangmu cukup untuk {limit} per hari sampai akhir bulan.", { limit: rp(moneyPerDay(f)) }), chips: [safeToday, openBudget(t)] };
   }
   const [top] = f.daily;
   if (top) {
@@ -271,6 +328,7 @@ export function monthInsight(facts: MonthFacts, t: T): Insight {
 /** Tiga contoh pertanyaan untuk chat yang masih kosong: yang cocok dengan keadaan pengguna dulu, lalu yang umum. */
 export function chatIdeas(facts: MonthFacts, t: T): string[] {
   const fitting = monthInsight(facts, t).chips.flatMap((chip) => (chip.href ? [] : [chip.text]));
+  if (facts.goals.length > 0) fitting.push(t("Gimana progres targetku?"));
   const general =
     facts.income > 0 || facts.expense > 0
       ? [t("Hari ini masih aman buat jajan?"), t("Bantu aku mulai nabung"), t("Pengeluaran terbesarku bulan ini apa?")]

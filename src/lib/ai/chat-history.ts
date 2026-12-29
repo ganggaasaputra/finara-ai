@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { pagePhrases } from "@/lib/app-pages";
 import type { Db } from "@/lib/db";
 import { DEFAULT_CATEGORIES } from "@/lib/finance/queries";
 import type { Locale } from "@/lib/i18n/config";
@@ -149,9 +150,11 @@ const TARGET: Record<Locale, string> = {
 
 /** Nama menu dan kategori, supaya terjemahannya sama dengan tulisan di aplikasi. */
 const english = makeT(EN);
-const TERMS = ["Beranda", "Transaksi", "Statistik", "Profil", "Preferensi", "Tabungan", "Sisa bulan ini", "Atur budget", ...DEFAULT_CATEGORIES, "Tanpa kategori"]
-  .map((term) => `${term} = ${english(term)}`)
-  .join(", ");
+const indonesian = makeT({});
+const TERMS = [
+  ...["Beranda", "Preferensi", "Tabungan", "Sisa bulan ini", ...DEFAULT_CATEGORIES, "Tanpa kategori"].map((term) => `${term} = ${english(term)}`),
+  ...pagePhrases(indonesian).map((page, i) => `${page.text} = ${pagePhrases(english)[i].text}`),
+].join(", ");
 
 const answer = z.object({ messages: z.array(z.object({ n: z.number().int(), text: z.string().trim().min(1) })) });
 const answerSchema = {

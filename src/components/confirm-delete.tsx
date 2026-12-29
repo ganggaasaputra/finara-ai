@@ -28,13 +28,17 @@ export function ConfirmDelete({ label, title, description, children, className, 
   const t = useT();
   const confirmLabel = confirmText ?? t("Hapus");
   const ref = useRef<HTMLDialogElement>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
   const titleId = useId();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      dialog.showModal();
+      cancel.current?.focus();
+    }
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
@@ -83,7 +87,7 @@ export function ConfirmDelete({ label, title, description, children, className, 
               {confirmLabel}
             </button>
           )}
-          <button type="button" autoFocus className="btn btn-quiet" onClick={() => setOpen(false)}>
+          <button ref={cancel} type="button" className="btn btn-quiet" onClick={() => setOpen(false)}>
             {t("Batal")}
           </button>
         </div>

@@ -29,6 +29,7 @@ function describe(c: RestoreCounts, t: T) {
     c.categories > 0 && t("{count} kategori", { count: c.categories }),
     c.accounts > 0 && t("{count} akun", { count: c.accounts }),
     c.budgets > 0 && t("{count} budget", { count: c.budgets }),
+    c.goals > 0 && t("{count} target", { count: c.goals }),
     c.savings > 0 && t("{count} tabungan", { count: c.savings }),
     c.bills > 0 && t("{count} tagihan", { count: c.bills }),
   ];

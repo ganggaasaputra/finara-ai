@@ -83,9 +83,50 @@
 
   --glass-bar: linear-gradient(180deg, rgb(255 255 255 / 0.74), rgb(255 255 255 / 0.54));
   --glass-sheet: linear-gradient(180deg, rgb(255 255 255 / 0.9), rgb(248 250 255 / 0.84));
+  --sheet-top: #ffffff;
+  --sheet-foot: #f4f7ff;
   --glass-blur: blur(22px) saturate(190%);
   /* Pantulan di tepi atas dan garis tipis di sekelilingnya: ini yang membuatnya terbaca sebagai kaca. */
   --glass-rim: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 0 0 1px rgb(255 255 255 / 0.55);
+  /* Garis tepi menu bawah: kapsul setinggi 64px dengan lekukan untuk tombol 64px yang pusatnya 5px di atas tepinya. */
+  --tab-outline:
+    32px 0,
+    hline to calc(50% - 55.64px),
+    arc to calc(50% - 37.4px) 11.8px of 20px cw,
+    arc to calc(50% + 37.4px) 11.8px of 41px ccw small,
+    arc to calc(50% + 55.64px) 0 of 20px cw,
+    hline to calc(100% - 32px),
+    arc to calc(100% - 32px) 64px of 32px cw,
+    hline to 32px,
+    arc to 32px 0 of 32px cw,
+    close;
+  /* Garis yang sama, 1px lebih ke dalam. */
+  --tab-inline:
+    32px 1px,
+    hline to calc(50% - 55.64px),
+    arc to calc(50% - 38.31px) 12.21px of 19px cw,
+    arc to calc(50% + 38.31px) 12.21px of 42px ccw small,
+    arc to calc(50% + 55.64px) 1px of 19px cw,
+    hline to calc(100% - 32px),
+    arc to calc(100% - 32px) 63px of 31px cw,
+    hline to 32px,
+    arc to 32px 1px of 31px cw,
+    close;
+  /* Jalur penanda tab aktif: garis yang sama, 6px lebih ke dalam. */
+  --tab-track:
+    32px 6px,
+    hline to calc(50% - 55.64px),
+    arc to calc(50% - 42.87px) 14.26px of 14px cw,
+    arc to calc(50% + 42.87px) 14.26px of 47px ccw small,
+    arc to calc(50% + 55.64px) 6px of 14px cw,
+    hline to calc(100% - 32px),
+    arc to calc(100% - 32px) 58px of 26px cw,
+    hline to 32px,
+    arc to 32px 6px of 26px cw,
+    close;
+  --tab-rim: linear-gradient(180deg, #fff, rgb(255 255 255 / 0.55));
+  --tab-shadow: rgb(20 34 100 / 0.26);
+  --tab-frost-mask: linear-gradient(transparent, #000 16px), linear-gradient(to right, transparent, #000 18px calc(100% - 18px), transparent);
   --lens: rgb(48 79 254 / 0.12);
   --scrim: rgb(14 22 66 / 0.34);
   --shadow: var(--glass-rim), 0 1px 2px rgb(20 34 100 / 0.05), 0 14px 34px -14px rgb(20 34 100 / 0.22);
@@ -132,7 +173,11 @@
 
     --glass-bar: linear-gradient(180deg, rgb(46 56 98 / 0.66), rgb(26 33 62 / 0.62));
     --glass-sheet: linear-gradient(180deg, rgb(34 42 74 / 0.93), rgb(22 28 52 / 0.93));
+    --sheet-top: #212949;
+    --sheet-foot: #141a31;
     --glass-rim: inset 0 1px 0 rgb(255 255 255 / 0.2), inset 0 0 0 1px rgb(255 255 255 / 0.08);
+    --tab-rim: linear-gradient(180deg, rgb(255 255 255 / 0.26), rgb(255 255 255 / 0.08));
+    --tab-shadow: rgb(0 0 0 / 0.65);
     --lens: rgb(140 162 255 / 0.22);
     --scrim: rgb(2 4 14 / 0.6);
     --shadow: var(--glass-rim), 0 14px 34px -14px rgb(0 0 0 / 0.6);
@@ -194,7 +239,8 @@ body {
   accent-color: var(--accent);
 }
 /* Cahaya latar. Lapisan sendiri yang diam (bukan background-attachment: fixed), jadi menggulir halaman tidak menggambarnya ulang. */
-body::before {
+body::before,
+.app-canvas {
   content: "";
   position: fixed;
   inset: 0;
@@ -202,7 +248,15 @@ body::before {
   pointer-events: none;
   background:
     radial-gradient(70vmax 60vmax at 100% -5%, var(--glow-2), transparent 70%), radial-gradient(75vmax 65vmax at -12% 32%, var(--glow-1), transparent 70%),
-    radial-gradient(60vmax 50vmax at 96% 104%, var(--glow-1), transparent 70%), radial-gradient(45vmax 36vmax at 30% 108%, var(--glow-3), transparent 70%);
+    radial-gradient(60vmax 50vmax at 96% 104%, var(--glow-1), transparent 70%), radial-gradient(45vmax 36vmax at 30% 108%, var(--glow-3), transparent 70%), var(--canvas);
+}
+/* Di dalam aplikasi latarnya ikut perpindahan halaman. Kaca menu butuh dasar pekat di belakangnya; tanpa itu blurnya
+   setengah tembus dan tulisan halaman terbaca tajam di balik menu. */
+.app-canvas {
+  view-transition-name: app-canvas;
+}
+body:has(.app-canvas)::before {
+  display: none;
 }
 
 /* Bahan kaca. Ditulis sebagai utility supaya bisa dipakai dengan varian, misalnya max-md:glass-bar. */
@@ -229,6 +283,15 @@ body::before {
     inset 0 0 0 1px rgb(255 255 255 / 0.14),
     0 8px 18px -8px rgb(48 79 254 / 0.75);
 }
+/* Tombol utama yang melayang di lekukan menu bawah. */
+@utility glass-raised {
+  background: radial-gradient(120% 90% at 50% 0%, #6f8aff, #3f5dff 45%, #2743f0) border-box;
+  color: var(--accent-ink);
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.55),
+    inset 0 -6px 12px rgb(12 26 160 / 0.28),
+    0 10px 18px -6px rgb(48 79 254 / 0.6);
+}
 /* Kaca bening di atas biru, untuk tombol dan kolom di kepala Beranda. Tulisan putih di atasnya tetap di atas 4,5:1. */
 @utility glass-clear {
   background: rgb(255 255 255 / 0.11);
@@ -249,6 +312,97 @@ body::before {
   box-shadow:
     var(--glass-rim),
     inset 0 -4px 10px -4px rgb(48 79 254 / 0.22);
+}
+/* Menu bawah. Kaca dan bayangannya dua lapis terpisah, karena bayangan ikut terpotong oleh clip-path.
+   Browser lama yang belum mengenal shape() mendapat kapsul biasa tanpa lekukan. */
+.tab-glass,
+.tab-shadow,
+.tab-items,
+.tab-track {
+  position: absolute;
+  inset: 0;
+}
+.tab-glass,
+.tab-shadow,
+.tab-frost,
+.tab-items {
+  view-transition-class: tab;
+}
+.tab-glass {
+  view-transition-name: tab-bar;
+  border-radius: 999px;
+  background: var(--glass-bar);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-rim);
+}
+.tab-shadow {
+  view-transition-name: tab-shadow;
+  border-radius: 999px;
+  box-shadow: 0 12px 30px var(--tab-shadow);
+}
+.tab-items {
+  view-transition-name: tab-items;
+}
+.tab-frost {
+  view-transition-name: tab-frost;
+  display: none;
+}
+/* Penanda melewati dua sampai empat kolom sekaligus, jadi tepi belakangnya menyusul lebih rapat supaya tidak melar panjang. */
+.tab-track > .lens-next {
+  transition-duration: 0.36s, 0.46s, 0.25s;
+}
+.tab-track > .lens-prev {
+  transition-duration: 0.36s, 0.46s, 0.25s;
+}
+@supports (clip-path: shape(from 0 0, hline to 1px, close)) {
+  .tab-glass {
+    border-radius: 0;
+    clip-path: shape(from var(--tab-outline));
+    box-shadow: none;
+  }
+  .tab-glass::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--tab-rim);
+    clip-path: shape(evenodd from var(--tab-outline), move to var(--tab-inline));
+  }
+  /* Isi halaman diburamkan di celah lekukan, supaya tidak ada potongan tulisan di sekitar tombol. */
+  .tab-frost {
+    display: block;
+    position: absolute;
+    top: -14px;
+    left: calc(50% - 58px);
+    width: 116px;
+    height: 54px;
+    background: color-mix(in srgb, var(--canvas) 55%, transparent);
+    backdrop-filter: blur(12px);
+    mask-image: var(--tab-frost-mask);
+    mask-composite: intersect;
+  }
+  /* Penanda menyempit lewat di bawah tombol scan, tidak keluar ke celah lekukan. */
+  .tab-track {
+    clip-path: shape(from var(--tab-track));
+  }
+  /* Di layar sangat sempit tab di sebelah tombol scan sudah menempel ke lekukan, jadi jarak 6px itu akan memotongnya. */
+  @media (width < 340px) {
+    .tab-track {
+      clip-path: shape(from var(--tab-outline));
+    }
+  }
+  /* Hanya bagian di luar menu yang tampil, supaya bayangannya tidak menggelapkan kaca. */
+  .tab-shadow {
+    box-shadow: none;
+    filter: drop-shadow(0 12px 15px var(--tab-shadow));
+    clip-path: shape(evenodd from -60px -60px, hline to calc(100% + 60px), vline to calc(100% + 60px), hline to -60px, close, move to var(--tab-outline));
+  }
+  .tab-shadow::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--surface-solid);
+    clip-path: shape(from var(--tab-outline));
+  }
 }
 /* Tepi layar tempat isi menghilang di balik kepala atau kolom ketik: buramnya menipis, bukan terpotong garis. */
 @utility edge-top {
@@ -340,6 +494,37 @@ select option {
 }
 .field > .input {
   padding-left: 2.75rem;
+}
+
+/* Kolom tulis yang memanjang mengikuti isinya, dengan tombolnya di dalam bingkai yang sama. */
+.composer {
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.composer:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+.composer > textarea {
+  display: block;
+  field-sizing: content;
+  width: 100%;
+  min-height: 4.25rem;
+  max-height: 12rem;
+  padding: 0.85rem 1rem 0.25rem;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  outline: none;
+  resize: none;
+}
+.composer > textarea::placeholder {
+  color: var(--muted);
+  opacity: 0.7;
 }
 
 /* Notifikasi: latar muda, teks tua (dibalik di mode gelap). */
@@ -651,10 +836,26 @@ form:has(input:invalid) .btn-needs-input {
 ::view-transition-old(.page-back) {
   --from: 28px;
 }
+::view-transition-group(app-canvas) {
+  z-index: -1;
+  animation: none;
+}
 /* Menu tetap di tempat dan di depan. Selama perpindahan browser menampilkan salinannya, jadi blur kacanya dipasang lagi di sini. */
-::view-transition-group(tab-edge) {
+::view-transition-group(tab-edge),
+::view-transition-group(tab-frost),
+::view-transition-group(tab-shadow) {
   z-index: 9;
   animation: none;
+}
+/* Dua lapisan ini isinya hanya blur, jadi digambar ulang di sini dan salinannya disembunyikan. */
+::view-transition-group(tab-edge) {
+  background: linear-gradient(to top, var(--canvas), transparent);
+  backdrop-filter: blur(12px);
+  mask-image: linear-gradient(to top, #000 62%, transparent);
+}
+::view-transition-image-pair(tab-edge),
+::view-transition-image-pair(tab-frost) {
+  display: none;
 }
 ::view-transition-group(top-bar),
 ::view-transition-group(tab-bar) {
@@ -663,21 +864,44 @@ form:has(input:invalid) .btn-needs-input {
   border-radius: 999px;
   animation: none;
 }
+@supports (clip-path: shape(from 0 0, hline to 1px, close)) {
+  ::view-transition-group(tab-bar) {
+    border-radius: 0;
+    clip-path: shape(from var(--tab-outline));
+  }
+  ::view-transition-group(tab-frost) {
+    background: color-mix(in srgb, var(--canvas) 55%, transparent);
+    backdrop-filter: blur(12px);
+    mask-image: var(--tab-frost-mask);
+    mask-composite: intersect;
+  }
+}
+::view-transition-group(tab-items) {
+  z-index: 11;
+  animation: none;
+}
+::view-transition-old(app-canvas),
 ::view-transition-old(top-bar),
-::view-transition-old(tab-bar) {
+::view-transition-old(.tab) {
   display: none;
 }
+::view-transition-new(app-canvas),
 ::view-transition-new(top-bar),
-::view-transition-new(tab-bar) {
+::view-transition-new(.tab) {
   animation: none;
 }
 /* Ruang chat tidak punya menu bawah: menunya turun keluar layar, dan naik lagi saat kembali. */
-::view-transition-old(tab-bar):only-child {
-  display: block;
+html:not(:has(.tab-glass))::view-transition-group(.tab) {
   animation: 0.28s ease-in both tab-bar-out;
 }
-::view-transition-new(tab-bar):only-child {
+html:has([data-rising])::view-transition-group(.tab) {
   animation: 0.38s var(--glide) both tab-bar-out reverse;
+}
+html:not(:has(.tab-glass))::view-transition-group(tab-edge) {
+  animation: 0.2s ease-in both auth-fade reverse;
+}
+::view-transition-old(.tab):only-child {
+  display: block;
 }
 @keyframes tab-bar-out {
   to {
@@ -795,6 +1019,141 @@ dialog.confirm-dialog[open]::backdrop {
   }
 }
 
+/* Dialog berjudul (Modal). Kepalanya diam, isinya yang bergulir. Posisinya ditulis lengkap, karena bawaan browser
+   untuk dialog hilang begitu ditutup, padahal gerakan menutupnya baru mulai. */
+dialog.sheet {
+  position: fixed;
+  inset: 0;
+  flex-direction: column;
+  width: min(94vw, 27rem);
+  height: fit-content;
+  max-height: 92dvh;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 28px;
+}
+dialog.sheet[open] {
+  display: flex;
+}
+.sheet-grip {
+  display: none;
+}
+
+/* Di HP: lembar yang naik dari bawah, bisa ditarik turun (sheet-gestures.ts), dan naik mengikuti keyboard. */
+@media (width < 48rem) {
+  dialog.sheet {
+    --sheet-ease: cubic-bezier(0.32, 0.72, 0, 1);
+    --pad: max(1.25rem, env(safe-area-inset-bottom));
+    inset: auto 0 var(--keyboard, 0px);
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100dvh - 2.75rem - var(--keyboard, 0px));
+    margin: 0;
+    border-radius: 28px 28px 0 0;
+    /* Rata di bagian kepala dan tombolnya, supaya pudaran di kedua tempat itu menyatu dengan latarnya. */
+    background: linear-gradient(180deg, var(--sheet-top) 9rem, var(--sheet-foot) max(9rem, 100% - 7rem));
+    backdrop-filter: none;
+    opacity: 1;
+    scale: 1;
+    translate: 0 100%;
+    transform-origin: 50% 0;
+    transition:
+      translate var(--sheet-out, 0.32s) var(--sheet-ease),
+      scale 0.45s var(--sheet-ease),
+      bottom 0.25s var(--sheet-ease),
+      overlay 0.36s allow-discrete,
+      display 0.36s allow-discrete;
+  }
+  /* data-ready dipasang modal.tsx setelah isinya selesai digambar. */
+  dialog.sheet[open] {
+    translate: 0 100%;
+    transition-duration: 0.5s, 0.45s, 0.25s, 0.5s, 0.5s;
+  }
+  dialog.sheet[open][data-ready] {
+    translate: 0;
+  }
+  /* Memburamkan layar penuh di setiap frame membuat dialog tersendat di HP, jadi latarnya cukup digelapkan. */
+  dialog.confirm-dialog::backdrop {
+    backdrop-filter: none;
+  }
+  dialog.sheet::backdrop {
+    transition:
+      opacity 0.32s ease-out,
+      overlay 0.36s allow-discrete,
+      display 0.36s allow-discrete;
+  }
+  dialog.sheet[open]::backdrop {
+    opacity: 0;
+  }
+  dialog.sheet[open][data-ready]::backdrop {
+    opacity: calc(1 - var(--pull, 0));
+  }
+  @starting-style {
+    dialog.sheet[open] {
+      opacity: 1;
+      scale: 1;
+      translate: 0 100%;
+    }
+  }
+  /* Selama ditarik, posisinya persis di bawah jari. */
+  dialog.sheet[open][data-drag],
+  dialog.sheet[open][data-drag]::backdrop {
+    transition: none;
+  }
+  /* Lembar kedua dibuka di atasnya: yang di belakang mundur sedikit, jadi terlihat bertumpuk. */
+  dialog.sheet[open]:has(dialog.sheet[data-ready][open]) {
+    scale: 0.94;
+    translate: 0 -0.5rem;
+  }
+  .sheet-head {
+    position: relative;
+    z-index: 2;
+    padding-top: 1.75rem;
+    touch-action: none;
+    user-select: none;
+  }
+  .sheet-grip {
+    display: block;
+    position: absolute;
+    top: 0.6rem;
+    left: 50%;
+    width: 2.5rem;
+    height: 0.3rem;
+    margin-left: -1.25rem;
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--muted) 40%, transparent);
+  }
+  /* Isi yang tergulir memudar di bawah kepala lembar, tidak terpotong tajam. */
+  .sheet-head::after {
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 0.9rem;
+    background: linear-gradient(180deg, var(--sheet-top), transparent);
+    pointer-events: none;
+  }
+  .sheet-body {
+    padding-bottom: var(--pad);
+  }
+  /* Tombol utamanya menempel di dasar lembar selama isinya masih bisa digulir. Tombol hapus, kalau ada, ikut tergulir di atasnya.
+     Browser menghitung `bottom` dari tepi dalam padding .sheet-body, jadi padding itu dikurangkan lagi di sini. */
+  .sheet-actions {
+    position: sticky;
+    bottom: calc(-1 * var(--pad));
+    z-index: 1;
+    order: 1;
+    margin: -0.5rem -1.25rem calc(-1 * var(--pad));
+    padding: 0.75rem 1.25rem var(--pad);
+    background: linear-gradient(180deg, transparent, var(--sheet-foot) 0.9rem);
+  }
+  @media (pointer: coarse) {
+    html:has(dialog.sheet[open]) {
+      overflow: hidden;
+    }
+  }
+}
+
 /* Penanda aktif di menu. Tepi depannya sampai lebih dulu dan tepi belakangnya menyusul, jadi melar seperti tetesan air. */
 .lens-next {
   transition:
@@ -884,6 +1243,15 @@ a:has(> [data-pending]) {
 @keyframes fill-grow {
   from {
     transform: scaleX(0);
+  }
+}
+/* Lingkaran skor terisi dari awal busurnya. */
+.ring-grow {
+  animation: ring-grow 1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s both;
+}
+@keyframes ring-grow {
+  from {
+    stroke-dasharray: 0 999;
   }
 }
 
@@ -1013,6 +1381,7 @@ html[data-splash="off"] .splash {
 @media print {
   :root,
   :root[data-theme="dark"] {
+    color-scheme: light; /* Tanpa ini tepi kertasnya hitam saat dicetak dari mode gelap. */
     --paper: #ffffff;
     --surface: #ffffff;
     --ink: #2a2a2a;
@@ -1020,11 +1389,19 @@ html[data-splash="off"] .splash {
     --line: #e8e8e8;
     --gain: #388e3d;
     --over: #d32f2f;
+    --accent-content: #1e3ae5;
+    --accent-soft: #eceffe;
+    --glass-rim: none;
   }
   body {
     background: #fff;
   }
-  body::before {
+  /* Tanpa ini browser membuang warna latar, jadi grafik dan tulisan putih di kartu biru hilang dari kertas. */
+  .report * {
+    print-color-adjust: exact;
+  }
+  body::before,
+  .app-canvas {
     display: none;
   }
   header.sticky,
@@ -1033,12 +1410,15 @@ html[data-splash="off"] .splash {
   .no-print {
     display: none !important;
   }
+  /* Sisa 2px, supaya garis tepi kartu tidak terpotong tepi kertas. */
   main {
-    padding: 0 !important;
+    padding: 0 2px !important;
   }
   .card {
     box-shadow: none;
     border: 1px solid #e8e8e8;
+    /* Kartu yang berlanjut ke halaman berikutnya tetap tertutup garis tepinya di kedua halaman. */
+    box-decoration-break: clone;
   }
   .report-row {
     break-inside: avoid;

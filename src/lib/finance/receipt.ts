@@ -1,15 +1,17 @@
 import { AiBusyError } from "@/lib/ai/gemini";
 import { parseReceipt } from "@/lib/ai/receipt";
 import { AI_DAILY_LIMIT, takeAiQuota } from "@/lib/ai/usage";
-import { currentDate, slashDate, wibNoon } from "@/lib/dates";
+import { currentDate, formatRupiah, slashDate, wibNoon } from "@/lib/dates";
 import { getDb } from "@/lib/db";
 import type { T } from "@/lib/i18n/translate";
+import { findRecorded } from "./duplicates";
 import { cashAccount, listSources } from "./queries";
 
 const MAX_BYTES = 4 * 1024 * 1024;
 const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp"]);
 
-export type ScanResult = { ok: boolean; message: string };
+/** `id` = transaksi yang baru dicatat, supaya bisa langsung diperbaiki. */
+export type ScanResult = { ok: boolean; message: string; id?: string };
 
 /** Scan foto struk -> satu transaksi pengeluaran. Gambar tidak disimpan. */
 export async function recordReceipt(userId: string, file: unknown, t: T): Promise<ScanResult> {
@@ -45,7 +47,9 @@ export async function recordReceipt(userId: string, file: unknown, t: T): Promis
       return { ok: false, message: t("Struk tidak terbaca. Coba foto yang lebih jelas dan terang.") };
     }
 
-    await db.transaction.create({
+    // Struk yang difoto dua kali, atau yang sudah dicatat lewat kalimat: tetap disimpan, tetapi pengguna diberi tahu.
+    const [twin] = await findRecorded(db, userId, [{ type: "EXPENSE", amount: receipt.total, date: receipt.date }]);
+    const { id } = await db.transaction.create({
       data: {
         userId,
         accountId: receipt.source?.id ?? cash.id,
@@ -57,16 +61,16 @@ export async function recordReceipt(userId: string, file: unknown, t: T): Promis
         occurredAt: wibNoon(receipt.date),
         source: "ai-receipt",
       },
+      select: { id: true },
     });
     const category = categories.find((c) => c.id === receipt.categoryId)?.name ?? "Tanpa kategori";
-    return {
-      ok: true,
-      message: t("Dicatat: {merchant}, Rp {total} ({date}). Cek dan hapus jika salah.", {
-        merchant: receipt.merchant || t(category),
-        total: receipt.total.toLocaleString("id-ID"),
-        date: slashDate(receipt.date),
-      }),
-    };
+    const message = t("Dicatat: {merchant}, {total} ({date}).", {
+      merchant: receipt.merchant || t(category),
+      total: formatRupiah(receipt.total),
+      date: slashDate(receipt.date),
+    });
+    const same = twin && t("{name} dengan nominal yang sama sudah ada di sekitar tanggal itu. Hapus salah satunya kalau dobel.", { name: twin.note || t(twin.category?.name ?? "Tanpa kategori") });
+    return { ok: true, id, message: `${message} ${same || t("Cek lagi nominalnya.")}` };
   } catch (e) {
     console.error("recordReceipt error", e);
     return { ok: false, message: e instanceof AiBusyError ? t("Server AI sedang penuh. Coba lagi sebentar.") : t("Gagal memproses struk. Coba lagi.") };

@@ -1,7 +1,9 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { Alert, CameraIcon } from "@/components/ui";
+import { ImportIcon } from "@/components/feature-icons";
+import Link from "@/components/link";
+import { Alert, CameraIcon, ChevronIcon } from "@/components/ui";
 import type { ScanResult } from "@/lib/finance/receipt";
 import { scanReceipt } from "./receipt-actions";
 import { ReceiptScanner } from "./receipt-scanner";
@@ -56,8 +58,27 @@ export function ReceiptUpload() {
           />
         </label>
       </div>
-      {result && <Alert tone={result.ok ? "success" : "error"}>{result.message}</Alert>}
+      {result && (
+        <Alert tone={result.ok ? "success" : "error"}>
+          <span>
+            {result.message}{" "}
+            {result.id && (
+              <Link href={`/transactions?ubah=${result.id}#riwayat`} className="font-semibold underline underline-offset-2">
+                {t("Ubah")}
+              </Link>
+            )}
+          </span>
+        </Alert>
+      )}
       <p className="text-xs text-muted">{t("Foto dikirim ke Google Gemini untuk dibaca dan tidak disimpan di aplikasi ini.")}</p>
+      <Link href="/transactions/import" className="-mx-2 mt-1 flex items-center gap-3 rounded-2xl px-2 py-1.5 transition hover:bg-accent-soft/40 active:bg-accent-soft/60">
+        <ImportIcon width={28} height={28} className="shrink-0 text-accent" />
+        <span className="min-w-0 flex-1">
+          <span className="block font-display text-sm font-semibold md:text-base">{t("Impor mutasi")}</span>
+          <span className="block text-pretty text-xs text-muted">{t("Banyak transaksi sekaligus dari e-statement")}</span>
+        </span>
+        <ChevronIcon className="shrink-0 text-muted" />
+      </Link>
     </div>
   );
 }

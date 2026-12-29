@@ -1,3 +1,4 @@
+import { ReportIcon } from "@/components/feature-icons";
 import Link from "@/components/link";
 import { CloudIcon, DatabaseIcon, DownloadIcon, FileTextIcon } from "@/components/ui";
 import { getT } from "@/lib/i18n/server";
@@ -21,8 +22,8 @@ export async function ExportSection() {
           <FileTextIcon width={28} height={28} className="text-muted transition-colors group-hover:text-accent" />
           {t("Export CSV")}
         </a>
-        <Link href="/account/export" className={tile}>
-          <FileTextIcon width={28} height={28} className="text-muted transition-colors group-hover:text-accent" />
+        <Link href="/report" className={tile}>
+          <ReportIcon width={28} height={28} className="text-muted transition-colors group-hover:text-accent" />
           {t("Export PDF")}
         </Link>
       </div>

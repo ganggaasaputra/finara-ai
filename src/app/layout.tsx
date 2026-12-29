@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { InstalledApp } from "@/components/installed-app";
 import { Splash } from "@/components/splash";
 import { LinkRescue } from "@/components/link-rescue";
+import { PressRescue } from "@/components/press-rescue";
 import { TouchLight } from "@/components/touch-light";
 import { I18nProvider } from "@/lib/i18n/provider";
 import { dictionaryFor, getI18n, getT } from "@/lib/i18n/server";
@@ -43,6 +44,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <Splash />
           <TouchLight />
           <LinkRescue />
+          <PressRescue />
           <InstalledApp />
           {children}
         </I18nProvider>

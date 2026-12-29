@@ -166,7 +166,7 @@ export const part3: Dict = {
   "Bisakah mencatat dari foto struk?": "Can I log from a receipt photo?",
   "Bisa. Tekan tombol scan di tengah menu bawah, atau Scan struk di Beranda kalau memakai komputer, lalu potret struknya atau pilih foto dari galeri. Totalnya langsung tercatat, jadi periksa hasilnya dan hapus kalau salah baca.": "Yes. Tap the scan button in the middle of the bottom menu, or Scan receipt on Home if you're on a computer, then take a photo or choose one from your gallery. The total is logged right away, so check the result and delete it if it was misread.",
   "Bagaimana tabungan dan tagihan bekerja?": "How do savings and bills work?",
-  "Buka Transaksi. “Tambah tagihan atau cicilan” menyimpan tagihan bulananmu, dan “Setor atau tarik tabungan” mencatat tabungan tanpa mengubah sisa bulan ini. Daftarnya ada di Riwayat, bagian Tagihan dan Tabungan. Tagihan juga bisa ditulis di Catat dengan kalimat, misalnya “kredit laptop 1.353.000 per bulan, tenor 12 bulan, setiap tanggal 12”. Tekan Bayar, atau tulis “bayar cicilan laptop”, untuk menandainya lunas dan mencatatnya sebagai pengeluaran. Keduanya hanya catatan, tidak ada uang yang dipindahkan. Statistik menampilkan grafik dan ringkasannya.": "Open Transactions. “Add a bill or installment” saves your monthly bills, and “Deposit or withdraw savings” logs savings without changing what's left this month. The lists are in History, under Bills and Savings. You can also type a bill into Log with a sentence, for example “laptop loan 1,353,000 per month, 12 month term, every 12th”. Tap Pay, or type “pay laptop installment”, to mark it paid and log it as an expense. Both are records only, no money is moved. Statistics shows the charts and summary.",
+  "Buka Transaksi. “Tambah tagihan atau cicilan” menyimpan tagihan bulananmu, dan “Setor atau tarik tabungan” mencatat tabungan tanpa mengubah sisa bulan ini. Daftarnya ada di Riwayat, bagian Tagihan dan Tabungan. Tagihan juga bisa langsung diketik, misalnya “kredit laptop 1.353.000 per bulan, tenor 12 bulan, setiap tanggal 12”. Tekan Bayar, atau tulis “bayar cicilan laptop”, untuk menandainya lunas dan mencatatnya sebagai pengeluaran. Keduanya hanya catatan, tidak ada uang yang dipindahkan. Statistik menampilkan grafik dan ringkasannya.": "Open Transactions. “Add a bill or installment” saves your monthly bills, and “Deposit or withdraw savings” logs savings without changing what's left this month. The lists are in History, under Bills and Savings. You can also just type a bill, for example “laptop loan 1,353,000 per month, 12 month term, every 12th”. Tap Pay, or type “pay laptop installment”, to mark it paid and log it as an expense. Both are records only, no money is moved. Statistics shows the charts and summary.",
   "Bagaimana mengatur budget?": "How do I set a budget?",
   "Di Beranda, buka Atur budget, pilih kategori, isi batas per bulan, lalu simpan. Budget berlanjut otomatis tiap bulan sampai kamu ubah atau hapus di tempat yang sama. Jatah per hari dihitung dari sisa budget.": "On Home, open Set a budget, pick a category, enter a monthly limit, then save. The budget carries over every month until you edit or delete it in the same place. The daily allowance is worked out from the remaining budget.",
   "Apa arti Sisa bulan ini dan Tabungan?": "What do Left this month and Savings mean?",
@@ -283,13 +283,8 @@ export const part3: Dict = {
   "Belum ada backup sejak disambungkan.": "No backup since you connected.",
   "Backup sekarang": "Back up now",
   "Laporan keuangan": "Financial report",
-  "Pilih bulan": "Choose month",
-  "Selisih": "Net",
-  "Belum ada transaksi di bulan ini.": "No transactions this month.",
-  "Pengeluaran per kategori": "Spending by category",
   "Daftar transaksi": "Transactions",
   "Di dialog cetak, pilih \"Simpan sebagai PDF\" sebagai printer.": "In the print dialog, choose \"Save as PDF\" as the printer.",
-  "Simpan sebagai PDF": "Save as PDF",
   "Google Drive tersambung. Tekan Backup sekarang untuk menyimpan data.": "Google Drive is connected. Tap Back up now to save your data.",
   "Izin Google Drive tidak diberikan, jadi belum tersambung.": "Google Drive access was not granted, so it is not connected.",
   "Belum bisa menyambungkan Google Drive. Coba lagi.": "Could not connect Google Drive. Please try again.",
@@ -366,8 +361,6 @@ export const part3: Dict = {
   "Cari catatan, kategori, atau GoPay": "Search notes, categories, or GoPay",
   "Ganti sumber dana {title}, sekarang {fund}": "Change payment source of {title}, currently {fund}",
   "Isi sumber dana {title}": "Set payment source of {title}",
-  "Boleh beberapa sekaligus, termasuk tagihan dan cicilan bulanan. Sebut juga sumber dananya, misalnya “pakai GoPay”. Kategori dan tanggal diisi otomatis, dan bisa kamu hapus kalau meleset.":
-    "You can enter several at once, including monthly bills and installments. Mention the payment source too, for example “with GoPay”. The category and date are filled in automatically, and you can delete any that are off.",
   "{name} belum ada di sumber danamu, jadi belum tertulis di riwayat.": "{name} is not in your payment sources yet, so it is not shown in your history.",
   "Tandai {name} lunas?": "Mark {name} as paid?",
   "{amount} dicatat sebagai pengeluaran. Tidak ada uang yang dikirim.": "{amount} is recorded as an expense. No money is sent.",
@@ -378,8 +371,8 @@ export const part3: Dict = {
   "Kalimat yang kamu ketik untuk dicatat, beserta nama kategori, tagihan, dan sumber danamu":
     "The sentences you type to record, along with the names of your categories, bills, and payment sources",
   "Bagaimana menandai pembayaran lewat bank, GoPay, atau tunai?": "How do I mark a payment as bank, GoPay, or cash?",
-  "Tambahkan bank, dompet digital, atau kartumu di Profil > Kelola sumber dana. Setelah itu pilih sumbernya saat mencatat, dan untuk bank atau dompet digital pilih juga QRIS atau Transfer. Di riwayat, tulisannya muncul di bawah nominal dan bisa diketuk untuk diganti. Di Catat dengan kalimat, cukup sebut, misalnya “kopi 18 ribu pakai GoPay”.":
-    "Add your bank, e-wallet, or card in Profile > Manage payment sources. Then pick it when you record, and for a bank or e-wallet also choose QRIS or Transfer. In your history it appears under the amount, and you can tap it to change it. In Log with a sentence, just mention it, for example “coffee 18k with GoPay”.",
+  "Tambahkan bank, dompet digital, atau kartumu di Profil > Kelola sumber dana. Setelah itu pilih sumbernya saat mencatat, dan untuk bank atau dompet digital pilih juga QRIS atau Transfer. Di riwayat, tulisannya muncul di bawah nominal dan bisa diketuk untuk diganti. Kalau mencatat dengan mengetik, cukup sebut, misalnya “kopi 18 ribu pakai GoPay”.":
+    "Add your bank, e-wallet, or card in Profile > Manage payment sources. Then pick it when you record, and for a bank or e-wallet also choose QRIS or Transfer. In your history it appears under the amount, and you can tap it to change it. When you type a transaction, just mention it, for example “coffee 18k with GoPay”.",
   "Data bank, dompet digital, dan kartu apa yang disimpan?": "What bank, e-wallet, and card data is stored?",
   "Hanya nama dan jenisnya, ditambah 4 angka terakhir untuk kartu. Nomor rekening, nomor kartu lengkap, PIN bank, dan CVC tidak pernah diminta.":
     "Only the name and type, plus the last 4 digits for cards. Account numbers, full card numbers, bank PINs, and CVC are never asked for.",

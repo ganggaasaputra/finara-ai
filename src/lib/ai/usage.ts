@@ -2,9 +2,9 @@ import type { Db } from "@/lib/db";
 
 /**
  * Batas pemakaian AI per pengguna dalam 24 jam, supaya kuota Gemini tidak cepat habis. Tiap pemakaian tercatat
- * sebagai baris chatMessage dengan role ini. Catat dengan kalimat dan scan struk berbagi jatah "quickadd".
+ * sebagai baris chatMessage dengan role ini. Catat transaksi pakai AI dan scan struk berbagi jatah "quickadd".
  */
-export const AI_DAILY_LIMIT = { user: 30, quickadd: 50, suggest: 60, translate: 20 } as const;
+export const AI_DAILY_LIMIT = { user: 30, quickadd: 50, suggest: 60, translate: 20, voice: 30, budget: 10, weekly: 5, consult: 10, statement: 10 } as const;
 
 /**
  * Ambil satu jatah AI; null bila sudah habis. Pemakaiannya ditulis dulu, baru dihitung, supaya banyak permintaan

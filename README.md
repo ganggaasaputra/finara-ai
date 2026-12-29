@@ -6,7 +6,7 @@
 
 <p align="center">
   Aplikasi web keuangan pribadi berbasis AI.<br>
-  Catat transaksi dengan satu kalimat, scan struk, atur budget, dan tanya AI soal keuanganmu.
+  Catat transaksi dengan satu kalimat, scan struk, impor mutasi, kejar target, dan konsultasi soal keuanganmu.
 </p>
 
 <p align="center">
@@ -19,7 +19,7 @@
   <img src="https://img.shields.io/badge/Google-Gemini-8E75B2?logo=googlegemini&logoColor=white" alt="Google Gemini">
 </p>
 
-> **In English:** Finara AI is an AI-powered personal finance web app. Log transactions in plain language, scan receipts, set budgets, track bills, and ask questions about your own spending. Built with Next.js, Supabase, Prisma, and Google Gemini, with a responsive Liquid Glass interface in Indonesian and English.
+> **In English:** Finara AI is an AI-powered personal finance web app. Log transactions in plain language, scan receipts, import bank statements, let AI draft your budget, save toward goals, track bills, and get advice based on your own records. Built with Next.js, Supabase, Prisma, and Google Gemini, with a responsive Liquid Glass interface in Indonesian and English.
 
 <p align="center">
   <img src="docs/tampilan/desktop-dan-hp.webp" alt="Beranda Finara AI di desktop dan di HP" width="900">
@@ -47,7 +47,7 @@
 
 Mencatat keuangan sering berhenti di tengah jalan karena mengisi form terasa merepotkan. Finara AI memangkas langkah itu: cukup tulis "makan siang 25 ribu" atau potret struknya, lalu AI mengisi jumlah dan kategorinya.
 
-Prinsip utamanya: **semua angka dihitung oleh kode dan database, bukan oleh AI.** Gemini hanya memahami kalimat, membaca struk, dan menjelaskan hasil perhitungan.
+Prinsip utamanya: **semua angka dihitung oleh kode dan database, bukan oleh AI.** Gemini hanya memahami kalimat, membaca struk dan mutasi, dan menjelaskan hasil perhitungan.
 
 Finara AI hanya mencatat dan menganalisis. Aplikasi ini tidak terhubung ke rekening bank dan tidak bisa mengirim uang.
 
@@ -57,23 +57,29 @@ Proyek ini dibuat untuk pemakaian pribadi dan portofolio.
 
 ### Pencatatan
 
-- **Catat dengan kalimat.** Transaksi, tagihan baru, dan pelunasan tagihan bisa dicatat dari satu kalimat.
-- **Scan struk.** Di HP, kamera terbuka langsung dari tombol tengah. Di desktop, pilih berkas fotonya. Total, tanggal, dan kategorinya dibaca oleh Gemini.
-- **Form manual** dengan saran kategori dari AI.
+- **Catat transaksi pakai AI.** Ketik sampai 10 transaksi sekaligus, termasuk tagihan baru, pelunasan tagihan, dan setoran tabungan. Kategorinya dipilih otomatis.
+- **Scan struk.** Di HP, kamera terbuka langsung dari tombol tengah. Di desktop, pilih berkas fotonya. Total, tanggal, dan kategorinya dibaca oleh Gemini, dan struk yang sepertinya sudah tercatat diberi tanda.
+- **Impor mutasi.** Unggah e-statement PDF atau tangkapan layar mutasi dari aplikasi bank dan dompet digital. Yang sudah tercatat dan pindahan antar rekening sendiri dilewati, dan semuanya diperiksa dulu sebelum disimpan.
+- **Form manual** dengan saran kategori dari AI. Semua catatan bisa diubah lagi dari Riwayat.
 - **Sumber dana.** Pilih tunai, bank, dompet digital, atau kartu saat mencatat. Riwayat menunjukkan cara bayarnya, misalnya QRIS GoPay atau Transfer BCA, lengkap dengan logonya.
 - **Kategori** dengan emoji. Bisa menambah kategori sendiri, lengkap dengan emoji pilihan.
 
 ### Perencanaan
 
-- **Budget bulanan** per kategori yang berlanjut otomatis tiap bulan, lengkap dengan jatah per hari dan peringatan saat hampir habis.
-- **Tabungan** dengan catatan setoran dan penarikan.
+- **Budget bulanan** per kategori yang berlanjut otomatis tiap bulan, lengkap dengan jatah per hari dan peringatan saat hampir habis. AI bisa menyusunkan usulannya dari kebiasaan belanja, tagihan, dan target.
+- **Target finansial** seperti dana darurat atau liburan, dengan setoran per bulan yang dihitung otomatis dari tenggatnya.
+- **Tabungan** dengan catatan setoran dan penarikan, terbagi menjadi tabungan umum dan isi tiap target.
 - **Tagihan rutin dan cicilan** dengan penghitung tenor, misalnya cicilan ke-6 dari 24.
 - **Email pengingat** untuk tagihan yang jatuh tempo dalam 3 hari atau sudah terlambat.
 
 ### Analisis
 
 - **Sorotan di Beranda** yang mengikuti keadaan keuangan, misalnya uang yang akan kurang, budget yang cepat habis, atau belanja yang naik dari bulan lalu.
-- **Tanya AI.** Tanya jawab soal pengeluaran, budget, tabungan, dan tagihan berdasarkan data sendiri.
+- **Skor Cash Flow** dari 0 sampai 100, dinilai dari perbandingan pengeluaran dengan pemasukan, arah belanja, beban tagihan, dan dana cadangan. Tiap bagian menunjukkan langkah untuk memperbaikinya.
+- **Cek Finansial mingguan.** Ringkasan tujuh hari terakhir dari AI, diperbarui setiap Senin bila ada minimal 5 transaksi.
+- **Konsultan Keuangan.** Saran per topik, misalnya dana darurat atau melunasi utang. Langkahnya bisa langsung dipasang menjadi budget atau target.
+- **Laporan keuangan** bulanan yang bisa disimpan sebagai PDF atau CSV.
+- **Tanya AI.** Tanya jawab soal pengeluaran, budget, tabungan, target, dan tagihan berdasarkan data sendiri. Pertanyaannya bisa diucapkan, dan jawabannya bisa dibacakan.
 - **Statistik** bulanan untuk pengeluaran, pemasukan, tagihan, dan tabungan. Perbandingan antar bulan bisa ditanyakan ke AI.
 
 ### Akun dan data
@@ -106,7 +112,7 @@ flowchart LR
   U[Pengguna] --> N[Next.js di Vercel]
   N -->|sesi login| A[Supabase Auth]
   N -->|Prisma| D[(PostgreSQL)]
-  N -->|kalimat, foto struk, pertanyaan| G[Gemini]
+  N -->|kalimat, struk, mutasi, pertanyaan| G[Gemini]
   G -->|minta data lewat tool| N
   C[Vercel Cron] -->|setiap hari| N
   N -->|pengingat| R[Resend]
@@ -124,6 +130,12 @@ flowchart LR
 1. Gemini memilih tool yang diperlukan, misalnya ringkasan bulan atau status budget.
 2. Server menjalankan tool itu dengan query yang selalu dibatasi pada pengguna yang sedang login.
 3. Gemini menjelaskan hasilnya. Angkanya berasal dari query, bukan perkiraan model.
+
+**Budget, Cek Finansial, dan Konsultan**
+
+1. Server menghitung keadaan keuangannya: pemasukan dan pengeluaran rutin, tagihan, budget, target, dan sisa uang.
+2. Gemini menulis usulan atau saran dari angka itu dengan skema JSON yang tetap.
+3. Nominal usulannya diperiksa dan dibatasi oleh kode. Tidak ada yang berubah sebelum pengguna menekan tombolnya.
 
 Jika model utama penuh atau kuotanya habis, permintaan dialihkan ke model Gemini cadangan.
 
@@ -176,9 +188,9 @@ Salin `.env.example` menjadi `.env.local`, lalu isi nilainya. Penjelasannya ada 
 npx prisma db push
 ```
 
-**4. Aktifkan Row Level Security**
+**4. Tutup akses langsung ke tabel**
 
-Langkah ini wajib. Tanpa RLS, tabel bisa dibaca lewat API publik Supabase. Jalankan di **Supabase > SQL Editor**:
+Langkah ini wajib. Tanpa Row Level Security (RLS), tabel bisa dibaca lewat API publik Supabase. Izin bawaan untuk API itu juga dicabut. Jalankan di **Supabase > SQL Editor**:
 
 ```sql
 do $$
@@ -188,6 +200,9 @@ begin
     execute format('alter table public.%I enable row level security', t);
   end loop;
 end $$;
+
+revoke all on all tables in schema public from anon, authenticated;
+alter default privileges for role postgres in schema public revoke all on tables from anon, authenticated;
 ```
 
 Tidak perlu membuat policy, karena aplikasi mengakses data hanya lewat server.
@@ -247,21 +262,24 @@ scripts/                  Pemeriksa terjemahan dan pembuat ikon
 src/
   app/
     (app)/                Halaman setelah login
-      dashboard/          Beranda: sisa uang, sorotan, pengingat, dan budget
-      transactions/       Catat dan riwayat: kalimat, struk, manual, tagihan, tabungan
+      dashboard/          Beranda: sisa uang, menu fitur, sorotan, dan pengingat
+      transactions/       Catat dan riwayat: kalimat, struk, mutasi, manual, tagihan, tabungan
       spending/           Statistik
+      budget/, goals/     Budget dan target finansial
+      report/, score/     Laporan bulanan dan Skor Cash Flow
+      checkup/, consult/  Cek Finansial mingguan dan Konsultan Keuangan
       chat/               Tanya AI
       sources/            Bank, dompet digital, dan kartu
       account/            Profil, kategori, preferensi, ekspor, dan cadangan
-    api/                  Chat dan terjemahannya, ekspor CSV, Google Drive, jadwal pengingat, dan data untuk aplikasi HP
+    api/                  Chat, pesan suara, dan terjemahannya, ekspor CSV, Google Drive, jadwal pengingat, dan data untuk aplikasi HP
     onboarding, signup,   Perkenalan, daftar, pengaturan awal, masuk,
     setup, login, pin…    dan kunci PIN
     manifest.ts           Identitas aplikasi saat dipasang di HP
     globals.css           Tema: warna, bahan kaca, dan gerak
   components/             Komponen yang dipakai bersama
   lib/
-    ai/                   Gemini: baca kalimat, baca struk, chat, terjemahan, dan tool
-    finance/              Perhitungan, sorotan, budget, cicilan, pengingat, ekspor, dan pemulihan
+    ai/                   Gemini: baca kalimat, struk, dan mutasi, usulan budget, saran, chat, suara, dan tool
+    finance/              Perhitungan, sorotan, budget, target, skor, cicilan, laporan, ekspor, dan pemulihan
     i18n/                 Terjemahan Indonesia dan Inggris
     supabase/             Koneksi Supabase Auth
   proxy.ts                Sesi login, Content-Security-Policy, dan pengalihan tamu
@@ -271,7 +289,7 @@ vercel.json               Lokasi server dan jadwal pengingat
 ## Keamanan dan privasi
 
 - **Data terpisah per pengguna.** ID pengguna selalu diambil dari sesi login, tidak pernah dari input browser atau jawaban AI.
-- **Akses langsung ke tabel ditutup.** RLS aktif tanpa policy. Prisma melewati RLS, jadi setiap query wajib menyaring `userId`.
+- **Akses langsung ke tabel ditutup.** RLS aktif tanpa policy, dan API publik Supabase tidak punya izin ke tabel mana pun. Prisma melewati RLS, jadi setiap query wajib menyaring `userId`.
 - **Skrip asing ditolak browser.** Setiap halaman dikirim dengan Content-Security-Policy yang memakai kode acak baru (nonce), ditambah header pelindung lain di `next.config.ts`.
 - **Data keuangan tidak ditinggal di HP.** Service worker hanya menyimpan halaman "tidak ada koneksi", bukan isi halaman lain.
 - **Sesi tidak bisa dibaca JavaScript.** Cookie-nya `HttpOnly`, `Secure`, dan `SameSite=Lax`. Aksi yang dikirim dari situs lain ditolak.
@@ -279,9 +297,9 @@ vercel.json               Lokasi server dan jadwal pengingat
 - **Data sumber dana dibatasi.** Hanya nama, jenis, dan 4 angka terakhir kartu yang disimpan. Nomor rekening, nomor kartu lengkap, dan CVC tidak pernah diminta.
 - **Akses Google Drive minimal.** Aplikasi hanya bisa membuka berkas yang dibuatnya sendiri, dan token disimpan terenkripsi (AES-GCM).
 - **Kunci rahasia hanya ada di server.**
-- **Pemakaian AI dibatasi per pengguna** supaya kuota tidak habis: 30 pesan chat, 50 pencatatan lewat kalimat dan scan struk, 60 saran kategori, serta 20 terjemahan isi chat per hari.
+- **Pemakaian AI dibatasi per pengguna** supaya kuota tidak habis: 30 pesan chat, 30 pesan suara, 50 pencatatan lewat kalimat dan scan struk, 10 mutasi, 10 usulan budget, 10 konsultasi, 5 Cek Finansial, 60 saran kategori, serta 20 terjemahan isi chat per hari.
 
-Kalimat, foto struk, dan pertanyaan yang memakai fitur AI dikirim ke Google Gemini untuk diproses.
+Kalimat, foto struk, berkas mutasi, rekaman suara, pertanyaan, dan ringkasan keuangan yang memakai fitur AI dikirim ke Google Gemini untuk diproses. Foto, berkas mutasi, dan rekaman suara tidak disimpan oleh Finara.
 
 ## API untuk aplikasi HP
 
@@ -292,7 +310,7 @@ Versi React Native-nya, di repo terpisah, memakai data yang sama lewat `/api/mob
 | `home`, `stats` | Isi Beranda dan Statistik |
 | `transactions`, `quick-add`, `receipt` | Riwayat, catat manual, catat lewat kalimat, dan scan struk |
 | `bills`, `savings`, `budgets`, `sources` | Tagihan, tabungan, budget, dan sumber dana |
-| `chat` | Tanya AI, chat baru, dan terjemahan chat lama |
+| `chat` | Tanya AI, pesan suara, chat baru, dan terjemahan chat lama |
 | `account`, `categories`, `pin`, `password` | Data diri, preferensi, kategori, PIN, dan password |
 | `options`, `faq` | Pilihan formulir dan isi Bantuan |
 | `unlock`, `forgot-pin` | Membuka kunci PIN dan lupa PIN |

@@ -32,7 +32,7 @@ export function DayGroups<Row extends { id: string; date: string }>({ items, tod
       <h3 className="px-1 pb-2 pt-4 text-sm font-bold text-muted">{dayLabel(g.date, today, t, tag)}</h3>
       <ul className="card divide-y divide-line px-4">
         {g.items.map((item) => (
-          <li key={item.id} className="flex items-center gap-3 py-3">
+          <li key={item.id} className="relative flex items-center gap-3 py-3">
             {children(item)}
           </li>
         ))}

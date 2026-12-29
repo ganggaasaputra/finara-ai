@@ -1,25 +1,8 @@
-import type { SVGProps } from "react";
 import { categoryEmoji } from "@/lib/finance/category-style";
 import { BOOTSTRAP_ICONS } from "./bootstrap-icons.generated";
+import { Rp, Svg, type IconProps } from "./svg";
 
-type P = SVGProps<SVGSVGElement>;
-
-function Svg(props: P) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="22"
-      height="22"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      {...props}
-    />
-  );
-}
+type P = IconProps;
 
 /** Ikon Bootstrap: kotak 16x16, diisi warna teks. */
 function Bi({ name, ...props }: P & { name: string }) {
@@ -46,7 +29,6 @@ export const MailIcon = (p: P) => <Bi name="mail" {...p} />;
 export const LockIcon = (p: P) => <Bi name="lock" {...p} />;
 export const UserIcon = (p: P) => <Bi name="user" {...p} />;
 export const SearchIcon = (p: P) => <Bi name="search" {...p} />;
-export const PieIcon = (p: P) => <Bi name="pie" {...p} />;
 const InfoIcon = (p: P) => <Bi name="info" {...p} />;
 export const TrashIcon = (p: P) => <Bi name="trash" {...p} />;
 export const StarsIcon = (p: P) => <Bi name="stars" {...p} />;
@@ -66,6 +48,10 @@ export const FileTextIcon = (p: P) => <Bi name="fileText" {...p} />;
 export const CloudIcon = (p: P) => <Bi name="cloud" {...p} />;
 export const DatabaseIcon = (p: P) => <Bi name="database" {...p} />;
 export const SendIcon = (p: P) => <Bi name="send" {...p} />;
+export const MicIcon = (p: P) => <Bi name="mic" {...p} />;
+export const VolumeIcon = (p: P) => <Bi name="volume" {...p} />;
+export const StopIcon = (p: P) => <Bi name="stop" {...p} />;
+export const CloseIcon = (p: P) => <Bi name="close" {...p} />;
 export const BankIcon = (p: P) => <Bi name="bank" {...p} />;
 export const PhoneIcon = (p: P) => <Bi name="phone" {...p} />;
 export const CashIcon = (p: P) => <Bi name="cash" {...p} />;
@@ -74,11 +60,6 @@ export const TransferIcon = (p: P) => <Bi name="transfer" {...p} />;
 export const PlaceIcon = (p: P) => <Bi name="place" {...p} />;
 
 // Ikon jenis transaksi mengikuti template: kartu, tumpukan koin, tagihan, kantong uang.
-const Rp = ({ x, y, size }: { x: number; y: number; size: number }) => (
-  <text x={x} y={y} textAnchor="middle" fontSize={size} fontWeight="700" fill="currentColor" stroke="none">
-    Rp
-  </text>
-);
 const SpendIcon = (p: P) => (
   <Svg strokeWidth="1.8" {...p}>
     <path d="M11.500 19H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3.500M3 9.500h16M6.500 15h3" />
@@ -109,6 +90,17 @@ const SavingIcon = (p: P) => (
   </Svg>
 );
 
+const RING = 2 * Math.PI * 9.2;
+
+/** Ikon budget: koin di dalam cincin batas. `used` (0-100) mengisi cincinnya; tanpa budget, isinya hanya contoh. */
+export const BudgetIcon = ({ used = 72, ...p }: P & { used?: number }) => (
+  <Svg strokeWidth="1.8" {...p}>
+    <circle cx="12" cy="12" r="9.2" opacity=".28" />
+    {used > 0 && <circle cx="12" cy="12" r="9.2" strokeDasharray={`${(used / 100) * RING} ${RING}`} transform="rotate(-90 12 12)" />}
+    <Rp x={12} y={15.1} size={8.6} />
+  </Svg>
+);
+
 /** Ikon tiap jenis transaksi dan warnanya, dipakai di Beranda, Transaksi, dan Statistik. */
 export const TX_KINDS = {
   keluar: { Icon: SpendIcon, tone: "text-[#304ffe] dark:text-[#8c9eff]" },
@@ -116,6 +108,20 @@ export const TX_KINDS = {
   tagihan: { Icon: BillIcon, tone: "text-[#c77700] dark:text-[#ff9800]" },
   tabungan: { Icon: SavingIcon, tone: "text-[#c75b00] dark:text-[#ff9100]" },
 };
+
+type MeterProps = { percent: number; label: string; tone?: string; /** Penanda pembanding (0-100), misalnya bagian bulan yang sudah lewat. */ mark?: number; delay?: number };
+
+/** Bilah kemajuan yang terisi dari kiri. */
+export function Meter({ percent, label, tone = "bg-accent", mark, delay = 0 }: MeterProps) {
+  return (
+    <span className="relative block">
+      <span role="img" aria-label={label} className="block h-2 overflow-hidden rounded-full bg-line">
+        <span className={`fill-grow block h-full rounded-full ${tone}`} style={{ width: `${Math.min(100, Math.max(0, percent))}%`, animationDelay: `${delay}ms` }} />
+      </span>
+      {mark !== undefined && <span aria-hidden="true" className="absolute -inset-y-1 w-0.5 rounded-full bg-ink" style={{ left: `calc(${Math.min(100, Math.max(0, mark))}% - 1px)` }} />}
+    </span>
+  );
+}
 
 /** Notifikasi sesuai design system: error, sukses, peringatan, atau info. */
 export function Alert({ tone, children }: { tone: "error" | "success" | "warning" | "info"; children: React.ReactNode }) {

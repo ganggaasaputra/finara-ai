@@ -15,24 +15,17 @@ const chip = "rounded-full bg-surface px-3 py-2 text-xs font-medium text-accent 
 export function InsightCard({ insight, t }: { insight: Insight; t: T }) {
   const { Icon, className } = TONE[insight.tone];
   return (
-    <section aria-label={t("Sorotan bulan ini")} className="mt-4 rounded-3xl bg-accent-soft p-4 [box-shadow:var(--glass-rim)]">
+    <section aria-label={t("Sorotan bulan ini")} className="rounded-3xl bg-accent-soft p-4 [box-shadow:var(--glass-rim)]">
       <div className="flex items-start gap-3">
         <Icon width={24} height={24} className={`shrink-0 ${className}`} />
         <p className="min-w-0 flex-1 self-center text-sm">{insight.text}</p>
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
-        {insight.chips.map(({ text, href }) =>
-          // Tautan biasa untuk "#budget": perpindahannya hanya di halaman ini, dan BudgetForm membuka formulirnya.
-          href?.startsWith("#") ? (
-            <a key={text} href={href} className={chip}>
-              {text}
-            </a>
-          ) : (
-            <Link key={text} href={href ?? `/chat?q=${encodeURIComponent(text)}`} className={chip}>
-              {text}
-            </Link>
-          ),
-        )}
+        {insight.chips.map(({ text, href }) => (
+          <Link key={text} href={href ?? `/chat?q=${encodeURIComponent(text)}`} className={chip}>
+            {text}
+          </Link>
+        ))}
       </div>
     </section>
   );

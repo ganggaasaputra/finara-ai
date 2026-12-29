@@ -1,5 +1,6 @@
 import { currentDate, dateRange, monthRange, shiftDate, shiftMonth, wibDate } from "@/lib/dates";
 import type { Db } from "@/lib/db";
+import { goalsStatus } from "./goals";
 import type { MonthFacts } from "./insight";
 import { billItem } from "./installments";
 import { monthProgress } from "./pace";
@@ -15,7 +16,7 @@ export async function monthOverview(db: Db, userId: string) {
   const today = currentDate();
   const day = Number(today.slice(8));
   const spending = spendingByCategory(db, userId, month);
-  const [totals, byCategory, budgets, bills, savings, days, habits] = await Promise.all([
+  const [totals, byCategory, budgets, bills, savings, days, habits, goals] = await Promise.all([
     monthTotals(db, userId, month),
     spending,
     budgetStatus(db, userId, month, spending),
@@ -23,6 +24,7 @@ export async function monthOverview(db: Db, userId: string) {
     savingsSummary(db, userId, month),
     dailySpending(db, userId, shiftDate(today, -6), today),
     spendingHabits(db, userId, month, today),
+    goalsStatus(db, userId, month),
   ]);
   const facts: MonthFacts = {
     day,
@@ -35,10 +37,11 @@ export async function monthOverview(db: Db, userId: string) {
       .reduce((sum, b) => sum + b.amount, 0),
     budgets,
     savings: { balance: savings.balance, addedThisMonth: savings.net_deposits_in_month },
+    goals: goals.items.filter((g) => g.dueNow > 0).map(({ id, name, dueNow }) => ({ id, name, dueNow })),
     daily: byCategory.filter((c) => c.category !== BILLS),
     ...habits,
   };
-  return { month, daysLeft, days, budgets, bills, facts, billsPaid: byCategory.find((c) => c.category === BILLS)?.total ?? 0 };
+  return { month, daysLeft, days, budgets, bills, facts, goals, billsPaid: byCategory.find((c) => c.category === BILLS)?.total ?? 0 };
 }
 
 /** Kebiasaan belanja sejak awal bulan lalu, sebagai pembanding bulan ini. */

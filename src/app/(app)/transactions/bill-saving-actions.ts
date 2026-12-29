@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import { createBill, removeBill, settleBill } from "@/lib/finance/bills";
+import { createBill, removeBill, settleBill, updateBill } from "@/lib/finance/bills";
 import type { EntryResult } from "@/lib/finance/entry";
 import { refreshFinance } from "@/lib/finance/refresh";
 import { recordSaving, removeSaving } from "@/lib/finance/savings";
@@ -22,7 +22,7 @@ async function backToList(jenis: "tabungan" | "tagihan", result: EntryResult | n
 export async function changeSaving(formData: FormData): Promise<EntryResult> {
   const t = await getT();
   const user = await requireUser();
-  const result = await recordSaving(user.id, { kind: formData.get("kind"), amount: formData.get("amount"), note: formData.get("note") ?? "" }, t);
+  const result = await recordSaving(user.id, { kind: formData.get("kind"), amount: formData.get("amount"), note: formData.get("note") ?? "", goalId: formData.get("goalId") || null }, t);
   refreshFinance();
   return result;
 }
@@ -33,21 +33,27 @@ export async function deleteSaving(formData: FormData) {
   await backToList("tabungan", await removeSaving(user.id, formData.get("id"), t));
 }
 
+const billFields = (formData: FormData) => ({
+  name: formData.get("name"),
+  amount: formData.get("amount"),
+  dueDay: formData.get("dueDay"),
+  totalMonths: formData.get("totalMonths") || undefined,
+  paidCount: formData.get("paidCount") || 0,
+});
+
 export async function addBill(formData: FormData): Promise<EntryResult> {
   const t = await getT();
   const user = await requireUser();
-  const result = await createBill(
-    user.id,
-    {
-      name: formData.get("name"),
-      amount: formData.get("amount"),
-      dueDay: formData.get("dueDay"),
-      totalMonths: formData.get("totalMonths") || undefined,
-      paidCount: formData.get("paidCount") || 0,
-    },
-    t,
-  );
+  const result = await createBill(user.id, billFields(formData), t);
   refreshFinance();
+  return result;
+}
+
+export async function editBill(formData: FormData): Promise<EntryResult> {
+  const t = await getT();
+  const user = await requireUser();
+  const result = await updateBill(user.id, formData.get("id"), billFields(formData), t);
+  if (!result.error) refreshFinance();
   return result;
 }
 

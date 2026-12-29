@@ -51,7 +51,7 @@ export async function parseReceipt(
   const expense = categories.filter((c) => c.kind === "EXPENSE");
 
   const raw = await geminiJson({
-    image: { mimeType, base64 },
+    media: { mimeType, base64 },
     text: "Ekstrak data dari struk ini.",
     schema: jsonSchema,
     system: [

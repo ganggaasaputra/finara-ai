@@ -9,12 +9,14 @@ import { FundDialog } from "@/components/source-picker";
 import { FlashAlert } from "@/components/timed-alert";
 import { TxLines } from "@/components/tx-lines";
 import { CategoryIcon, PlusIcon, SearchIcon, TrashIcon } from "@/components/ui";
-import { QUICK_ADD_MAX } from "@/lib/ai/parse";
+import { QUICK_ADD_ITEMS, QUICK_ADD_MAX } from "@/lib/ai/parse";
 import { requireUser } from "@/lib/auth";
 import { currentDate, currentMonth, formatRupiah } from "@/lib/dates";
 import { getDb } from "@/lib/db";
-import { HISTORY_FILTERS, HISTORY_LIMIT, historyData, historyQuery, savingBalance } from "@/lib/finance/history";
+import { goalsStatus } from "@/lib/finance/goals";
+import { HISTORY_FILTERS, HISTORY_LIMIT, historyData, historyQuery } from "@/lib/finance/history";
 import { listSources, recentNotes } from "@/lib/finance/queries";
+import { SOURCE_KINDS, type Fund, type Source } from "@/lib/finance/sources";
 import { readFlash } from "@/lib/flash";
 import { INTL_TAG } from "@/lib/i18n/config";
 import { getI18n } from "@/lib/i18n/server";
@@ -24,30 +26,40 @@ import { AddBillForm } from "./add-bill-form";
 import { BillList } from "./bill-list";
 import { addBill, changeSaving, deleteSaving } from "./bill-saving-actions";
 import { DayGroups } from "./day-groups";
+import { EditTransaction } from "./edit-transaction";
 import { ManualForm } from "./manual-form";
 import { QuickAdd } from "./quick-add";
 import { ReceiptUpload } from "./receipt-upload";
 import { SavingForm } from "./saving-form";
 
-const trashButton = "-ml-1 -mr-2 grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted transition hover:bg-over-soft hover:text-over active:scale-90";
+const trashButton = "relative -ml-1 -mr-2 grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted transition hover:bg-over-soft hover:text-over active:scale-90";
+
+const fundOf = (tx: { sourceId: string; method: Fund["method"] | null }): Fund => ({ sourceId: tx.sourceId, method: tx.method ?? (tx.sourceId ? "other" : "cash") });
+
+/** Sumber dana yang sudah dihapus tetap tampil di transaksinya sendiri, supaya hal lain di transaksi itu bisa diubah tanpa menggantinya. */
+function sourcesOf(tx: { sourceId: string; sourceName: string; kind: string; brand: string | null }, sources: Source[]): Source[] {
+  const kind = SOURCE_KINDS.find((k) => k === tx.kind);
+  if (!kind || sources.some((s) => s.id === tx.sourceId)) return sources;
+  return [...sources, { id: tx.sourceId, kind, name: tx.sourceName, brand: tx.brand, last4: null }];
+}
 
 export default async function TransactionsPage({
   searchParams,
 }: {
-  /** `catat` membuka formulirnya langsung, dipakai tautan dari Statistik. */
-  searchParams: Promise<{ jenis?: string; q?: string; catat?: string }>;
+  /** `catat` membuka formulirnya langsung, dipakai tautan dari Statistik. `ubah` = id transaksi yang dialognya langsung terbuka. */
+  searchParams: Promise<{ jenis?: string; q?: string; catat?: string; ubah?: string }>;
 }) {
   const { t, locale } = await getI18n();
-  const { jenis, q, catat } = await searchParams;
+  const { jenis, q, catat, ubah } = await searchParams;
   const query = historyQuery(jenis, q);
   const { filter, term } = query;
   const user = await requireUser();
   const db = getDb();
-  const [categories, sources, recents, balance, { transactions: txs, savings, bills: billItems }] = await Promise.all([
-    db.category.findMany({ where: { userId: user.id }, orderBy: { name: "asc" } }),
+  const [categories, sources, recents, { items: goals, general, balance }, { transactions: txs, savings, bills: billItems }] = await Promise.all([
+    db.category.findMany({ where: { userId: user.id }, orderBy: { name: "asc" }, select: { id: true, name: true, kind: true, emoji: true } }),
     listSources(db, user.id),
     recentNotes(db, user.id),
-    savingBalance(db, user.id),
+    goalsStatus(db, user.id),
     historyData(db, user.id, query, t),
   ]);
   const today = currentDate();
@@ -65,7 +77,7 @@ export default async function TransactionsPage({
         aria-labelledby="catat"
         className="card flex flex-col gap-5 p-5 sm:p-6 md:grid md:grid-cols-[minmax(0,1fr)_18rem] md:grid-rows-[auto_1fr] md:gap-x-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-x-8"
       >
-        <QuickAdd maxLength={QUICK_ADD_MAX} />
+        <QuickAdd maxLength={QUICK_ADD_MAX} maxItems={QUICK_ADD_ITEMS} />
 
         <div id="struk" className="scroll-mt-24 border-t border-line pt-5 md:col-start-2 md:row-span-2 md:row-start-1 md:border-l md:border-t-0 md:pl-6 md:pt-0 lg:pl-8">
           <ReceiptUpload />
@@ -73,7 +85,7 @@ export default async function TransactionsPage({
 
         <div className="flex flex-col gap-4 border-t border-line pt-5">
           <ManualForm
-            categories={categories.map(({ id, name, kind, emoji }) => ({ id, name, kind, emoji }))}
+            categories={categories}
             recents={recents}
             sources={sources}
             today={today}
@@ -81,7 +93,13 @@ export default async function TransactionsPage({
             suggest={suggestCategory}
           />
           <AddBillForm month={month} today={day} startOpen={catat === "tagihan"} action={addBill} />
-          <SavingForm balance={balance} startOpen={catat === "tabungan"} action={changeSaving} />
+          <SavingForm
+            balance={balance}
+            general={general}
+            goals={goals.filter((g) => g.state !== "finished").map(({ id, name, saved }) => ({ id, name, saved }))}
+            startOpen={catat === "tabungan"}
+            action={changeSaving}
+          />
         </div>
       </section>
 
@@ -125,7 +143,11 @@ export default async function TransactionsPage({
                 fields={{ id: s.id }}
                 label={t("Hapus {title}", { title: s.title })}
                 title={t("Hapus catatan tabungan?")}
-                description={t("{title} ({amount}) dihapus dan saldo tabunganmu ikut berubah.", { title: s.title, amount: `${s.income ? "+" : "−"}${formatRupiah(s.amount)}` })}
+                description={
+                  s.moved
+                    ? t("{amount} kembali ke tempat asalnya. Saldo tabunganmu tidak berubah.", { amount: formatRupiah(s.amount) })
+                    : t("{title} ({amount}) dihapus dan saldo tabunganmu ikut berubah.", { title: s.title, amount: `${s.income ? "+" : "−"}${formatRupiah(s.amount)}` })
+                }
                 className={trashButton}
               >
                 <TrashIcon width={18} height={18} />
@@ -137,6 +159,18 @@ export default async function TransactionsPage({
         <DayGroups items={txs} {...list}>
           {(tx) => (
             <>
+              <EditTransaction
+                // Kunci yang berganti membuka dialognya juga saat tautan "Ubah" ditekan di halaman ini sendiri.
+                key={tx.id === ubah ? "terbuka" : "biasa"}
+                id={tx.id}
+                title={tx.note || t(tx.category)}
+                draft={{ type: tx.type, amount: tx.amount, note: tx.note, categoryId: tx.categoryId, date: tx.date }}
+                fund={fundOf(tx)}
+                bill={tx.paidBill}
+                categories={categories}
+                sources={sourcesOf(tx, sources)}
+                startOpen={tx.id === ubah}
+              />
               <CategoryIcon name={tx.category} emoji={tx.emoji} />
               <TxLines
                 title={tx.note || t(tx.category)}
@@ -151,12 +185,12 @@ export default async function TransactionsPage({
                       fields={{ id: tx.id }}
                       sources={sources}
                       type={tx.type}
-                      initial={{ sourceId: tx.sourceId, method: tx.method ?? (tx.sourceId ? "other" : "cash") }}
+                      initial={fundOf(tx)}
                       label={tx.fund ? t("Ganti sumber dana {title}, sekarang {fund}", { title: tx.note || t(tx.category), fund: tx.fund }) : t("Isi sumber dana {title}", { title: tx.note || t(tx.category) })}
                       title={t("Sumber dana")}
                       description={`${tx.note || t(tx.category)}, ${formatRupiah(tx.amount)}`}
                       confirmText={t("Simpan")}
-                      className="relative flex min-w-0 max-w-full rounded-md transition after:absolute after:-inset-x-1 after:-inset-y-2.5 hover:opacity-70 active:scale-95"
+                      className="relative z-1 flex min-w-0 max-w-full rounded-md transition after:absolute after:-inset-x-1 after:-inset-y-2.5 hover:opacity-70 active:scale-95"
                     >
                       {tx.fund ? (
                         <FundTag label={tx.fund} method={tx.method} kind={tx.kind} brand={tx.brand} />

@@ -16,6 +16,8 @@ function createDb() {
 }
 
 export type Db = ReturnType<typeof createDb>;
+/** Klien di dalam satu transaksi database (lihat `inTurn`). */
+export type Tx = Prisma.TransactionClient;
 
 // Disimpan di globalThis supaya muat ulang otomatis saat `npm run dev` tidak membuat klien baru terus-menerus.
 const store = globalThis as typeof globalThis & { finaraDb?: Db };
@@ -29,7 +31,7 @@ export function getDb(): Db {
  * Jalankan `work` sebagai satu transaksi, bergiliran per pengguna. Untuk pola "periksa dulu, baru tulis": permintaan
  * serentak dari pengguna yang sama menunggu gilirannya, jadi pemeriksaannya tidak memakai angka yang sudah basi.
  */
-export function inTurn<R>(db: Db, userId: string, work: (tx: Prisma.TransactionClient) => Promise<R>): Promise<R> {
+export function inTurn<R>(db: Db, userId: string, work: (tx: Tx) => Promise<R>): Promise<R> {
   return db.$transaction(async (tx) => {
     await tx.$executeRaw`select pg_advisory_xact_lock(hashtextextended(${userId}, 0))`;
     return work(tx);

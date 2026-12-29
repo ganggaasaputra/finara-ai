@@ -1,7 +1,11 @@
 import type { FunctionDeclaration } from "@google/genai";
 import { z } from "zod";
 import type { Db } from "@/lib/db";
-import { currentMonth, isDate, isMonth, shiftDate } from "@/lib/dates";
+import { currentMonth, isDate, isMonth, shiftDate, wibDate } from "@/lib/dates";
+import { savedCheckups } from "@/lib/finance/checkup";
+import { savedConsultations } from "@/lib/finance/consult";
+import { topicOf } from "@/lib/finance/consult-topics";
+import { financialPicture } from "@/lib/finance/picture";
 import {
   billsStatus,
   budgetStatus,
@@ -35,6 +39,19 @@ const schemas = {
 } as const;
 
 export const toolDeclarations: FunctionDeclaration[] = [
+  {
+    name: "get_financial_picture",
+    description:
+      "Keadaan keuangan user sekarang dalam satu panggilan: uang yang masih bebas dipakai setelah tagihan, tabungan, dan setoran target (free_to_spend), jatah belanja per hari (free_per_day; belanja harian yang biasa didahulukan dari setoran target, lalu dibatasi sisa budget), " +
+      "pemasukan dan pengeluaran biasanya, rata-rata dan budget tiap kategori, tagihan, tabungan, target keuangan (goals) dengan setoran per bulannya, dan Skor Cash Flow (0-100; bagiannya: flow = pengeluaran dibanding pemasukan, " +
+      "trend = arah belanja, bills = beban tagihan, reserve = tabungan cadangan). null berarti datanya belum cukup.",
+    parametersJsonSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "get_saved_advice",
+    description: "Tulisan yang sudah dibuat Finara untuk user: Cek Finansial mingguan terakhir (weekly_check) dan hasil konsultasi terakhir (consultations) beserta langkah-langkahnya.",
+    parametersJsonSchema: { type: "object", properties: {} },
+  },
   {
     name: "get_month_summary",
     description: "Total pemasukan, pengeluaran, dan selisih (net) pada satu bulan.",
@@ -100,7 +117,7 @@ export const toolDeclarations: FunctionDeclaration[] = [
   {
     name: "get_savings",
     description:
-      "Tabungan user: saldo total, setoran bersih bulan tertentu, dan 5 catatan terakhir. " +
+      "Tabungan user: saldo total, setoran bersih bulan tertentu, dan 5 catatan terakhir (spent_on_goal = dana target yang sudah dipakai untuk targetnya). " +
       "Ini angka tabungan yang disetor user sendiri di aplikasi. Jangan samakan dengan selisih pemasukan dan pengeluaran.",
     parametersJsonSchema: {
       type: "object",
@@ -127,6 +144,21 @@ export const toolDeclarations: FunctionDeclaration[] = [
   },
 ];
 
+/** Cukup versi Indonesianya, karena AI menjawab dalam bahasa pengguna. */
+async function savedAdvice(db: Db, userId: string) {
+  const [[check], consultations] = await Promise.all([savedCheckups(db, userId), savedConsultations(db, userId)]);
+  return {
+    weekly_check: check ? { made_on: wibDate(check.createdAt), ...check.content.text.id, numbers: check.content.facts } : null,
+    consultations: consultations.slice(0, 3).map(({ topic, content, createdAt }) => ({
+      topic: topicOf(topic).title,
+      made_on: wibDate(createdAt),
+      user_note: content.note,
+      ...content.text.id,
+      steps: content.steps.map((s) => s.text.id),
+    })),
+  };
+}
+
 /**
  * Eksekutor tool. userId diikat dari sesi login, BUKAN dari argumen model,
  * sehingga model tidak bisa membaca data user lain.
@@ -135,6 +167,10 @@ export function buildToolRunner(db: Db, userId: string) {
   return async function run(name: string, rawArgs: unknown): Promise<unknown> {
     try {
       switch (name) {
+        case "get_financial_picture":
+          return await financialPicture(db, userId);
+        case "get_saved_advice":
+          return await savedAdvice(db, userId);
         case "get_month_summary": {
           const a = schemas.get_month_summary.parse(rawArgs);
           return await monthTotals(db, userId, a.month);

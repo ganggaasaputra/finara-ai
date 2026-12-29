@@ -6,6 +6,7 @@ const MAX_STEPS = 5;
 const FALLBACK_MODELS = ["gemini-3.1-flash-lite", "gemini-3.5-flash"];
 const ROUNDS = 2;
 const ROUND_PAUSE_MS = 1500;
+/** Batas satu percobaan. Permintaan yang membaca banyak halaman boleh meminta lebih lama. */
 const ATTEMPT_TIMEOUT_MS = 20_000;
 /** Lewat batas ini tidak ada percobaan baru, supaya pengguna tidak menunggu terlalu lama. */
 const GIVE_UP_AFTER_MS = 30_000;
@@ -58,19 +59,22 @@ async function withFallback<R>(run: (ai: GoogleGenAI, model: string) => Promise<
   throw new AiBusyError("Semua model Gemini sedang tidak tersedia", { cause: last });
 }
 
+type Media = { mimeType: string; base64: string };
+
 type JsonRequest = {
   system: string;
   text: string;
-  /** Foto struk. */
-  image?: { mimeType: string; base64: string };
+  /** Foto struk, mutasi rekening, atau rekaman suara. */
+  media?: Media | Media[];
+  timeoutMs?: number;
   /** Bentuk JSON yang diminta. Pemanggil tetap harus memvalidasi hasilnya dengan Zod. */
   schema: Record<string, unknown>;
 };
 
-/** Ekstrak JSON terstruktur dari teks atau gambar. Mengembalikan null bila jawabannya bukan JSON. */
+/** Ekstrak JSON terstruktur dari teks, gambar, atau suara. Mengembalikan null bila jawabannya bukan JSON. */
 export async function geminiJson(req: JsonRequest): Promise<unknown | null> {
   const parts: NonNullable<Content["parts"]> = [];
-  if (req.image) parts.push({ inlineData: { mimeType: req.image.mimeType, data: req.image.base64 } });
+  for (const m of [req.media ?? []].flat()) parts.push({ inlineData: { mimeType: m.mimeType, data: m.base64 } });
   parts.push({ text: req.text });
 
   const res = await withFallback((ai, model) =>
@@ -81,6 +85,7 @@ export async function geminiJson(req: JsonRequest): Promise<unknown | null> {
         systemInstruction: req.system,
         responseMimeType: "application/json",
         responseJsonSchema: req.schema,
+        ...(req.timeoutMs ? { httpOptions: { timeout: req.timeoutMs } } : {}),
       },
     }),
   );

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/page-header";
 import { requireUser } from "@/lib/auth";
-import { FAQ, FAQ_TOPICS } from "@/lib/faq";
+import { FAQ_TOPICS, faqFor } from "@/lib/faq";
 import { FaqList } from "./faq-list";
 import { getT } from "@/lib/i18n/server";
 
@@ -18,7 +18,7 @@ export default async function FaqPage() {
       <PageHeader title="FAQ" />
 
       <FaqList
-        items={FAQ.map((f) => ({ topic: t(f.topic), q: t(f.q), a: t(f.a) }))}
+        items={faqFor(false).map((f) => ({ topic: t(f.topic), q: t(f.q), a: t(f.a) }))}
         topics={FAQ_TOPICS.map((topic) => t(topic))}
       >
         <h2 className="font-display text-2xl font-semibold">{t("Ada yang bisa dibantu?")}</h2>

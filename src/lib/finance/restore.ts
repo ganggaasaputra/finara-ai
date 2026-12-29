@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Db } from "@/lib/db";
 import { CATEGORY_EMOJIS } from "./category-style";
+import { GOAL_NAME_MAX, MAX_GOAL_AMOUNT } from "./goal-plan";
 import { brandOf, METHODS, SOURCE_KINDS } from "./sources";
 
 // Memulihkan data dari file backup (lihat buildBackupJson di export.ts).
@@ -51,7 +52,24 @@ const backupSchema = z.object({
     )
     .max(100_000),
   budgets: z.array(z.object({ categoryId: uuid, month, limit: z.number().int().min(0).max(1_000_000_000) })).max(20_000), // 0 = budget yang dihapus
-  savings: z.array(z.object({ id: uuid, amount: z.number().int().min(-1_000_000_000).max(1_000_000_000), note: z.string().max(500), createdAt: date })).max(50_000),
+  // Backup lama belum punya target: semua tabungannya menjadi tabungan umum.
+  goals: z
+    .array(
+      z.object({
+        id: uuid,
+        name: text(GOAL_NAME_MAX),
+        emoji: z.string().max(8).nullish(),
+        target: z.number().int().min(1).max(MAX_GOAL_AMOUNT),
+        dueMonth: month.nullish(),
+        createdAt: date,
+        finishedAt: date.nullish(),
+      }),
+    )
+    .max(1_000)
+    .default([]),
+  savings: z
+    .array(z.object({ id: uuid, amount: z.number().int().min(-1_000_000_000).max(1_000_000_000), note: z.string().max(500), goalId: uuid.nullish(), used: z.boolean().default(false), createdAt: date }))
+    .max(50_000),
   bills: z
     .array(
       z.object({
@@ -74,6 +92,7 @@ export type RestoreCounts = {
   categories: number;
   transactions: number;
   budgets: number;
+  goals: number;
   savings: number;
   bills: number;
 };
@@ -88,7 +107,7 @@ export function parseBackup(raw: string): Backup | null {
   }
 }
 
-export const totalCount = (c: RestoreCounts) => c.accounts + c.categories + c.transactions + c.budgets + c.savings + c.bills;
+export const totalCount = (c: RestoreCounts) => c.accounts + c.categories + c.transactions + c.budgets + c.goals + c.savings + c.bills;
 
 function chunk<T>(items: T[], size = 1000): T[][] {
   const out: T[][] = [];
@@ -104,17 +123,18 @@ async function takenIds(ids: string[], find: (part: string[]) => Promise<{ id: s
 }
 
 /** Asal transaksi yang dikenal aplikasi: form manual, AI, Catat bayar yang dulu ada ("payment"), dan tombol Bayar tagihan ("bill"). */
-const SOURCES = ["manual", "ai-text", "ai-receipt", "payment", "bill"];
+const SOURCES = ["manual", "ai-text", "ai-receipt", "ai-statement", "payment", "bill"];
 
 /**
  * Hitung (dryRun) atau jalankan pemulihan. Sumber dana dan kategori dicocokkan dengan yang sudah ada lewat id lalu nama;
- * transaksi, tabungan, dan tagihan lewat id; budget lewat pasangan kategori dan bulan.
+ * transaksi, target, tabungan, dan tagihan lewat id; budget lewat pasangan kategori dan bulan.
  */
 export async function restoreBackup(db: Db, userId: string, backup: Backup, dryRun: boolean): Promise<RestoreCounts> {
-  const [accounts, categories, budgets] = await Promise.all([
+  const [accounts, categories, budgets, goals] = await Promise.all([
     db.account.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, kind: true } }),
     db.category.findMany({ where: { userId }, select: { id: true, name: true } }),
     db.budget.findMany({ where: { userId }, select: { categoryId: true, month: true } }),
+    db.goal.findMany({ where: { userId }, select: { id: true } }),
   ]);
 
   // Sumber dana: id di backup -> id di database ini. Dompet tunai hanya satu, jadi yang di backup menjadi yang sudah ada.
@@ -155,15 +175,17 @@ export async function restoreBackup(db: Db, userId: string, backup: Backup, dryR
     }
   }
 
-  // Transaksi, tabungan, tagihan: dilewati bila id-nya sudah ada.
+  // Transaksi, target, tabungan, tagihan: dilewati bila id-nya sudah ada.
   const uniqueById = <T extends { id: string }>(rows: T[]) => [...new Map(rows.map((r) => [r.id, r])).values()];
   const txRows = uniqueById(backup.transactions);
   const savingRows = uniqueById(backup.savings);
   const billRows = uniqueById(backup.bills);
-  const [txTaken, savingTaken, billTaken] = await Promise.all([
+  const goalRows = uniqueById(backup.goals);
+  const [txTaken, savingTaken, billTaken, goalTaken] = await Promise.all([
     takenIds(txRows.map((r) => r.id), (ids) => db.transaction.findMany({ where: { id: { in: ids } }, select: { id: true } })),
     takenIds(savingRows.map((r) => r.id), (ids) => db.saving.findMany({ where: { id: { in: ids } }, select: { id: true } })),
     takenIds(billRows.map((r) => r.id), (ids) => db.bill.findMany({ where: { id: { in: ids } }, select: { id: true } })),
+    takenIds(goalRows.map((r) => r.id), (ids) => db.goal.findMany({ where: { id: { in: ids } }, select: { id: true } })),
   ]);
 
   const newTransactions = txRows
@@ -180,7 +202,23 @@ export async function restoreBackup(db: Db, userId: string, backup: Backup, dryR
       method: r.method,
       source: SOURCES.includes(r.source) ? r.source : "manual",
     }));
-  const newSavings = savingRows.filter((r) => !savingTaken.has(r.id)).map((r) => ({ id: r.id, userId, amount: r.amount, note: r.note, createdAt: r.createdAt }));
+  const newGoals = goalRows
+    .filter((r) => !goalTaken.has(r.id))
+    .map((r) => ({
+      id: r.id,
+      userId,
+      name: r.name,
+      emoji: CATEGORY_EMOJIS.find((e) => e === r.emoji) ?? null,
+      target: r.target,
+      dueMonth: r.dueMonth ?? null,
+      createdAt: r.createdAt,
+      finishedAt: r.finishedAt ?? null,
+    }));
+  // Hanya target milik pengguna ini yang boleh diisi. Selain itu, setorannya menjadi tabungan umum.
+  const goalIds = new Set([...goals, ...newGoals].map((g) => g.id));
+  const newSavings = savingRows
+    .filter((r) => !savingTaken.has(r.id))
+    .map((r) => ({ id: r.id, userId, amount: r.amount, note: r.note, goalId: r.goalId && goalIds.has(r.goalId) ? r.goalId : null, used: r.used, createdAt: r.createdAt }));
   const newBills = billRows
     .filter((r) => !billTaken.has(r.id))
     .map((r) => ({ id: r.id, userId, name: r.name, amount: r.amount, dueDay: r.dueDay, paidMonth: r.paidMonth, totalMonths: r.totalMonths, paidCount: r.paidCount }));
@@ -196,12 +234,13 @@ export async function restoreBackup(db: Db, userId: string, backup: Backup, dryR
     newBudgets.push({ userId, categoryId, month: b.month, limit: b.limit });
   }
 
-  // Sumber dana dan kategori harus ada dulu sebelum baris yang merujuknya.
+  // Sumber dana, kategori, dan target harus ada dulu sebelum baris yang merujuknya.
   if (!dryRun) {
     if (newAccounts.length) await db.account.createMany({ data: newAccounts });
     if (newCategories.length) await db.category.createMany({ data: newCategories, skipDuplicates: true });
     await db.$transaction([
       ...chunk(newTransactions).map((data) => db.transaction.createMany({ data, skipDuplicates: true })),
+      ...chunk(newGoals).map((data) => db.goal.createMany({ data, skipDuplicates: true })),
       ...chunk(newSavings).map((data) => db.saving.createMany({ data, skipDuplicates: true })),
       ...chunk(newBills).map((data) => db.bill.createMany({ data, skipDuplicates: true })),
       ...chunk(newBudgets).map((data) => db.budget.createMany({ data, skipDuplicates: true })),
@@ -213,6 +252,7 @@ export async function restoreBackup(db: Db, userId: string, backup: Backup, dryR
     categories: newCategories.length,
     transactions: newTransactions.length,
     budgets: newBudgets.length,
+    goals: newGoals.length,
     savings: newSavings.length,
     bills: newBills.length,
   };

@@ -61,7 +61,7 @@ model Transaction {
   occurredAt DateTime
   // Cara bayar: cash | qris | transfer | card | other. Kosong bila tidak diketahui.
   method     String?
-  // Asal catatan: manual | ai-text | ai-receipt | payment | bill
+  // Asal catatan: manual | ai-text | ai-receipt | ai-statement | payment | bill
   source     String    @default("manual")
   createdAt  DateTime  @default(now())
 
@@ -119,9 +119,48 @@ model Saving {
   userId    String
   amount    Int
   note      String   @default("")
+  // Target yang diisi atau diambil uangnya. Kosong = tabungan umum.
+  goalId    String?
+  // Penarikan saat target selesai: uangnya dipakai untuk targetnya, jadi tidak kembali menjadi uang belanja.
+  used      Boolean  @default(false)
   createdAt DateTime @default(now())
 
+  // Target yang dihapus mengembalikan uangnya ke tabungan umum.
+  goal Goal? @relation(fields: [goalId], references: [id], onDelete: SetNull)
+
   @@index([userId, createdAt])
+  @@index([goalId])
+}
+
+// Target keuangan, mis. dana darurat atau laptop. Yang sudah terkumpul = jumlah Saving dengan goalId ini.
+model Goal {
+  id         String    @id @default(uuid())
+  userId     String
+  name       String
+  emoji      String?
+  target     Int
+  // Bulan yang diincar (YYYY-MM). Kosong bila tanpa tenggat.
+  dueMonth   String?
+  createdAt  DateTime  @default(now())
+  // Terisi setelah tercapai dan dananya dipakai.
+  finishedAt DateTime?
+  savings    Saving[]
+
+  @@index([userId])
+}
+
+// Hasil analisis AI yang disimpan supaya tidak dihitung ulang. Isinya dua bahasa, jadi ikut berganti saat bahasanya diganti.
+model AiReport {
+  id        String   @id @default(uuid())
+  userId    String
+  // weekly = cek finansial mingguan | consult = konsultasi
+  kind      String
+  // weekly: tanggal hari Seninnya (YYYY-MM-DD). consult: topiknya.
+  key       String
+  content   Json
+  createdAt DateTime @default(now())
+
+  @@unique([userId, kind, key])
 }
 
 // Tagihan rutin bulanan. paidMonth (YYYY-MM) = bulan terakhir yang sudah dibayar.

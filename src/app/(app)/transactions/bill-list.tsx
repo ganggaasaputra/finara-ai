@@ -7,8 +7,9 @@ import type { BillItem } from "@/lib/finance/installments";
 import type { Source } from "@/lib/finance/sources";
 import type { T } from "@/lib/i18n/translate";
 import { deleteBill, payBill } from "./bill-saving-actions";
+import { EditBill } from "./edit-bill";
 
-/** Tagihan dan cicilan yang bisa dibayar dan dihapus, di atas riwayat pembayarannya. */
+/** Tagihan dan cicilan yang bisa dibayar, diubah, dan dihapus, di atas riwayat pembayarannya. */
 export function BillList({ bills, sources, t, tag }: { bills: BillItem[]; sources: Source[]; t: T; tag: string }) {
   return (
     <BillsCard
@@ -16,6 +17,7 @@ export function BillList({ bills, sources, t, tag }: { bills: BillItem[]; source
       bills={bills}
       t={t}
       tag={tag}
+      edit={(b) => <EditBill bill={b} />}
       pay={(b) => <PayBillButton bill={{ id: b.id, name: b.name, amount: b.amount }} sources={sources} action={payBill} />}
       remove={(b) => (
         <ConfirmDelete

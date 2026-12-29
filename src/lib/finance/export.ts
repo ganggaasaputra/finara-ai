@@ -12,8 +12,11 @@ type ExportRow = {
   date: string;
   type: "EXPENSE" | "INCOME";
   category: string;
+  emoji: string | null;
   amount: number;
   note: string;
+  /** Pembayaran tagihan. */
+  bill: boolean;
   /** Ketiganya kosong bila catatannya tidak menyebut sumber dana. */
   source: string;
   method: string;
@@ -27,7 +30,7 @@ export async function loadExportRows(db: Db, userId: string, t: T, month?: strin
   const rows = await db.transaction.findMany({
     where: { userId, ...(range ? { occurredAt: { gte: range.start, lt: range.end } } : {}) },
     orderBy: [{ occurredAt: "desc" }, { createdAt: "desc" }],
-    include: { category: { select: { name: true } }, account: { select: { name: true, kind: true } } },
+    include: { category: { select: { name: true, emoji: true } }, account: { select: { name: true, kind: true } } },
   });
   return rows.map((r) => {
     const method = asMethod(r.method);
@@ -36,8 +39,10 @@ export async function loadExportRows(db: Db, userId: string, t: T, month?: strin
       date: wibDate(r.occurredAt),
       type: r.type,
       category: r.category?.name ?? tr("Tanpa kategori"),
+      emoji: r.category?.emoji ?? null,
       amount: r.amount,
       note: r.note,
+      bill: r.source === "bill",
       source: r.account.kind !== "cash" ? r.account.name : method === "cash" ? t(METHOD_LABEL.cash) : "",
       method: method ? t(METHOD_LABEL[method]) : "",
       fund: fundLabel(r.account, r.method, t) ?? "",
@@ -71,11 +76,11 @@ export function buildTransactionsCsv(rows: ExportRow[], t: T, sep: ";" | ","): s
 }
 
 /**
- * Isi file backup (JSON). Hanya data keuangan: sumber dana, kategori, transaksi, budget, tabungan, dan tagihan.
- * Data diri, PIN, angka kartu, dan riwayat chat sengaja tidak ikut.
+ * Isi file backup (JSON). Hanya data keuangan: sumber dana, kategori, transaksi, budget, target, tabungan, dan tagihan.
+ * Data diri, PIN, angka kartu, riwayat chat, dan hasil analisis AI sengaja tidak ikut.
  */
 export async function buildBackupJson(db: Db, userId: string): Promise<string> {
-  const [accounts, categories, transactions, budgets, savings, bills] = await Promise.all([
+  const [accounts, categories, transactions, budgets, goals, savings, bills] = await Promise.all([
     db.account.findMany({ where: { userId }, select: { id: true, name: true, kind: true, brand: true, createdAt: true, archivedAt: true } }),
     db.category.findMany({ where: { userId }, select: { id: true, name: true, kind: true, emoji: true } }),
     db.transaction.findMany({
@@ -84,7 +89,8 @@ export async function buildBackupJson(db: Db, userId: string): Promise<string> {
       select: { id: true, accountId: true, categoryId: true, type: true, amount: true, note: true, occurredAt: true, method: true, source: true },
     }),
     db.budget.findMany({ where: { userId }, select: { id: true, categoryId: true, month: true, limit: true } }),
-    db.saving.findMany({ where: { userId }, select: { id: true, amount: true, note: true, createdAt: true } }),
+    db.goal.findMany({ where: { userId }, select: { id: true, name: true, emoji: true, target: true, dueMonth: true, createdAt: true, finishedAt: true } }),
+    db.saving.findMany({ where: { userId }, select: { id: true, amount: true, note: true, goalId: true, used: true, createdAt: true } }),
     db.bill.findMany({
       where: { userId },
       select: { id: true, name: true, amount: true, dueDay: true, paidMonth: true, totalMonths: true, paidCount: true },
@@ -98,6 +104,7 @@ export async function buildBackupJson(db: Db, userId: string): Promise<string> {
     categories,
     transactions,
     budgets,
+    goals,
     savings,
     bills,
   });

@@ -1,13 +1,14 @@
 import type { ReactNode } from "react";
 import { BillsCard } from "@/components/bills-card";
+import { ReportIcon } from "@/components/feature-icons";
 import Link from "@/components/link";
 import { LinkSelect } from "@/components/link-select";
 import { MobileHeader } from "@/components/page-header";
 import { FundTag } from "@/components/source";
 import { TxLines } from "@/components/tx-lines";
-import { CategoryIcon, CategoryLabel, ChevronIcon } from "@/components/ui";
+import { CategoryIcon, CategoryLabel, ChevronIcon, Meter } from "@/components/ui";
 import { formatRupiah, shiftMonth } from "@/lib/dates";
-import { monthLabel } from "@/lib/finance/pace";
+import { monthLabel, percentText } from "@/lib/finance/pace";
 import type { statisticsData } from "@/lib/finance/statistics";
 import { shortDateTime } from "@/lib/finance/summary";
 import { CountUp } from "./count-up";
@@ -40,11 +41,14 @@ export async function SpendingView({ data }: { data: Awaited<ReturnType<typeof s
 
   // Susunan layar lebar. Daftar tagihan butuh ruang, jadi ia mengambil kolom lebar; panel lain di kolom sempit.
   // Tanpa panel (Pemasukan dan Tabungan), daftar catatan yang mengisi kolom kanan.
-  const hasPanels = !!data.bills || data.categories.length > 0;
+  const goals = data.goals ?? [];
+  const hasPanels = !!data.bills || data.categories.length > 0 || goals.length > 0;
   const place = data.bills
-    ? { chart: "md:col-start-2 md:row-start-3", panels: "md:col-start-1", list: "md:col-start-2 md:row-start-4" }
+    ? { chart: "md:col-start-2 md:row-start-3", panels: "md:col-start-1 md:row-span-2 md:row-start-3", list: "md:col-start-2 md:row-start-4" }
+    : goals.length > 0
+      ? { chart: "md:col-start-1 md:row-start-3", panels: "md:col-start-1 md:row-start-4", list: "md:col-start-2 md:row-span-2 md:row-start-3" }
     : hasPanels
-      ? { chart: "md:col-start-1 md:row-start-3", panels: "md:col-start-2", list: "md:col-start-1 md:row-start-4" }
+      ? { chart: "md:col-start-1 md:row-start-3", panels: "md:col-start-2 md:row-span-2 md:row-start-3", list: "md:col-start-1 md:row-start-4" }
       : { chart: "md:col-start-1 md:row-start-3", panels: "", list: "md:col-start-2 md:row-span-2 md:row-start-3" };
 
   return (
@@ -61,7 +65,13 @@ export async function SpendingView({ data }: { data: Awaited<ReturnType<typeof s
       >
         <div className="rise flex flex-wrap items-center justify-between gap-2 md:col-span-2" style={delay(0)}>
           <h2 className="font-display text-base font-semibold md:text-lg">{title}</h2>
-          <LinkSelect label={t("Bulan")} value={data.month} options={months.map((m) => ({ value: m, label: monthLabel(m, tag), href: `/spending?tab=${data.tab}&bulan=${m}` }))} />
+          <div className="flex items-center gap-2">
+            <Link href={`/report?month=${data.month}`} aria-label={t("Laporan keuangan")} className="btn btn-quiet min-h-10! px-0! text-sm max-md:w-10 md:px-4!">
+              <ReportIcon width={18} height={18} />
+              <span className="max-md:hidden">{t("Laporan")}</span>
+            </Link>
+            <LinkSelect label={t("Bulan")} value={data.month} options={months.map((m) => ({ value: m, label: monthLabel(m, tag), href: `/spending?tab=${data.tab}&bulan=${m}` }))} />
+          </div>
         </div>
 
         <div className="grid gap-3 min-[360px]:grid-cols-2 md:col-span-2 md:gap-5">
@@ -84,13 +94,36 @@ export async function SpendingView({ data }: { data: Awaited<ReturnType<typeof s
         </div>
 
         {hasPanels && (
-          <div className={`flex flex-col gap-4 md:row-span-2 md:row-start-3 md:gap-5 ${place.panels}`}>
+          <div className={`flex flex-col gap-4 md:gap-5 ${place.panels}`}>
             {data.bills && (
               <div className="rise" style={delay(4)}>
                 <BillsCard bills={data.bills} t={t} tag={tag}>
                   <ManageLink href="/transactions?jenis=tagihan#riwayat">{t("Kelola tagihan di Transaksi")}</ManageLink>
                 </BillsCard>
               </div>
+            )}
+
+            {goals.length > 0 && (
+              <section aria-labelledby="target" className="card rise p-4" style={delay(4)}>
+                <h2 id="target" className="font-display text-base font-semibold">
+                  {t("Target")}
+                </h2>
+                <ul className="mt-3 flex flex-col gap-4">
+                  {goals.map((g, i) => (
+                    <li key={g.id}>
+                      <div className="flex items-baseline justify-between gap-3 text-sm">
+                        <span className="min-w-0 truncate font-medium">{g.name}</span>
+                        <span className="shrink-0 tabular-nums text-muted">{g.percent}%</span>
+                      </div>
+                      <div className="mt-1.5">
+                        <Meter percent={g.percent} label={t("{pct} persen", { pct: g.percent })} tone={g.percent >= 100 ? "bg-gain" : "bg-accent"} delay={400 + i * 80} />
+                      </div>
+                      <p className="mt-1 text-[0.6875rem] text-muted">{t("{saved} dari {target}", { saved: formatRupiah(g.saved), target: formatRupiah(g.target) })}</p>
+                    </li>
+                  ))}
+                </ul>
+                <ManageLink href="/goals">{t("Buka Target")}</ManageLink>
+              </section>
             )}
 
             {data.categories.length > 0 && (
@@ -101,7 +134,8 @@ export async function SpendingView({ data }: { data: Awaited<ReturnType<typeof s
                 <ul className="mt-3 flex flex-col gap-4">
                   {data.categories.map((c, i) => {
                     const over = c.limit !== undefined && c.spent > c.limit;
-                    const pct = Math.min(100, Math.round((c.spent / (c.limit ?? Math.max(data.total, 1))) * 100));
+                    const whole = c.limit ?? Math.max(data.total, 1);
+                    const pct = percentText(c.spent, whole);
                     return (
                       <li key={c.name}>
                         <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
@@ -113,11 +147,8 @@ export async function SpendingView({ data }: { data: Awaited<ReturnType<typeof s
                             {c.limit !== undefined && <span className="whitespace-nowrap text-muted"> / {formatRupiah(c.limit)}</span>}
                           </span>
                         </div>
-                        <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-line" role="img" aria-label={t("{pct} persen", { pct })}>
-                          <div
-                            className={`fill-grow h-full rounded-full ${over ? "bg-over" : "bg-accent"}`}
-                            style={{ width: `${pct}%`, animationDelay: `${400 + i * 80}ms` }}
-                          />
+                        <div className="mt-1.5">
+                          <Meter percent={(c.spent / whole) * 100} label={t("{pct} persen", { pct })} tone={over ? "bg-over" : "bg-accent"} delay={400 + i * 80} />
                         </div>
                         <p className="mt-1 text-right text-[0.6875rem] text-muted">{c.limit !== undefined ? t("{pct}% dari budget", { pct }) : t("{pct}% dari total", { pct })}</p>
                       </li>

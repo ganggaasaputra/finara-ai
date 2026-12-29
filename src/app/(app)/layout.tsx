@@ -18,6 +18,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <>
+      <div aria-hidden="true" className="app-canvas" />
       {/* Di HP, navigasi ada di bawah dan akun di halaman /account. */}
       <header className="sticky top-3 z-10 mt-3 hidden w-full px-4 md:block">
         {/* Tiga kolom: logo kiri, menu tepat di tengah, akun kanan. Tema, bahasa, kartu, dan Keluar ada di halaman akun.
@@ -56,7 +57,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </Link>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-28 pt-6 md:pb-12 md:pt-7">{children}</main>
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-34 pt-6 md:pb-12 md:pt-7">{children}</main>
       <BottomNav />
     </>
   );

@@ -19,8 +19,8 @@ const CORNERS = [
 ];
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export const ScanIcon = () => (
-  <svg viewBox="0 0 320 320" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="20" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+export const ScanIcon = ({ size = 28 }: { size?: number }) => (
+  <svg viewBox="0 0 320 320" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="20" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M62 108V79Q62 57 84 57H116M204 57H236Q258 57 258 79V108M258 212V238Q258 260 236 260H204M116 260H84Q62 260 62 238V212" />
     <path d="M100 130V122Q100 101 122 101H198Q220 101 220 122V130" />
     <path d="M80 156H240M100 156L104 196Q106 216 128 216H192Q214 216 216 196L220 156" />
@@ -255,9 +255,9 @@ export function ReceiptScanner({
                   <button type="button" className="btn glass-clear text-white" onClick={result.ok ? restart : hide}>
                     {result.ok ? t("Scan struk lain") : t("Tutup")}
                   </button>
-                  {result.ok && (
-                    <Link href="/transactions#riwayat" onClick={hide} className="py-2 text-sm font-medium text-white/80 underline underline-offset-4">
-                      {t("Lihat di riwayat")}
+                  {result.id && (
+                    <Link href={`/transactions?ubah=${result.id}#riwayat`} onClick={hide} className="py-2 text-sm font-medium text-white/80 underline underline-offset-4">
+                      {t("Ada yang salah? Ubah")}
                     </Link>
                   )}
                 </div>

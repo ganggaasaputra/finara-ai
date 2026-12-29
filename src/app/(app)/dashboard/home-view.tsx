@@ -4,14 +4,18 @@ import { FinaraBot } from "@/components/finara-bot";
 import { PayBillButton } from "@/components/pay-bill-button";
 import { BellIcon, CameraIcon, CardIcon, CategoryLabel, ChevronIcon, FitLine, PlusIcon, TX_KINDS, WarnIcon } from "@/components/ui";
 import { formatRupiah } from "@/lib/dates";
+import type { checkupStatus } from "@/lib/finance/checkup";
 import type { HomeData } from "@/lib/finance/home";
-import { monthInsight } from "@/lib/finance/insight";
+import { budgetLeft, dailyAllowance, monthInsight } from "@/lib/finance/insight";
 import { monthLabel } from "@/lib/finance/pace";
 import { dueLabel } from "@/lib/finance/reminders";
+import type { CashFlowScore } from "@/lib/finance/score";
+import { payBill } from "../transactions/bill-saving-actions";
 import { scanReceipt } from "../transactions/receipt-actions";
 import { ReceiptScanner } from "../transactions/receipt-scanner";
-import { BudgetForm } from "./budget-form";
+import { FeatureMenu } from "./feature-menu";
 import { InsightCard } from "./insight-card";
+import { BudgetCard, CheckupCard, ScoreAndGoal } from "./status-cards";
 import { WeekCard } from "./week-card";
 import { INTL_TAG } from "@/lib/i18n/config";
 import { getI18n } from "@/lib/i18n/server";
@@ -21,24 +25,15 @@ const MAX_ALERTS = 3;
 // Permukaan kaca di atas biru, dipakai bersama oleh tombol kartu dan bar tanya. Tulisan putih di atasnya tetap 4,6:1.
 const GLASS = "glass-clear touch-light rounded-full";
 
-export async function HomeView({
-  data,
-  setBudget,
-  deleteBudget,
-  payBill,
-}: {
-  data: HomeData;
-  setBudget: (formData: FormData) => Promise<{ error?: string }>;
-  deleteBudget: (formData: FormData) => Promise<{ error?: string }>;
-  payBill: (formData: FormData) => void | Promise<void>;
-}) {
+type Props = { data: HomeData; score: CashFlowScore; checkup: Awaited<ReturnType<typeof checkupStatus>> };
+
+export async function HomeView({ data, score, checkup }: Props) {
   const { t, locale } = await getI18n();
   const tag = INTL_TAG[locale];
-  const { income, expense, savings, daysLeft } = data.facts;
+  const { income, expense, savings } = data.facts;
   const net = income - expense;
-  const hasBudget = data.budgetLimit > 0;
-  const remaining = data.budgetLimit - data.budgetSpent;
-  const perDay = remaining > 0 ? Math.floor(remaining / daysLeft) : 0;
+  const perDay = dailyAllowance(data.facts);
+  const overBudget = Math.max(0, -(budgetLeft(data.facts) ?? 0));
   const minus = (n: number) => (n ? `-${formatRupiah(n)}` : formatRupiah(0));
 
   const rows = [
@@ -49,9 +44,9 @@ export async function HomeView({
   ] as const;
 
   return (
-    // HP: satu kolom. Layar lebar (md ke atas): saldo dan pengeluaran hari ini selebar halaman, lalu dua kolom di bawahnya.
+    // HP: satu kolom. Layar lebar (md ke atas): saldo, pengeluaran hari ini, dan menu fitur selebar halaman, lalu dua kolom.
     // Baris terakhir 1fr menyerap sisa tinggi, jadi kartu di kolom kanan tetap rapat.
-    <div className="mx-auto flex w-full max-w-md flex-col md:grid md:max-w-none md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:grid-rows-[auto_auto_auto_1fr] md:gap-5">
+    <div className="mx-auto flex w-full max-w-md flex-col md:grid md:max-w-none md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:grid-rows-[auto_auto_auto_auto_1fr] md:gap-5">
       <section
         aria-label={t("Saldo bulan ini")}
         className="-mx-4 -mt-6 rounded-b-[32px] bg-hero px-5 pb-16 pt-5 text-hero-ink md:glass-rim md:col-span-2 md:mx-0 md:mt-0 md:flex md:flex-row-reverse md:items-center md:justify-between md:gap-8 md:rounded-[32px] md:p-8"
@@ -87,9 +82,13 @@ export async function HomeView({
             <FitLine text={formatRupiah(net)} />
           </p>
           <p className="text-xs text-hero-sub">{t("Sisa bulan ini")}</p>
-          {hasBudget && (
+          {perDay !== null && (
             <p className="glass-clear mt-2 rounded-full px-3 py-1 text-xs">
-              {remaining >= 0 ? t("Jatah {amount} per hari", { amount: formatRupiah(perDay) }) : t("Lewat budget {amount}", { amount: formatRupiah(-remaining) })}
+              {overBudget > 0
+                ? t("Lewat budget {amount}", { amount: formatRupiah(overBudget) })
+                : perDay > 0
+                  ? t("Jatah {amount} per hari", { amount: formatRupiah(perDay) })
+                  : t("Jatah harian sudah habis")}
             </p>
           )}
           {/* Di HP, Transaksi dan scan sudah ada di menu bawah. */}
@@ -109,10 +108,11 @@ export async function HomeView({
       </section>
 
       <WeekCard days={data.days} t={t} tag={tag} />
+      <FeatureMenu t={t} className="mt-4 md:col-span-2 md:mt-0" />
 
-      <div className="md:col-start-2 md:row-start-3 md:flex md:flex-col md:gap-5 md:*:mt-0">
+      <div className="flex flex-col gap-4 max-md:mt-4 md:col-start-2 md:row-start-4 md:gap-5">
         {data.reminders.length > 0 && (
-          <section aria-labelledby="pengingat" className="rise card mt-4 p-4">
+          <section aria-labelledby="pengingat" className="rise card p-4">
             <div className="flex items-center gap-3">
               <BellIcon width={24} height={24} className="bell-ring shrink-0 text-warning" />
               <h2 id="pengingat" className="flex-1 font-display text-base font-semibold">
@@ -152,12 +152,15 @@ export async function HomeView({
         )}
 
         {data.budgetAlerts.length > 0 && (
-          <section aria-labelledby="peringatan-budget" className="rise card mt-4 p-4">
+          <section aria-labelledby="peringatan-budget" className="rise card p-4">
             <div className="flex items-center gap-3">
               <WarnIcon width={24} height={24} className="shrink-0 text-over" />
               <h2 id="peringatan-budget" className="flex-1 font-display text-base font-semibold">
                 {t("Peringatan budget")}
               </h2>
+              <Link href="/budget" className="-m-2 rounded-full p-2 shrink-0 text-xs font-medium text-accent transition active:opacity-60">
+                {t("Atur budget")}
+              </Link>
             </div>
             <ul className="mt-3 flex flex-col gap-4">
               {data.budgetAlerts.slice(0, MAX_ALERTS).map((a, i) => {
@@ -189,13 +192,15 @@ export async function HomeView({
         )}
 
         <InsightCard insight={monthInsight(data.facts, t)} t={t} />
+        <CheckupCard status={checkup} t={t} locale={locale} />
       </div>
 
-      <section aria-labelledby="ringkasan" className="md:col-start-1 md:row-span-2 md:row-start-3">
-        <h2 id="ringkasan" className="mt-6 flex items-center font-display text-lg font-semibold md:mt-0 md:h-9">
+      <section aria-labelledby="ringkasan" className="mt-6 md:col-start-1 md:row-span-2 md:row-start-4 md:mt-0">
+        <h2 id="ringkasan" className="sr-only">
           {t("Ringkasan")}
         </h2>
-        <ul className="card mt-2 divide-y divide-line px-4">
+        <ScoreAndGoal score={score} goals={data.goals} t={t} tag={tag} />
+        <ul className="card mt-4 divide-y divide-line px-4 md:mt-5">
           {rows.map((row) => {
             const { Icon, tone } = TX_KINDS[row.tab];
             return (
@@ -215,15 +220,8 @@ export async function HomeView({
         </ul>
       </section>
 
-      <div className="md:col-start-2 md:row-start-4">
-        <BudgetForm
-          categories={data.categories}
-          budgets={data.budgets}
-          limit={data.budgetLimit}
-          spent={data.budgetSpent}
-          save={setBudget}
-          remove={deleteBudget}
-        />
+      <div className="max-md:mt-4 md:col-start-2 md:row-start-5">
+        <BudgetCard limit={data.budgetLimit} spent={data.budgetSpent} t={t} />
       </div>
     </div>
   );

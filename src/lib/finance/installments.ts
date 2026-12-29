@@ -61,12 +61,13 @@ type BillState = {
 };
 
 /** Satu tagihan siap tampil: isinya ditambah keadaannya bulan ini. */
-export type BillItem = { id: string; name: string; amount: number } & BillState;
+export type BillItem = { id: string; name: string; amount: number; /** Tanggal yang dipilih pengguna, 1-31. */ dueDay: number } & BillState;
 
 export const billItem = (bill: InstallmentInput & { id: string; name: string }, month: string, today: number): BillItem => ({
   id: bill.id,
   name: bill.name,
   amount: bill.amount,
+  dueDay: bill.dueDay,
   ...billState(bill, month, today),
 });
 

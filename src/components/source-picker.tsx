@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useTransition, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useRef, useState, useTransition, type KeyboardEvent, type ReactNode } from "react";
 import { addSource } from "@/app/(app)/sources/actions";
-import { closeOnBackdrop } from "@/components/dialog";
 import { Collapse, digits, Field, fieldLabel, Spinner } from "@/components/form";
+import { Modal, SheetActions, useSheet } from "@/components/modal";
 import { SourceAvatar } from "@/components/source";
-import { Alert, PlusIcon } from "@/components/ui";
+import { PlusIcon } from "@/components/ui";
 import { attempt } from "@/lib/attempt";
 import {
   brandOf,
@@ -24,9 +24,6 @@ import {
 import { useT } from "@/lib/i18n/provider";
 
 type TxType = "EXPENSE" | "INCOME";
-
-const dialogBox =
-  "confirm-dialog m-auto max-h-[92dvh] w-[min(94vw,27rem)] overflow-y-auto overscroll-contain rounded-[28px] glass-sheet p-5 sm:p-6";
 
 /** Pilihan berjajar, satu yang aktif. */
 function Segments<V extends string>({ label, options, value, onChange }: { label: string; options: { value: V; label: string }[]; value: V; onChange: (value: V) => void }) {
@@ -61,10 +58,6 @@ export function AddSourceDialog({ onClose, onAdded }: { onClose: () => void; onA
   const [last4, setLast4] = useState("");
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
-
-  useEffect(() => {
-    if (!ref.current?.open) ref.current?.showModal();
-  }, []);
 
   // Nama ikut merek yang dipilih, selama belum diubah sendiri.
   const untouched = name === (brandOf(brand)?.label ?? "");
@@ -101,16 +94,13 @@ export function AddSourceDialog({ onClose, onAdded }: { onClose: () => void; onA
   }
 
   return (
-    // Dilepas setelah gerakan menutupnya selesai.
-    <dialog ref={ref} onClose={() => setTimeout(onClose, 250)} onClick={closeOnBackdrop} aria-labelledby={`${id}-title`} className={dialogBox}>
-      <div className="flex flex-col gap-4">
-        <div>
-          <h2 id={`${id}-title`} className="font-display text-lg font-semibold">
-            {t("Tambah sumber dana")}
-          </h2>
-          <p className="mt-1 text-sm text-muted">{t("Hanya nama untuk catatanmu. Tidak tersambung ke rekening, jadi tidak perlu PIN atau kode verifikasi.")}</p>
-        </div>
-
+    <Modal
+      ref={ref}
+      title={t("Tambah sumber dana")}
+      description={t("Hanya nama untuk catatanmu. Tidak tersambung ke rekening, jadi tidak perlu PIN atau kode verifikasi.")}
+      onClosed={onClose}
+    >
+      <div className="mt-4 flex flex-col gap-4">
         <Segments label={t("Jenis")} options={SOURCE_KINDS.map((k) => ({ value: k, label: t(KIND_LABEL[k]) }))} value={kind} onChange={chooseKind} />
 
         <div role="group" aria-label={t(KIND_LABEL[kind])} className="grid grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))] gap-2">
@@ -161,23 +151,33 @@ export function AddSourceDialog({ onClose, onAdded }: { onClose: () => void; onA
           </div>
         )}
 
-        {error && <Alert tone="error">{error}</Alert>}
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn btn-quiet flex-auto" onClick={() => ref.current?.close()}>
-            {t("Batal")}
-          </button>
-          <button type="button" className="btn btn-primary flex-[3_1_auto]" disabled={!ready || pending} onClick={save}>
-            {pending && <Spinner />}
-            {pending ? t("Menyimpan") : t("Tambah")}
-          </button>
-        </div>
+        <SheetActions error={error}>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn btn-quiet flex-auto" onClick={() => ref.current?.close()}>
+              {t("Batal")}
+            </button>
+            <button type="button" className="btn btn-primary flex-[3_1_auto]" disabled={!ready || pending} onClick={save}>
+              {pending && <Spinner />}
+              {pending ? t("Menyimpan") : t("Tambah")}
+            </button>
+          </div>
+        </SheetActions>
       </div>
-    </dialog>
+    </Modal>
   );
 }
 
+type PickerProps = {
+  sources: Source[];
+  type: TxType;
+  value: Fund;
+  onChange: (fund: Fund) => void;
+  /** Judul lain, untuk mutasi yang semua barisnya dari satu rekening: tanpa pilihan tunai dan cara bayar, dan boleh dikosongkan. */
+  legend?: string;
+};
+
 /** Pilihan sumber dana di form: tunai, sumber yang tersimpan, dan tombol untuk menambah yang baru. */
-export function SourcePicker({ sources, type, value, onChange }: { sources: Source[]; type: TxType; value: Fund; onChange: (fund: Fund) => void }) {
+export function SourcePicker({ sources, type, value, onChange, legend }: PickerProps) {
   const t = useT();
   const id = useId();
   const [added, setAdded] = useState<Source[]>([]);
@@ -185,10 +185,10 @@ export function SourcePicker({ sources, type, value, onChange }: { sources: Sour
   // Yang baru ditambahkan langsung bisa dipilih, tanpa menunggu data halamannya diperbarui.
   const list = [...sources, ...added.filter((a) => !sources.some((s) => s.id === a.id))];
   const selected = list.find((s) => s.id === value.sourceId);
-  const methods = selected ? methodsOf(selected.kind) : [];
+  const methods = selected && !legend ? methodsOf(selected.kind) : [];
   const via = methods.length > 1;
 
-  const choose = (s: Source) => onChange({ sourceId: s.id, method: usualMethod(s.kind, type) });
+  const choose = (s: Source) => onChange(legend && s.id === value.sourceId ? CASH : { sourceId: s.id, method: usualMethod(s.kind, type) });
   const chip = (active: boolean) =>
     `flex min-h-10 max-w-full items-center gap-2 rounded-full border py-1 pl-1.5 pr-3.5 text-sm font-medium transition duration-200 active:scale-95 ${
       active ? "border-accent bg-accent-soft text-accent ring-1 ring-accent" : "border-line bg-surface text-muted hover:border-accent hover:text-accent"
@@ -196,12 +196,14 @@ export function SourcePicker({ sources, type, value, onChange }: { sources: Sour
 
   return (
     <fieldset className="min-w-0">
-      <legend className={fieldLabel}>{type === "INCOME" ? t("Masuk ke") : t("Dibayar dengan")}</legend>
+      <legend className={fieldLabel}>{legend ?? (type === "INCOME" ? t("Masuk ke") : t("Dibayar dengan"))}</legend>
       <div className="mt-2 flex flex-wrap gap-2">
-        <button type="button" aria-pressed={value.sourceId === ""} onClick={() => onChange(CASH)} className={chip(value.sourceId === "")}>
-          <SourceAvatar kind="cash" size={28} />
-          {t(METHOD_LABEL.cash)}
-        </button>
+        {!legend && (
+          <button type="button" aria-pressed={value.sourceId === ""} onClick={() => onChange(CASH)} className={chip(value.sourceId === "")}>
+            <SourceAvatar kind="cash" size={28} />
+            {t(METHOD_LABEL.cash)}
+          </button>
+        )}
         {list.map((s) => (
           <button key={s.id} type="button" aria-pressed={s.id === value.sourceId} onClick={() => choose(s)} className={chip(s.id === value.sourceId)}>
             <SourceAvatar kind={s.kind} brand={s.brand} size={28} />
@@ -273,18 +275,16 @@ export function FundDialog({
   children: ReactNode;
 }) {
   const t = useT();
-  const id = useId();
   const ref = useRef<HTMLDialogElement>(null);
   const [fund, setFund] = useState<Fund>(CASH);
-  // Isinya baru dibuat saat pertama dibuka, karena satu halaman riwayat bisa punya seratus tombol ini.
-  const [opened, setOpened] = useState(false);
+  // Isinya baru dibuat saat dibuka, karena satu halaman riwayat bisa punya seratus tombol ini.
+  const sheet = useSheet<true>();
   // Sumbernya sudah dihapus: tidak ada yang terpilih, dan baru bisa disimpan setelah memilih yang lain.
   const removed = initial?.sourceId && !sources.some((s) => s.id === initial.sourceId) ? initial.sourceId : null;
 
   function show() {
-    setOpened(true);
     setFund(initial ?? CASH);
-    ref.current?.showModal();
+    sheet.open(true);
   }
 
   return (
@@ -292,30 +292,26 @@ export function FundDialog({
       <button type="button" aria-label={label} aria-haspopup="dialog" onClick={show} className={className} style={style}>
         {children}
       </button>
-      <dialog ref={ref} onClick={closeOnBackdrop} aria-labelledby={`${id}-title`} className={dialogBox}>
-        {opened && (
-          <form action={action} onSubmit={() => ref.current?.close()} className="flex flex-col gap-5">
-            <div>
-              <h2 id={`${id}-title`} className="wrap-anywhere font-display text-lg font-semibold">
-                {title}
-              </h2>
-              {description && <p className="mt-1 wrap-anywhere text-sm text-muted">{description}</p>}
-            </div>
+      {sheet.value && (
+        <Modal key={sheet.key} ref={ref} title={title} description={description} onClosed={sheet.closed}>
+          <form action={action} onSubmit={() => ref.current?.close()} className="mt-4 flex flex-col gap-5">
             {Object.entries({ ...fields, ...fund }).map(([name, value]) => (
               <input key={name} type="hidden" name={name} value={value} />
             ))}
             <SourcePicker sources={sources} type={type} value={fund} onChange={setFund} />
-            <div className="flex flex-wrap gap-2">
-              <button type="button" className="btn btn-quiet flex-auto" onClick={() => ref.current?.close()}>
-                {t("Batal")}
-              </button>
-              <button disabled={fund.sourceId === removed} className="btn btn-primary flex-[3_1_auto]">
-                {confirmText}
-              </button>
-            </div>
+            <SheetActions>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className="btn btn-quiet flex-auto" onClick={() => ref.current?.close()}>
+                  {t("Batal")}
+                </button>
+                <button disabled={fund.sourceId === removed} className="btn btn-primary flex-[3_1_auto]">
+                  {confirmText}
+                </button>
+              </div>
+            </SheetActions>
           </form>
-        )}
-      </dialog>
+        </Modal>
+      )}
     </>
   );
 }

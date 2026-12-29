@@ -13,7 +13,8 @@ const input = z.object({ message: z.string().trim().min(1).max(1000) });
 /** Jawaban chat, atau kalimat kesalahan beserta kode HTTP-nya. Dipakai web dan aplikasi HP. */
 type ChatAnswer = { reply: string; error?: undefined } | { error: string; status: number };
 
-export async function answerChat(userId: string, body: unknown, locale: Locale, t: T): Promise<ChatAnswer> {
+/** `phone` = bertanya dari aplikasi HP, yang fiturnya belum selengkap web. */
+export async function answerChat(userId: string, body: unknown, locale: Locale, t: T, phone = false): Promise<ChatAnswer> {
   const parsed = input.safeParse(body);
   if (!parsed.success) return { error: t("Pesan tidak valid (1-1000 karakter)"), status: 400 };
 
@@ -32,6 +33,7 @@ export async function answerChat(userId: string, body: unknown, locale: Locale, 
       runTool: buildToolRunner(db, userId),
       locale,
       t,
+      phone,
     });
 
     const reply = await inLocale(answer, locale);

@@ -4,8 +4,16 @@ import { useRouter } from "next/navigation";
 import { useOptimistic, useTransition } from "react";
 import { ChevronIcon } from "@/components/ui";
 
+type Props = {
+  label: string;
+  value: string;
+  options: { value: string; label: string; href: string }[];
+  /** Pilihannya tidak masuk riwayat browser, jadi tombol kembali langsung keluar dari halaman ini. */
+  replace?: boolean;
+};
+
 /** Tombol pilihan berbentuk pil: diklik, lalu memilih satu dari daftarnya membuka halaman pilihan itu. */
-export function LinkSelect({ label, value, options }: { label: string; value: string; options: { value: string; label: string; href: string }[] }) {
+export function LinkSelect({ label, value, options, replace }: Props) {
   const router = useRouter();
   const [pending, start] = useTransition();
   // Pilihan baru langsung terlihat, tidak menunggu halamannya selesai dimuat.
@@ -16,7 +24,7 @@ export function LinkSelect({ label, value, options }: { label: string; value: st
     if (!option) return;
     start(() => {
       setShown(next);
-      router.push(option.href);
+      router[replace ? "replace" : "push"](option.href);
     });
   }
 

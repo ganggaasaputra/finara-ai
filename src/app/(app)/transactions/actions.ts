@@ -2,9 +2,12 @@
 
 import { requireUser } from "@/lib/auth";
 import { recordSentence, type QuickAddState } from "@/lib/finance/quick-add";
-import { changeTransactionFund, createTransaction, removeTransaction, suggestFromNote, type Suggestion } from "@/lib/finance/record";
+import type { EntryResult } from "@/lib/finance/entry";
+import { changeTransactionFund, createTransaction, removeTransaction, suggestFromNote, updateTransaction, type Suggestion } from "@/lib/finance/record";
 import { refreshFinance } from "@/lib/finance/refresh";
+import type { Fund } from "@/lib/finance/sources";
 import { getT } from "@/lib/i18n/server";
+import type { Draft } from "./transaction-dialog";
 
 /** Catat manual. Kembalian kosong berarti tersimpan. */
 export async function addTransaction(formData: FormData): Promise<{ error?: string }> {
@@ -23,6 +26,15 @@ export async function addTransaction(formData: FormData): Promise<{ error?: stri
     },
     t,
   );
+  if (!result.error) refreshFinance();
+  return result;
+}
+
+/** Perbaiki satu catatan dari riwayat. Kembalian kosong berarti tersimpan. */
+export async function editTransaction(id: string, draft: Draft, fund: Fund | undefined): Promise<EntryResult> {
+  const t = await getT();
+  const user = await requireUser();
+  const result = await updateTransaction(user.id, id, { ...draft, categoryId: draft.categoryId ?? undefined, ...fund }, t);
   if (!result.error) refreshFinance();
   return result;
 }

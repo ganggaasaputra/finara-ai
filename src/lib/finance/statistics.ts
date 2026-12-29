@@ -1,9 +1,11 @@
 import { currentMonth, isMonth, monthRange, shiftMonth, toWib, wibMonth } from "@/lib/dates";
 import type { Db } from "@/lib/db";
 import { tr, type T } from "@/lib/i18n/translate";
+import { goalsStatus } from "./goals";
 import { billItem } from "./installments";
 import { shortMonth } from "./pace";
 import { budgetStatus, monthTotals, spendingByCategory } from "./queries";
+import { shownSavings } from "./savings";
 import { fundLabel } from "./sources";
 import { weekBuckets } from "./summary";
 
@@ -26,7 +28,7 @@ export async function statisticsData(db: Db, userId: string, { tab, month }: Ret
   const savingsTab = tab === "tabungan";
 
   const spending = tab === "keluar" ? spendingByCategory(db, userId, month) : null;
-  const [totals, rows, byCategory, budgets, savingRows, savingBalance, savingWindow, bills] = await Promise.all([
+  const [totals, rows, byCategory, budgets, savingRows, savingBalance, savingWindow, bills, goals] = await Promise.all([
     monthTotals(db, userId, month),
     db.transaction.findMany({
       where: {
@@ -42,11 +44,13 @@ export async function statisticsData(db: Db, userId: string, { tab, month }: Ret
     }),
     spending ?? [],
     spending ? budgetStatus(db, userId, month, spending) : [],
-    db.saving.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, take: savingsTab ? 100 : 0 }),
+    db.saving.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, take: savingsTab ? 100 : 0, include: { goal: { select: { name: true } } } }),
     savingsTab ? db.saving.aggregate({ where: { userId }, _sum: { amount: true } }) : null,
     db.saving.findMany({
       where: {
         userId,
+        // Dana target yang sudah dipakai bukan penarikan.
+        used: false,
         createdAt: { gte: savingsTab ? monthRange(shiftMonth(month, -5)).start : end, lt: end },
       },
       select: { amount: true, createdAt: true },
@@ -54,6 +58,7 @@ export async function statisticsData(db: Db, userId: string, { tab, month }: Ret
     tab === "tagihan" && month === now
       ? db.bill.findMany({ where: { userId }, orderBy: [{ dueDay: "asc" }, { name: "asc" }] })
       : [],
+    savingsTab ? goalsStatus(db, userId) : null,
   ]);
 
   const limitOf = new Map(budgets.map((b) => [b.category, b.limit]));
@@ -88,9 +93,9 @@ export async function statisticsData(db: Db, userId: string, { tab, month }: Ret
       : weekBuckets(rows.map((row) => ({ at: row.occurredAt, amount: row.amount })), month),
     categories: byCategory.map((c) => ({ name: c.category, emoji: emojiOf.get(c.category), spent: c.total, limit: limitOf.get(c.category) })),
     items: savingsTab
-      ? savingRows.map((s) => ({
+      ? shownSavings(savingRows).map((s) => ({
           id: s.id,
-          title: s.note || (s.amount > 0 ? t("Setoran tabungan") : t("Penarikan tabungan")),
+          title: s.note || s.goal?.name || (s.amount > 0 ? t("Setoran tabungan") : t("Penarikan tabungan")),
           category: "Tabungan",
           emoji: null,
           at: s.createdAt,
@@ -108,6 +113,8 @@ export async function statisticsData(db: Db, userId: string, { tab, month }: Ret
           income: row.type === "INCOME",
           fund: { label: fundLabel(row.account, row.method, t), method: row.method, kind: row.account.kind, brand: row.account.brand },
         })),
+    /** Target yang berjalan, hanya di tab Tabungan. */
+    goals: goals?.items.filter((g) => g.state !== "finished"),
     /** Hanya di tab Tagihan bulan berjalan. */
     bills: tab === "tagihan" && month === now ? billItems : undefined,
   };

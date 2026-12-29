@@ -1,27 +1,42 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { BackHistory } from "@/components/back";
 import { FinaraBot } from "@/components/finara-bot";
 import { Spinner } from "@/components/form";
-import { CameraIcon, SendIcon } from "@/components/ui";
+import Link from "@/components/link";
+import { CameraIcon, MicIcon, SendIcon, StopIcon, VolumeIcon } from "@/components/ui";
+import { pagePhrases } from "@/lib/app-pages";
 import { shortDateTime } from "@/lib/finance/summary";
 import { INTL_TAG } from "@/lib/i18n/config";
 import { useLocale, useT } from "@/lib/i18n/provider";
 import { scanReceipt } from "../transactions/receipt-actions";
 import { ReceiptScanner } from "../transactions/receipt-scanner";
 import { NewChatButton } from "./new-chat-button";
+import { useSpeech } from "./use-speech";
 import { useTranslation } from "./use-translation";
+import { VoiceBar } from "./voice-bar";
 
 /** `foreign` = pesan lama yang masih berbahasa lain dan sedang menunggu terjemahannya. */
 type Msg = { id?: string; role: "user" | "assistant"; content: string; at?: string; foreign?: boolean };
 
-/** Teks biasa. **Tebal** ditampilkan tebal, dan tanda bintang markdown lainnya dibuang. */
+/** Teks biasa. **Tebal** ditampilkan tebal, nama halaman ("halaman Budget") menjadi tautan, dan tanda bintang lainnya dibuang. */
 function Text({ children }: { children: string }) {
-  return (
-    <>
-      {children.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part.replaceAll("*", "")))}
-    </>
-  );
+  const t = useT();
+  const pages = pagePhrases(t);
+  // Tidak ada tanda khusus regex di nama halamannya, dan tidak ada nama yang menjadi awalan nama lain.
+  const names = new RegExp(`\\b(${pages.map((p) => p.text).join("|")})\\b`, "gi");
+  const linked = (text: string) =>
+    text.split(names).map((part, i) =>
+      i % 2 ? (
+        <Link key={i} href={pages.find((p) => p.text.toLowerCase() === part.toLowerCase())?.href ?? "/dashboard"} className="font-medium text-accent underline decoration-accent/40 underline-offset-2">
+          {part}
+        </Link>
+      ) : (
+        part.replaceAll("*", "")
+      ),
+    );
+  return <>{children.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? <strong key={i}>{linked(part)}</strong> : linked(part)))}</>;
 }
 
 /** Avatar pengguna: foto profil kalau ada, kalau tidak huruf pertama namanya. */
@@ -63,6 +78,10 @@ export function ChatClient({
   const [messages, setMessages] = useState<Msg[]>(history);
   const [input, setInput] = useState(initialInput);
   const [loading, setLoading] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [voiceError, setVoiceError] = useState("");
+  const speech = useSpeech();
+  const micRef = useRef<HTMLButtonElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const followEnd = useRef(true);
 
@@ -78,9 +97,24 @@ export function ChatClient({
   });
   const waiting = (m: Msg) => (translation.busy && m.foreign ? "opacity-50" : "");
 
-  async function send(text: string) {
+  function record() {
+    setVoiceError("");
+    speech.unlock();
+    setRecording(true);
+  }
+
+  function closeRecorder(error = "") {
+    setRecording(false);
+    setVoiceError(error);
+    requestAnimationFrame(() => micRef.current?.focus());
+  }
+
+  /** `spoken` = pertanyaannya diucapkan, jadi jawabannya juga dibacakan. */
+  async function send(text: string, spoken = false) {
     const message = text.trim();
     if (!message || loading) return;
+    if (!spoken) speech.stop();
+    setVoiceError("");
     setMessages((m) => [...m, { role: "user", content: message, at: new Date().toISOString() }]);
     setInput("");
     setLoading(true);
@@ -94,6 +128,8 @@ export function ChatClient({
       // Sesi berakhir atau terkunci PIN: muat ulang mengarahkan ke halaman masuk atau layar kunci.
       if (res.status === 401) return window.location.reload();
       const data = (await res.json()) as { reply?: string; error?: string };
+      // Setelah pertanyaan tadi, jawabannya menjadi pesan berikutnya.
+      if (spoken && data.reply) speech.speak(messages.length + 1, data.reply);
       reply = data.reply ?? data.error ?? t("Terjadi kesalahan. Coba kirim ulang.");
     } catch {
       reply = t("Tidak bisa terhubung ke server. Periksa koneksi lalu kirim ulang.");
@@ -104,11 +140,20 @@ export function ChatClient({
 
   return (
     <div className="flex flex-1 flex-col md:min-h-0">
+      {/* Kaca yang melayang di atas pesan. Di HP, pesan yang lewat di belakangnya memburam sampai ke tepi layar. */}
+      <header className="sticky top-0 z-10 -mx-4 -mt-6 px-4 pt-2 max-md:before:absolute max-md:before:inset-x-0 max-md:before:top-0 max-md:before:-bottom-3 max-md:before:-z-1 max-md:before:edge-top md:absolute md:inset-x-0 md:m-0 md:p-4">
+        <div className="flex h-14 items-center gap-2 rounded-full glass-bar px-2">
+          {/* Kembali ke halaman asal, misalnya Beranda atau FAQ. */}
+          <BackHistory className="" />
+          <h1 className="min-w-0 flex-1 truncate text-center font-display text-lg font-bold">Finara AI</h1>
+          <div className="w-10 shrink-0">{messages.length > 0 && <NewChatButton disabled={loading} />}</div>
+        </div>
+      </header>
       <div
         role="log"
         aria-live="polite"
         aria-busy={translation.busy}
-        className={`flex flex-1 flex-col gap-3 pb-4 md:min-h-0 md:overflow-y-auto md:[scrollbar-width:thin] md:px-6 md:pt-6 ${messages.length > 0 ? "md:pb-16" : ""}`}
+        className="flex flex-1 flex-col gap-3 pt-5 pb-4 md:min-h-0 md:overflow-y-auto md:px-6 md:pt-24 md:[mask-image:linear-gradient(to_bottom,transparent_1rem,#000_5.5rem)] md:[scrollbar-width:thin]"
       >
         <div className="flex items-end gap-2">
           <FinaraBot />
@@ -144,7 +189,21 @@ export function ChatClient({
                   <Text>{m.content}</Text>
                 </p>
               </div>
-              {m.at && <p className="ml-10 text-[0.625rem] text-muted">{shortDateTime(new Date(m.at), tag)}</p>}
+              {/* Tingginya tetap, supaya posisi gulir tidak bergeser saat tombolnya baru muncul. */}
+              <div className="ml-10 flex min-h-7 items-center gap-1 text-[0.625rem] text-muted">
+                {m.at && <p>{shortDateTime(new Date(m.at), tag)}</p>}
+                {speech.ready && (
+                  <button
+                    type="button"
+                    onClick={() => (speech.speaking === i ? speech.stop() : speech.speak(i, m.content))}
+                    aria-label={speech.speaking === i ? t("Berhenti membacakan") : t("Bacakan jawaban")}
+                    title={speech.speaking === i ? t("Berhenti membacakan") : t("Bacakan jawaban")}
+                    className={`relative grid h-7 w-7 place-items-center rounded-full transition before:absolute before:-inset-2 hover:bg-accent-soft hover:text-accent active:scale-90 ${speech.speaking === i ? "bg-accent-soft text-accent" : ""}`}
+                  >
+                    {speech.speaking === i ? <StopIcon width={16} height={16} /> : <VolumeIcon width={16} height={16} />}
+                  </button>
+                )}
+              </div>
             </div>
           ),
         )}
@@ -175,8 +234,8 @@ export function ChatClient({
             </p>
           </div>
         )}
-        {/* Jarak gulir, supaya pesan terakhir tidak tertutup kolom ketik dan tombol "+". */}
-        <div ref={endRef} className="scroll-mb-48 md:scroll-mb-16" />
+        {/* Jarak gulir, supaya pesan terakhir tidak tertutup kolom ketik. */}
+        <div ref={endRef} className="scroll-mb-32 md:scroll-mb-4" />
       </div>
 
       <form
@@ -186,40 +245,50 @@ export function ChatClient({
         }}
         className="pointer-events-none sticky bottom-0"
       >
-        {/* Tombol "+" (chat baru) tepat di atas tombol kirim; baru muncul setelah ada pesan. */}
-        {messages.length > 0 && (
-          // Tanpa latar: tombol melayang di atas pesan. Hanya klik pada tombolnya yang ditangkap.
-          <div className="mb-2 flex justify-end pr-[7px] md:absolute md:right-6 md:bottom-full">
-            <NewChatButton />
-          </div>
-        )}
         {/* Pesan yang lewat di belakang kolom ketik memudar ke tepi layar, tidak terpotong garis. */}
-        <div className={`pointer-events-auto relative pb-[max(0.75rem,env(safe-area-inset-bottom))] max-md:before:absolute max-md:before:-inset-x-4 max-md:before:-top-5 max-md:before:bottom-0 max-md:before:-z-1 max-md:before:edge-bottom md:px-6 md:pb-5 ${messages.length > 0 ? "" : "pt-2"}`}>
-          {/* Satu pil: kamera di kiri, kolom ketik di tengah, tombol kirim di kanan. */}
-          <div className="flex items-center gap-1 rounded-full border border-line glass-bar py-1.5 pr-1.5 pl-1.5 transition focus-within:border-accent focus-within:outline-[3px] focus-within:outline-(--accent-ring)">
-            <ReceiptScanner
-              icon={<CameraIcon width={22} height={22} />}
-              scan={scanReceipt}
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted hover:bg-accent-soft hover:text-accent"
+        <div className="pointer-events-auto relative pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] max-md:before:absolute max-md:before:-inset-x-4 max-md:before:-top-5 max-md:before:bottom-0 max-md:before:-z-1 max-md:before:edge-bottom md:px-6 md:pb-5">
+          {voiceError && (
+            <p role="alert" className="mb-2 rounded-3xl glass-bar px-4 py-2.5 text-sm text-over">
+              {voiceError}
+            </p>
+          )}
+          {recording ? (
+            <VoiceBar
+              onClose={closeRecorder}
+              onText={(text) => {
+                closeRecorder();
+                void send(text, true);
+              }}
             />
-            <input
-              aria-label={t("Pesan")}
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              maxLength={1000}
-              autoComplete="off"
-              placeholder={t("Tulis pesan")}
-              className="bare-input h-10 min-w-0 flex-1 bg-transparent px-1 text-base placeholder:text-muted/70"
-            />
-            <button
-              disabled={loading || input.trim() === ""}
-              aria-label={t("Kirim")}
-              className="btn btn-primary h-10 w-10 shrink-0"
-              style={{ padding: 0, minHeight: 40 }}
-            >
-              <SendIcon width={20} height={20} />
-            </button>
-          </div>
+          ) : (
+            // Satu pil: kamera di kiri, kolom ketik di tengah, tombol bicara atau kirim di kanan.
+            <div className="flex items-center gap-1 rounded-full border border-line glass-bar py-1.5 pr-1.5 pl-1.5 transition focus-within:border-accent focus-within:outline-[3px] focus-within:outline-(--accent-ring)">
+              <ReceiptScanner
+                icon={<CameraIcon width={22} height={22} />}
+                scan={scanReceipt}
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted hover:bg-accent-soft hover:text-accent"
+              />
+              <input
+                aria-label={t("Pesan")}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                maxLength={1000}
+                autoComplete="off"
+                placeholder={t("Tulis pesan")}
+                className="bare-input h-10 min-w-0 flex-1 bg-transparent px-1 text-base placeholder:text-muted/70"
+              />
+              {/* Kolom kosong: tombolnya untuk bicara. Begitu ada tulisan, menjadi tombol kirim. */}
+              {input.trim() === "" ? (
+                <button key="mic" ref={micRef} type="button" onClick={record} disabled={loading} aria-label={t("Bicara")} title={t("Bicara")} className="btn btn-primary h-10 w-10 shrink-0" style={{ padding: 0, minHeight: 40 }}>
+                  <MicIcon width={20} height={20} />
+                </button>
+              ) : (
+                <button key="send" disabled={loading} aria-label={t("Kirim")} title={t("Kirim")} className="btn btn-primary h-10 w-10 shrink-0" style={{ padding: 0, minHeight: 40 }}>
+                  <SendIcon width={20} height={20} />
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </form>
     </div>

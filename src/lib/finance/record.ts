@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { geminiJson } from "@/lib/ai/gemini";
 import { takeAiQuota } from "@/lib/ai/usage";
-import { currentDate, formatRupiah, isDate, wibMonth, wibNoon } from "@/lib/dates";
+import { currentDate, formatRupiah, isDate, wibDate, wibMonth, wibNoon } from "@/lib/dates";
 import { getDb, inTurn } from "@/lib/db";
 import type { T } from "@/lib/i18n/translate";
 import { amountInput, isUuid, MAX_AMOUNT, type EntryResult } from "./entry";
@@ -19,14 +19,16 @@ const transactionInput = z.object({
   method: z.string().max(10).default(""),
 });
 
+function invalid(error: z.ZodError, t: T): EntryResult {
+  const field = error.issues[0]?.path[0];
+  if (field === "amount") return { error: t("Jumlah harus antara Rp1 dan {max}.", { max: formatRupiah(MAX_AMOUNT) }) };
+  return { error: field === "date" ? t("Tanggalnya tidak valid. Pilih tanggal lain.") : t("Periksa lagi isiannya.") };
+}
+
 /** Catat manual. Kembalian kosong berarti tersimpan. */
 export async function createTransaction(userId: string, input: unknown, t: T): Promise<EntryResult> {
   const parsed = transactionInput.safeParse(input);
-  if (!parsed.success) {
-    const field = parsed.error.issues[0]?.path[0];
-    if (field === "amount") return { error: t("Jumlah harus antara Rp1 dan {max}.", { max: formatRupiah(MAX_AMOUNT) }) };
-    return { error: field === "date" ? t("Tanggalnya tidak valid. Pilih tanggal lain.") : t("Periksa lagi isiannya.") };
-  }
+  if (!parsed.success) return invalid(parsed.error, t);
   const { type, amount, note, date, categoryId, sourceId, method } = parsed.data;
 
   const db = getDb();
@@ -47,6 +49,42 @@ export async function createTransaction(userId: string, input: unknown, t: T): P
     return { error: t("Gagal menyimpan. Coba lagi.") };
   }
   return {};
+}
+
+/**
+ * Perbaiki catatan yang sudah ada. Pembayaran tagihan terhubung ke tagihannya lewat nama dan bulannya, jadi yang bisa
+ * diganti hanya jumlah, sumber dana, dan tanggalnya di bulan yang sama.
+ */
+export async function updateTransaction(userId: string, id: unknown, input: unknown, t: T): Promise<EntryResult> {
+  const parsed = transactionInput.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error, t);
+  const { type, amount, note, date, categoryId, sourceId, method } = parsed.data;
+  const missing = { error: t("Transaksi tidak ditemukan. Muat ulang halaman ini.") };
+  if (!isUuid(id)) return missing;
+
+  const db = getDb();
+  try {
+    const row = await db.transaction.findFirst({ where: { id, userId } });
+    if (!row) return missing;
+    const [fund, category] = await Promise.all([
+      resolveFund(db, userId, sourceId, method, row.accountId),
+      categoryId ? db.category.findFirst({ where: { id: categoryId, userId, kind: type } }) : null,
+    ]);
+    if (!fund) return { error: t("Sumber dana tidak ditemukan. Tutup halaman ini, lalu buka lagi.") };
+    // Jamnya dipertahankan bila tanggalnya sama, jadi urutannya di riwayat tidak berubah.
+    const occurredAt = date === wibDate(row.occurredAt) ? row.occurredAt : wibNoon(date);
+    if (row.source === "bill") {
+      if (wibMonth(occurredAt) !== wibMonth(row.occurredAt)) return { error: t("Tanggal pembayaran tagihan harus tetap di bulan yang sama.") };
+      await db.transaction.updateMany({ where: { id, userId }, data: { ...fund, amount, occurredAt } });
+      return {};
+    }
+    if (categoryId && !category) return { error: t("Kategori tidak ditemukan. Tutup halaman ini, lalu buka lagi.") };
+    await db.transaction.updateMany({ where: { id, userId }, data: { ...fund, categoryId: category?.id ?? null, type, amount, note: note.trim(), occurredAt } });
+    return {};
+  } catch (e) {
+    console.error("updateTransaction error", e);
+    return { error: t("Gagal menyimpan. Coba lagi.") };
+  }
 }
 
 export type Suggestion = { categoryId: string; category: string; kind: "EXPENSE" | "INCOME" } | null;

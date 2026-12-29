@@ -13,7 +13,8 @@ type Props = {
   /** Kode bahasa untuk nama bulan, misalnya "id-ID". */
   tag: string;
   heading?: "h2" | "h3";
-  /** Tombol bayar dan hapus. Tanpa keduanya kartu ini hanya informasi, seperti di Statistik. */
+  /** Tombol ubah, bayar, dan hapus. Tanpa ketiganya kartu ini hanya informasi, seperti di Statistik. */
+  edit?: (bill: BillItem) => ReactNode;
   pay?: (bill: BillItem) => ReactNode;
   remove?: (bill: BillItem) => ReactNode;
   /** Isi di bawah daftar. */
@@ -21,7 +22,7 @@ type Props = {
 };
 
 /** Daftar tagihan dan cicilan bulan ini beserta kemajuan tenornya. */
-export function BillsCard({ bills, t, tag, heading: Heading = "h2", pay, remove, children }: Props) {
+export function BillsCard({ bills, t, tag, heading: Heading = "h2", edit, pay, remove, children }: Props) {
   const running = bills.filter((b) => b.plan && !b.plan.completed);
   return (
     <div className="card p-4">
@@ -37,7 +38,9 @@ export function BillsCard({ bills, t, tag, heading: Heading = "h2", pay, remove,
       ) : (
         <ul className="mt-2 divide-y divide-line">
           {bills.map((b, i) => (
-            <li key={b.id} className="rise py-3" style={{ animationDelay: `${Math.min(i, 9) * 50}ms` }}>
+            <li key={b.id} className="rise relative py-3" style={{ animationDelay: `${Math.min(i, 9) * 50}ms` }}>
+              {/* Menutupi seluruh baris; tombol Bayar dan Hapus ada di atasnya. */}
+              {!b.plan?.completed && edit?.(b)}
               <div className="flex items-center gap-2">
                 {/* Tombol Bayar turun ke bawah namanya hanya bila tidak muat sebaris. */}
                 <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
@@ -59,12 +62,12 @@ export function BillsCard({ bills, t, tag, heading: Heading = "h2", pay, remove,
                       {b.plan?.completed ? t("Selesai") : t("Lunas")}
                     </span>
                   ) : pay ? (
-                    pay(b)
+                    <div className="relative">{pay(b)}</div>
                   ) : (
                     !b.later && !b.overdue && <span className="shrink-0 text-xs font-medium text-muted">{t("Belum dibayar")}</span>
                   )}
                 </div>
-                {remove?.(b)}
+                {remove && <div className="relative">{remove(b)}</div>}
               </div>
               {b.plan && <PlanProgress plan={b.plan} t={t} tag={tag} />}
             </li>

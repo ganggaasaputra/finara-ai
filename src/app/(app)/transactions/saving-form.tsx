@@ -1,20 +1,30 @@
 "use client";
 
 import { useId, useState } from "react";
-import { AmountField, Field, SaveButton, Segmented } from "@/components/form";
+import { AmountField, CategoryChip, Field, fieldLabel, SaveButton, Segmented } from "@/components/form";
 import { Alert, TX_KINDS } from "@/components/ui";
 import { formatRupiah } from "@/lib/dates";
 import { useT } from "@/lib/i18n/provider";
 import type { EntryResult } from "@/lib/finance/entry";
 import { EntryPanel, useEntry } from "./entry-panel";
 
-/** Catat setoran atau penarikan tabungan. */
-export function SavingForm({ balance, startOpen, action }: { balance: number; startOpen: boolean; action: (formData: FormData) => Promise<EntryResult> }) {
+type Props = {
+  /** Saldo seluruhnya, dan bagian yang belum ditujukan ke target mana pun. */
+  balance: number;
+  general: number;
+  goals: { id: string; name: string; saved: number }[];
+  startOpen: boolean;
+  action: (formData: FormData) => Promise<EntryResult>;
+};
+
+/** Catat setoran atau penarikan tabungan, untuk tabungan umum atau langsung ke sebuah target. */
+export function SavingForm({ balance, general, goals, startOpen, action }: Props) {
   const t = useT();
   const id = useId();
   const [kind, setKind] = useState<"deposit" | "withdraw">("deposit");
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
+  const [goalId, setGoalId] = useState("");
   const { submit, pending, error, panel } = useEntry(action, {
     startOpen,
     onSaved() {
@@ -25,7 +35,10 @@ export function SavingForm({ balance, startOpen, action }: { balance: number; st
   });
 
   const withdraw = kind === "withdraw";
-  const tooMuch = withdraw && Number(amount) > balance;
+  // Target yang baru saja diselesaikan di halaman lain tidak lagi ada di daftar.
+  const goal = goals.find((g) => g.id === goalId);
+  const available = goal ? goal.saved : general;
+  const tooMuch = withdraw && Number(amount) > available;
 
   return (
     <EntryPanel id="tabungan" title={t("Setor atau tarik tabungan")} hint={t("Saldo {amount}", { amount: formatRupiah(balance) })} Icon={TX_KINDS.tabungan.Icon} {...panel}>
@@ -41,9 +54,23 @@ export function SavingForm({ balance, startOpen, action }: { balance: number; st
           ]}
         />
 
+        {goals.length > 0 && (
+          <fieldset className="min-w-0">
+            <legend className={fieldLabel}>{withdraw ? t("Diambil dari") : t("Untuk")}</legend>
+            <input type="hidden" name="goalId" value={goal?.id ?? ""} />
+            <div className="mt-2 flex flex-wrap gap-2">
+              {[{ id: "", name: t("Tabungan umum") }, ...goals].map((g) => (
+                <CategoryChip key={g.id || "general"} active={g.id === (goal?.id ?? "")} onClick={() => setGoalId(g.id)}>
+                  <span className="block max-w-52 truncate">{g.name}</span>
+                </CategoryChip>
+              ))}
+            </div>
+          </fieldset>
+        )}
+
         <div>
           <AmountField id={`${id}-amount`} label={t("Jumlah")} name="amount" value={amount} onChange={setAmount} />
-          {tooMuch && <p className="rise mt-2 text-xs text-over">{t("Penarikan melebihi saldo tabungan.")}</p>}
+          {tooMuch && <p className="rise mt-2 text-xs text-over">{t("Yang bisa ditarik {amount}.", { amount: formatRupiah(available) })}</p>}
         </div>
 
         <div>

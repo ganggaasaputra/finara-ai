@@ -1,8 +1,8 @@
 import { slashDate } from "@/lib/dates";
-import type { Db } from "@/lib/db";
+import type { Tx } from "@/lib/db";
 import type { T } from "@/lib/i18n/translate";
 
-// Aturan membayar tagihan, dipakai tombol Bayar dan "Catat dengan kalimat" supaya hasilnya selalu sama.
+// Aturan membayar tagihan, dipakai tombol Bayar dan "Catat transaksi pakai AI" supaya hasilnya selalu sama.
 
 type PayableBill = {
   id: string;
@@ -25,7 +25,7 @@ type PaymentPlan =
   | { kind: "partial" };
 
 /** `date` dan `today` dalam YYYY-MM-DD (WIB). */
-function planPayment(bill: PayableBill, amount: number, date: string, today: string): PaymentPlan {
+export function planPayment(bill: PayableBill, amount: number, date: string, today: string): PaymentPlan {
   const month = date.slice(0, 7);
   if (bill.totalMonths && bill.paidCount >= bill.totalMonths) return { kind: "finished" };
   if (bill.paidMonth === month) return { kind: "paid" };
@@ -49,7 +49,7 @@ const afterPayment = (bill: PayableBill, month: string): PayableBill => ({
  * dua kali), langkah ini gagal dan seluruhnya batal, jadi pengeluarannya tidak tercatat dua kali.
  */
 export function paymentSteps(
-  db: Db,
+  db: Tx,
   p: { userId: string; accountId: string; method: string | null; categoryId: string | null; bill: PayableBill; amount: number; at: Date; month: string },
 ) {
   return [

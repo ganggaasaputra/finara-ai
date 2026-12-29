@@ -2,6 +2,7 @@ import { currentDate, currentMonth, wibDate } from "@/lib/dates";
 import type { Db } from "@/lib/db";
 import { tr, type T } from "@/lib/i18n/translate";
 import { billItem } from "./installments";
+import { shownSavings } from "./savings";
 import { asMethod, fundLabel, METHOD_LABEL, METHODS } from "./sources";
 
 // Isi Riwayat di halaman Transaksi. Dipakai halaman web dan aplikasi HP, jadi isi dan hasil carinya selalu sama.
@@ -65,7 +66,12 @@ export async function historyData(db: Db, userId: string, { filter, term }: Retu
         })
       : [],
     filter === "tabungan"
-      ? db.saving.findMany({ where: { userId, ...(term ? { note: contains } : {}) }, orderBy: { createdAt: "desc" }, take: HISTORY_LIMIT })
+      ? db.saving.findMany({
+          where: { userId, ...(term ? { OR: [{ note: contains }, { goal: { name: contains } }] } : {}) },
+          orderBy: { createdAt: "desc" },
+          take: HISTORY_LIMIT,
+          include: { goal: { select: { name: true } } },
+        })
       : [],
   ]);
 
@@ -79,23 +85,29 @@ export async function historyData(db: Db, userId: string, { filter, term }: Retu
       type: row.type,
       amount: row.amount,
       note: row.note,
+      categoryId: row.categoryId,
       category: row.category?.name ?? tr("Tanpa kategori"),
       emoji: row.category?.emoji ?? null,
       kind: row.account.kind,
       brand: row.account.brand,
       fund: fundLabel(row.account, row.method, t),
       sourceId: row.account.kind === "cash" ? "" : row.account.id,
+      sourceName: row.account.kind === "cash" ? "" : row.account.name,
       method: asMethod(row.method),
+      /** Pembayaran tagihan: nama dan bulannya terhubung ke tagihannya. */
+      paidBill: row.source === "bill",
     })),
-    savings: savingRows.map((s) => {
-      const kind = s.amount > 0 ? t("Setoran") : t("Penarikan");
+    savings: shownSavings(savingRows).map((s) => {
+      const kind = s.used ? t("Dipakai") : s.amount > 0 ? t("Setoran") : t("Penarikan");
+      const how = s.moved ? (s.amount > 0 ? t("Dari tabungan umum") : t("Kembali ke tabungan umum")) : kind;
       return {
         id: s.id,
         date: wibDate(s.createdAt),
-        title: s.note || kind,
-        detail: s.note ? kind : t("Tabungan"),
+        title: s.note || s.goal?.name || kind,
+        detail: s.goal && s.note ? `${s.goal.name}, ${how.toLowerCase()}` : s.goal || s.note ? how : t("Tabungan"),
         amount: Math.abs(s.amount),
         income: s.amount > 0,
+        moved: s.moved,
       };
     }),
     // Yang belum dibayar lebih dulu.

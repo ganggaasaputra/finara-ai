@@ -2,6 +2,8 @@ import { inTurn, type Db } from "@/lib/db";
 import { tr } from "@/lib/i18n/translate";
 import { currentMonth, dateRange, monthRange, shiftDate, shiftMonth, wibDate } from "@/lib/dates";
 import { installmentInfo, startsNextMonth } from "./installments";
+import { NEARLY_USED } from "./pace";
+import { shownSavings } from "./savings";
 import { asMethod, fundLabel, methodsOf, type Method, type Source, type SourceKind } from "./sources";
 
 // SEMUA fungsi di sini menerima userId dan menyaring dengannya.
@@ -75,10 +77,11 @@ export async function recentNotes(db: Db, userId: string) {
 /**
  * Ubah pilihan dari form menjadi isian transaksi. Sumbernya harus milik pengguna ini; kalau bukan, hasilnya null.
  * Cara bayar yang tidak cocok dengan jenis sumbernya dianggap tidak diketahui.
+ * Sumber yang sudah dihapus tidak bisa dipilih lagi, kecuali `current`: sumber yang memang sudah tercatat di transaksinya.
  */
-export async function resolveFund(db: Db, userId: string, sourceId: string, method: string): Promise<{ accountId: string; method: Method | null } | null> {
+export async function resolveFund(db: Db, userId: string, sourceId: string, method: string, current?: string): Promise<{ accountId: string; method: Method | null } | null> {
   const account = sourceId
-    ? await db.account.findFirst({ where: { id: sourceId, userId, archivedAt: null }, select: { id: true, kind: true } })
+    ? await db.account.findFirst({ where: { id: sourceId, userId, ...(sourceId === current ? {} : { archivedAt: null }) }, select: { id: true, kind: true } })
     : await cashAccount(db, userId).then((a) => a && { ...a, kind: "cash" });
   if (!account) return null;
   const known = asMethod(method);
@@ -194,14 +197,12 @@ export async function budgetStatus(db: Db, userId: string, month: string, spendi
   });
 }
 
-/** Kategori yang sudah memakai sedikitnya ALERT_AT_PERCENT dari budgetnya (termasuk yang terlampaui), terparah dulu. */
-const ALERT_AT_PERCENT = 80;
-
 export type BudgetAlert = { category: string; limit: number; spent: number; percent: number };
 
+/** Kategori yang budgetnya hampir habis atau terlampaui, terparah dulu. */
 export function budgetAlerts(status: Awaited<ReturnType<typeof budgetStatus>>): BudgetAlert[] {
   return status
-    .filter((b) => b.percentUsed >= ALERT_AT_PERCENT)
+    .filter((b) => b.percentUsed >= NEARLY_USED)
     .map((b) => ({ category: b.category, limit: b.limit, spent: b.spent, percent: b.percentUsed }))
     .sort((a, b) => b.percent - a.percent);
 }
@@ -239,14 +240,17 @@ export async function savingsSummary(db: Db, userId: string, month: string) {
   const { start, end } = monthRange(month);
   const [total, inMonth, recent] = await Promise.all([
     db.saving.aggregate({ where: { userId }, _sum: { amount: true } }),
-    db.saving.aggregate({ where: { userId, createdAt: { gte: start, lt: end } }, _sum: { amount: true } }),
-    db.saving.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, take: 5 }),
+    // Dana target yang sudah dipakai bukan penarikan, karena uangnya memang ditabung untuk itu.
+    db.saving.aggregate({ where: { userId, used: false, createdAt: { gte: start, lt: end } }, _sum: { amount: true } }),
+    db.saving.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, take: 10, include: { goal: { select: { name: true } } } }),
   ]);
   return {
     month,
     balance: total._sum.amount ?? 0,
     net_deposits_in_month: inMonth._sum.amount ?? 0,
-    recent: recent.map((s) => ({ date: wibDate(s.createdAt), amount: s.amount, note: s.note })),
+    recent: shownSavings(recent)
+      .slice(0, 5)
+      .map((s) => ({ date: wibDate(s.createdAt), amount: s.amount, note: s.note, goal: s.goal?.name ?? null, moved_between_own_savings: s.moved, spent_on_goal: s.used })),
   };
 }
 
